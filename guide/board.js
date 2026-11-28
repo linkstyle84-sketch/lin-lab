@@ -535,11 +535,15 @@
         img.alt = '';
         detailImages.appendChild(img);
       });
-      detailActions.innerHTML = '';
+      /* 공유·목록은 HTML에 고정. 수정·삭제만 소유자에게 추가 */
+      Array.prototype.slice.call(detailActions.querySelectorAll('[data-owner-action]')).forEach(function (el) {
+        el.remove();
+      });
       if (isOwner(post)) {
         var edit = document.createElement('button');
         edit.type = 'button';
         edit.className = 'btn';
+        edit.setAttribute('data-owner-action', '1');
         edit.textContent = '수정';
         edit.addEventListener('click', function () {
           var needFull = !!(post.has_image || (post.body == null)) && !(post.images && post.images.length);
@@ -557,6 +561,7 @@
         var del = document.createElement('button');
         del.type = 'button';
         del.className = 'btn danger';
+        del.setAttribute('data-owner-action', '1');
         del.textContent = '삭제';
         del.addEventListener('click', function () {
           if (!confirm('이 글을 삭제할까요?')) return;

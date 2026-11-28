@@ -29,9 +29,21 @@
       font-family: "Noto Sans KR", sans-serif;
     }
     .wrap {
-      width: min(900px, calc(100% - 28px));
+      width: min(1280px, calc(100% - 28px));
       margin: 0 auto;
       padding: 28px 0 64px;
+    }
+    #view-detail,
+    #detail-body,
+    #detail-images {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    #detail-body img,
+    #detail-images img {
+      display: block;
+      max-width: 100%;
+      height: auto;
     }
     .topbar {
       display: flex;
@@ -705,8 +717,8 @@
     </div>
   </div>
 
-  <script src="member.js?v=51"></script>
-  <script src="board.js?v=51"></script>
+  <script src="member.js?v=52"></script>
+  <script src="board.js?v=52"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

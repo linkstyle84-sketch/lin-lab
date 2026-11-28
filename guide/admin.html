@@ -11,37 +11,135 @@
     :root { --bg:#0c0a08; --ink:#f6edd6; --muted:#cbb994; --gold:#e4c36a; --line:rgba(228,195,106,.28); }
     * { box-sizing: border-box; }
     html, body { margin:0; min-height:100%; background:radial-gradient(900px 380px at 50% -60px,#3a2410 0%,transparent 62%),var(--bg); color:var(--ink); font-family:"Noto Sans KR",sans-serif; }
-    .wrap { width:min(880px,calc(100% - 28px)); margin:0 auto; padding:36px 0 64px; }
+    .wrap { width:min(1280px,calc(100% - 28px)); margin:0 auto; padding:36px 0 64px; }
     a { color:var(--gold); font-weight:800; text-decoration:none; }
     a:hover { text-decoration:underline; }
     h1 { margin:0 0 8px; font-size:28px; font-weight:900; letter-spacing:-.03em; }
+    h2 { margin:28px 0 10px; font-size:18px; font-weight:900; color:var(--gold); }
     p { color:var(--muted); font-size:15px; font-weight:700; line-height:1.7; }
     .status { color:var(--gold); font-weight:800; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0 8px;
+    }
+    .stat-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 14px;
+      background: rgba(228, 195, 106, 0.06);
+    }
+    .stat-card .label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .stat-card .value {
+      margin: 0;
+      color: var(--gold);
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .stat-card .sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
     .scroll { overflow-x:auto; margin-top:12px; border:1px solid var(--line); border-radius:16px; }
     table { width:100%; border-collapse:collapse; font-size:14px; font-weight:700; }
-    th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-    th { color:var(--gold); }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:var(--gold); white-space:nowrap; }
+    td.email { word-break:break-all; }
+    td.nowrap { white-space:nowrap; }
     button { border:0; background:none; color:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
     #google { min-height:44px; margin:12px 0; }
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .stats { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <p><a href="join.html">회원가입</a> · <a href="/">처음으로</a></p>
+    <p><a href="/">처음으로</a></p>
     <h1>회원 관리</h1>
-    <p>대표 이인한 님의 구글 계정(linkstyle84@gmail.com)만 명단을 볼 수 있습니다. 그 계정에는 구글 2단계 인증을 켜 두세요. IP만으로 이 페이지를 잠그지는 않습니다.</p>
+    <p>대표 이인한 님의 구글 계정(linkstyle84@gmail.com)만 명단을 볼 수 있습니다. 그 계정에는 구글 2단계 인증을 켜 두세요.</p>
     <div id="google"></div>
     <p class="status" id="status" role="status"></p>
+
+    <div id="stats-panel" hidden>
+      <h2>요약</h2>
+      <div class="stats" aria-label="관리 요약">
+        <div class="stat-card">
+          <p class="label">총 회원수</p>
+          <p class="value" id="stat-members">—</p>
+        </div>
+        <div class="stat-card">
+          <p class="label">일간 누적 방문자수</p>
+          <p class="value" id="stat-day">—</p>
+          <p class="sub">오늘(한국시간) · 홈+DPS</p>
+        </div>
+        <div class="stat-card">
+          <p class="label">주간 누적 방문자수</p>
+          <p class="value" id="stat-week">—</p>
+          <p class="sub">이번 주(월~일) · 홈+DPS</p>
+        </div>
+        <div class="stat-card">
+          <p class="label">월간 누적 방문자수</p>
+          <p class="value" id="stat-month">—</p>
+          <p class="sub">이번 달 · 홈+DPS</p>
+        </div>
+      </div>
+      <p class="sub" id="stat-note" style="color:var(--muted);font-size:12px;font-weight:700;">방문자 수는 사이트 방문(페이지 로드) 기준이며, 일·주·월 집계는 적용 시점부터 쌓입니다.</p>
+    </div>
+
+    <h2>회원 명단</h2>
     <div class="scroll" id="list" hidden></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <script src="member.js"></script>
+  <script src="/count.js?v=4"></script>
   <script>
     var status = document.getElementById('status');
     var list = document.getElementById('list');
+    var statsPanel = document.getElementById('stats-panel');
 
     function say(text) { status.textContent = text || ''; }
+    function fmt(n) {
+      if (n == null || !isFinite(n)) return '—';
+      return String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    function paintVisitors() {
+      if (!window.LinCount || !LinCount.readPeriods) {
+        document.getElementById('stat-day').textContent = '—';
+        document.getElementById('stat-week').textContent = '—';
+        document.getElementById('stat-month').textContent = '—';
+        return Promise.resolve();
+      }
+      return Promise.all([
+        LinCount.readPeriods('guide'),
+        LinCount.readPeriods('tool')
+      ]).then(function (pair) {
+        var g = pair[0] || {};
+        var t = pair[1] || {};
+        document.getElementById('stat-day').textContent = fmt((g.day || 0) + (t.day || 0));
+        document.getElementById('stat-week').textContent = fmt((g.week || 0) + (t.week || 0));
+        document.getElementById('stat-month').textContent = fmt((g.month || 0) + (t.month || 0));
+      }).catch(function () {
+        document.getElementById('stat-day').textContent = '—';
+        document.getElementById('stat-week').textContent = '—';
+        document.getElementById('stat-month').textContent = '—';
+      });
+    }
 
     function draw(members) {
       list.hidden = false;
@@ -64,9 +162,17 @@
       }
       members.forEach(function (member) {
         var row = document.createElement('tr');
-        [member.email, member.name || '', member.age14 || '', member.joined_at || '', member.last_seen || ''].forEach(function (value) {
+        var cells = [
+          { text: member.email, cls: 'email' },
+          { text: member.name || '', cls: '' },
+          { text: member.age14 || '', cls: 'nowrap' },
+          { text: member.joined_at || '', cls: 'nowrap' },
+          { text: member.last_seen || '', cls: 'nowrap' }
+        ];
+        cells.forEach(function (item) {
           var td = document.createElement('td');
-          td.textContent = value;
+          if (item.cls) td.className = item.cls;
+          td.textContent = item.text;
           row.appendChild(td);
         });
         var action = document.createElement('td');
@@ -92,11 +198,16 @@
 
     function load() {
       say('명단을 불러오는 중입니다.');
+      statsPanel.hidden = false;
       DgMember.call({ action: 'list' }).then(function (data) {
-        say('회원 ' + (data.members || []).length + '명');
-        draw(data.members || []);
+        var members = data.members || [];
+        document.getElementById('stat-members').textContent = fmt(members.length);
+        say('회원 ' + members.length + '명');
+        draw(members);
+        return paintVisitors();
       }).catch(function (err) {
         list.hidden = true;
+        statsPanel.hidden = true;
         say(err.message);
       });
     }

@@ -444,7 +444,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v4.54 · 2026년 11월 29일 03:25</p>
+      <p class="site-ver" title="사이트 반영 버전">v4.55 · 2026년 11월 29일 03:30</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -557,7 +557,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/guide/member-config.js"></script>
   <script src="/guide/member.js"></script>
-  <script src="/count.js?v=3"></script>
+  <script src="/count.js?v=4"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');
@@ -676,7 +676,8 @@
     })();
     if (window.LinCount) {
       LinCount.read('tool').then(function (n) { paintCount('tool', n); });
-      asPromise(LinCount.hit('guide', false)).then(function (n) {
+      var hitGuide = LinCount.hitSite ? LinCount.hitSite('guide', false) : LinCount.hit('guide', false);
+      asPromise(hitGuide).then(function (n) {
         if (n == null) LinCount.read('guide').then(function (v) { paintCount('guide', v); });
         else paintCount('guide', n);
       });

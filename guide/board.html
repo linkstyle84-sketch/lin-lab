@@ -359,6 +359,16 @@
       content: attr(data-placeholder);
       color: #8a7340;
     }
+    .rich-editor img,
+    .rich-editor .inline-img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+    #image-list:empty { display: none; }
     #detail-actions {
       flex-wrap: wrap;
       gap: 8px;
@@ -648,8 +658,8 @@
 
     <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
   </div>
-  <script src="member.js?v=47"></script>
-  <script src="board.js?v=47"></script>
+  <script src="member.js?v=48"></script>
+  <script src="board.js?v=48"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

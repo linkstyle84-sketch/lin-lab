@@ -416,8 +416,19 @@
       if (prefixInput) prefixInput.value = parsed.prefix || '';
       titleInput.value = parsed.title || '';
       writeBodyValue(post ? post.body : '');
-      images = post && Array.isArray(post.images) ? post.images.slice() : [];
-      paintImages();
+      images = [];
+      /* 예전 첨부 이미지는 본문에 없으면 에디터 안으로 옮김 */
+      var attached = post && Array.isArray(post.images) ? post.images : [];
+      if (attached.length && bodyInput && bodyInput.isContentEditable) {
+        var html = bodyInput.innerHTML || '';
+        attached.forEach(function (src) {
+          if (src && html.indexOf(src) === -1) {
+            html += '<p><img src="' + src + '" alt="" class="inline-img"></p>';
+          }
+        });
+        bodyInput.innerHTML = html;
+      }
+      if (imageList) imageList.innerHTML = '';
       btnPublish.hidden = false;
       btnPublish.textContent = editingId ? '수정 완료' : '등록';
       btnDelete.hidden = !editingId;
@@ -425,7 +436,8 @@
       ensureGoogle();
       show('compose');
       say(editingId ? '글을 수정합니다.' : '새 글을 작성합니다.');
-      titleInput.focus();
+      if (bodyInput && bodyInput.isContentEditable) bodyInput.focus();
+      else titleInput.focus();
     }
 
     function syncCommentHint() {
@@ -565,12 +577,16 @@
         + ' · 조회 ' + views;
       detailBody.innerHTML = renderBody(post.body);
       detailImages.innerHTML = '';
-      (post.images || []).forEach(function (src) {
-        var img = document.createElement('img');
-        img.src = src;
-        img.alt = '';
-        detailImages.appendChild(img);
-      });
+      /* 본문에 이미 이미지가 있으면 하단 갤러리는 생략(중복 방지) */
+      var bodyHasImg = /<img\b/i.test(String(post.body || ''));
+      if (!bodyHasImg) {
+        (post.images || []).forEach(function (src) {
+          var img = document.createElement('img');
+          img.src = src;
+          img.alt = '';
+          detailImages.appendChild(img);
+        });
+      }
       /* 공유·목록은 HTML에 고정. 수정·삭제만 소유자에게 추가 */
       Array.prototype.slice.call(detailActions.querySelectorAll('[data-owner-action]')).forEach(function (el) {
         el.remove();
@@ -822,21 +838,46 @@
       else loadList({ keepUrl: true, silent: true });
     });
 
+    function editorImageCount() {
+      if (!bodyInput || !bodyInput.querySelectorAll) return 0;
+      return bodyInput.querySelectorAll('img').length;
+    }
+
+    function collectBodyImages(html) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = String(html || '');
+      var out = [];
+      Array.prototype.forEach.call(wrap.querySelectorAll('img'), function (img) {
+        var src = img.getAttribute('src') || '';
+        if (src.indexOf('data:image') === 0) out.push(src);
+      });
+      return out;
+    }
+
     function addImageFile(file) {
       if (!file) return Promise.resolve(false);
       if (!/^image\//.test(file.type || '')) {
         say('이미지 파일만 올릴 수 있습니다.');
         return Promise.resolve(false);
       }
-      if (images.length >= 3) {
+      if (editorImageCount() >= 3) {
         say('이미지는 최대 3장까지입니다.');
         return Promise.resolve(false);
       }
       say('이미지를 준비하는 중입니다.');
       return compressImage(file).then(function (dataUrl) {
-        images.push(dataUrl);
-        paintImages();
-        say('이미지를 추가했습니다. (Ctrl+V로도 붙여넣을 수 있습니다)');
+        /* 글쓰기창(커서 위치) 안에 바로 삽입 */
+        if (bodyInput && bodyInput.isContentEditable) {
+          if (document.activeElement !== bodyInput) bodyInput.focus();
+          insertHtmlAtCaret(
+            '<p><img src="' + dataUrl + '" alt="" class="inline-img" style="max-width:100%;height:auto;border-radius:8px;"></p><p><br></p>'
+          );
+          say('이미지를 본문에 넣었습니다.');
+        } else {
+          images.push(dataUrl);
+          paintImages();
+          say('이미지를 추가했습니다.');
+        }
         return true;
       }).catch(function (err) {
         say(err.message);
@@ -845,7 +886,7 @@
     }
 
     btnAddImage.addEventListener('click', function () {
-      if (images.length >= 3) {
+      if (editorImageCount() >= 3) {
         say('이미지는 최대 3장까지입니다.');
         return;
       }
@@ -883,7 +924,9 @@
       btnPublish.disabled = true;
       var isEdit = !!editingId;
       var editId = editingId;
-      var localImages = images.slice();
+      var bodyHtml = readBodyValue();
+      var localImages = collectBodyImages(bodyHtml);
+      if (!localImages.length) localImages = images.slice();
       say(isEdit ? '수정하는 중입니다.' : '게시하는 중입니다.');
       var payload = isEdit
         ? {
@@ -891,7 +934,7 @@
             idToken: token,
             id: editId,
             title: composedTitle(),
-            body: readBodyValue(),
+            body: bodyHtml,
             images: localImages
           }
         : {
@@ -899,7 +942,7 @@
             idToken: token,
             board: board,
             title: composedTitle(),
-            body: readBodyValue(),
+            body: bodyHtml,
             images: localImages
           };
       DgMember.call(payload).then(function (res) {

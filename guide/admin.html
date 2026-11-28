@@ -105,7 +105,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js"></script>
+  <script src="member.js?v=53"></script>
   <script src="/count.js?v=4"></script>
   <script>
     var status = document.getElementById('status');
@@ -146,7 +146,7 @@
       list.textContent = '';
       var table = document.createElement('table');
       var head = document.createElement('tr');
-      ['이메일', '이름', '14세 확인', '가입', '최근 접속', ''].forEach(function (label) {
+      ['이메일', '구글닉네임', '사이트닉네임', '14세 확인', '가입', '최근 접속', ''].forEach(function (label) {
         var th = document.createElement('th');
         th.textContent = label;
         head.appendChild(th);
@@ -155,7 +155,7 @@
       if (!members.length) {
         var empty = document.createElement('tr');
         var cell = document.createElement('td');
-        cell.colSpan = 6;
+        cell.colSpan = 7;
         cell.textContent = '가입한 회원이 없습니다.';
         empty.appendChild(cell);
         table.appendChild(empty);
@@ -165,6 +165,7 @@
         var cells = [
           { text: member.email, cls: 'email' },
           { text: member.name || '', cls: '' },
+          { text: member.nickname || '', cls: '' },
           { text: member.age14 || '', cls: 'nowrap' },
           { text: member.joined_at || '', cls: 'nowrap' },
           { text: member.last_seen || '', cls: 'nowrap' }

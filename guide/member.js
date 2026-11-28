@@ -316,9 +316,8 @@
           last_seen: new Date().toISOString()
         };
         if (opts && opts.age14) row.age14 = true;
-        /* 커스텀 닉네임이 있으면 로그인 때마다 구글 이름으로 덮지 않음 */
-        if (!existing) row.name = info.name;
-        else if (!existing.nickname && !existing.name) row.name = info.name;
+        /* name = 구글 표시이름(로그인마다 갱신), nickname = 사이트 닉네임(유지) */
+        if (info.name) row.name = info.name;
         return sb().from('members').upsert(row, { onConflict: 'email' }).select().maybeSingle()
           .then(function (res) {
             if (res.error) throw new Error(res.error.message);
@@ -344,11 +343,10 @@
       }
       return sb().from('members').update({
         nickname: nick,
-        name: nick,
         last_seen: new Date().toISOString()
       }).eq('email', user.email).select().maybeSingle().then(function (res) {
         if (res.error) {
-          /* nickname 컬럼이 없으면 name만 갱신 */
+          /* nickname 컬럼이 없으면 name만 갱신(구버전 호환) */
           if (/nickname|column/i.test(res.error.message || '')) {
             return sb().from('members').update({
               name: nick,
@@ -360,7 +358,12 @@
           }
           throw new Error(res.error.message);
         }
-        return { ok: true, nickname: nick, name: nick };
+        var saved = res.data || {};
+        return {
+          ok: true,
+          nickname: nick,
+          name: displayNameOf(Object.assign({}, saved, { nickname: nick }), saved.name || nick)
+        };
       });
     });
   }
@@ -742,7 +745,7 @@
         throw new Error('관리자만 볼 수 있습니다.');
       }
       return sb().from('members')
-        .select('google_sub,email,name,age14,joined_at,last_seen')
+        .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
         .order('joined_at', { ascending: false })
         .then(function (res) {
           if (res.error) throw new Error(res.error.message);
@@ -752,7 +755,8 @@
               return {
                 sub: r.google_sub || r.email,
                 email: r.email,
-                name: r.name,
+                name: r.name || '',
+                nickname: r.nickname || '',
                 age14: r.age14 ? '예' : '',
                 joined_at: r.joined_at,
                 last_seen: r.last_seen

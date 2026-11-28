@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>회원 관리 | 도건 린클 연구소</title>
+  <title>관리 | 도건 린클 연구소</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
@@ -11,19 +11,76 @@
     :root { --bg:#0c0a08; --ink:#f6edd6; --muted:#cbb994; --gold:#e4c36a; --line:rgba(228,195,106,.28); }
     * { box-sizing: border-box; }
     html, body { margin:0; min-height:100%; background:radial-gradient(900px 380px at 50% -60px,#3a2410 0%,transparent 62%),var(--bg); color:var(--ink); font-family:"Noto Sans KR",sans-serif; }
-    .wrap { width:min(1280px,calc(100% - 28px)); margin:0 auto; padding:36px 0 64px; }
+    .wrap { width:min(1280px,calc(100% - 28px)); margin:0 auto; padding:28px 0 64px; }
+    .top-links { margin:0 0 16px; }
     a { color:var(--gold); font-weight:800; text-decoration:none; }
     a:hover { text-decoration:underline; }
-    h1 { margin:0 0 8px; font-size:28px; font-weight:900; letter-spacing:-.03em; }
-    h2 { margin:28px 0 10px; font-size:18px; font-weight:900; color:var(--gold); }
-    p { color:var(--muted); font-size:15px; font-weight:700; line-height:1.7; }
-    .status { color:var(--gold); font-weight:800; }
+    h1 { margin:0 0 6px; font-size:28px; font-weight:900; letter-spacing:-.03em; }
+    h2 { margin:0 0 12px; font-size:20px; font-weight:900; color:var(--gold); }
+    .lead { margin:0 0 14px; color:var(--muted); font-size:14px; font-weight:700; line-height:1.65; }
+    .status { margin:0 0 14px; color:var(--gold); font-weight:800; }
+    #google { min-height:44px; margin:0 0 16px; }
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .admin-nav {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(228, 195, 106, 0.05);
+    }
+    .admin-nav .nav-label {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .admin-nav button {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      text-align: left;
+      cursor: pointer;
+    }
+    .admin-nav button:hover {
+      border-color: rgba(228, 195, 106, 0.55);
+      color: var(--gold);
+    }
+    .admin-nav button.on {
+      border-color: var(--gold);
+      background: rgba(228, 195, 106, 0.16);
+      color: var(--gold);
+    }
+    .admin-main {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 18px 22px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    .panel[hidden] { display: none !important; }
     .stats {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      margin: 18px 0 8px;
+      margin: 0 0 12px;
     }
+    .stats.member-stats { grid-template-columns: repeat(1, minmax(0, 220px)); }
     .stat-card {
       border: 1px solid var(--line);
       border-radius: 14px;
@@ -50,71 +107,104 @@
       font-size: 12px;
       font-weight: 700;
     }
-    .scroll { overflow-x:auto; margin-top:12px; border:1px solid var(--line); border-radius:16px; }
+    .note {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+    .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:14px; }
     table { width:100%; border-collapse:collapse; font-size:14px; font-weight:700; }
     th, td { padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; }
     th { color:var(--gold); white-space:nowrap; }
     td.email { word-break:break-all; }
     td.nowrap { white-space:nowrap; }
-    button { border:0; background:none; color:var(--gold); font:inherit; font-weight:800; cursor:pointer; }
-    #google { min-height:44px; margin:12px 0; }
-    @media (max-width: 900px) {
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    table button {
+      border:0;
+      background:none;
+      color:var(--gold);
+      font:inherit;
+      font-weight:800;
+      cursor:pointer;
     }
-    @media (max-width: 520px) {
+    #admin-shell[hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .admin-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+      .admin-nav button { width: auto; flex: 1 1 160px; }
       .stats { grid-template-columns: 1fr; }
+      .stats.member-stats { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <p><a href="/">처음으로</a></p>
-    <h1>회원 관리</h1>
-    <p>대표 이인한 님의 구글 계정(linkstyle84@gmail.com)만 명단을 볼 수 있습니다. 그 계정에는 구글 2단계 인증을 켜 두세요.</p>
+    <p class="top-links"><a href="/">처음으로</a></p>
+    <h1>관리</h1>
+    <p class="lead">대표 이인한 님의 구글 계정(linkstyle84@gmail.com)만 이용할 수 있습니다. 그 계정에는 구글 2단계 인증을 켜 두세요.</p>
     <div id="google"></div>
     <p class="status" id="status" role="status"></p>
 
-    <div id="stats-panel" hidden>
-      <h2>요약</h2>
-      <div class="stats" aria-label="관리 요약">
-        <div class="stat-card">
-          <p class="label">총 회원수</p>
-          <p class="value" id="stat-members">—</p>
-        </div>
-        <div class="stat-card">
-          <p class="label">일간 누적 사용량</p>
-          <p class="value" id="stat-day">—</p>
-          <p class="sub">오늘(한국시간) · 전 도구 합산</p>
-        </div>
-        <div class="stat-card">
-          <p class="label">주간 누적 사용량</p>
-          <p class="value" id="stat-week">—</p>
-          <p class="sub">이번 주(월~일) · 전 도구 합산</p>
-        </div>
-        <div class="stat-card">
-          <p class="label">월간 누적 사용량</p>
-          <p class="value" id="stat-month">—</p>
-          <p class="sub">이번 달 · 전 도구 합산</p>
+    <div id="admin-shell" hidden>
+      <div class="admin-layout">
+        <aside class="admin-nav" aria-label="관리 메뉴">
+          <p class="nav-label">메뉴</p>
+          <button type="button" class="on" data-panel="members" id="nav-members">회원관리</button>
+          <button type="button" data-panel="traffic" id="nav-traffic">사이트 트래픽 관리</button>
+        </aside>
+
+        <div class="admin-main">
+          <section class="panel" id="panel-members">
+            <h2>회원관리</h2>
+            <div class="stats member-stats" aria-label="회원 요약">
+              <div class="stat-card">
+                <p class="label">총 회원수</p>
+                <p class="value" id="stat-members">—</p>
+              </div>
+            </div>
+            <p class="note">회원 명단 · 삭제</p>
+            <div class="scroll" id="list"></div>
+          </section>
+
+          <section class="panel" id="panel-traffic" hidden>
+            <h2>사이트 트래픽 관리</h2>
+            <div class="stats" aria-label="트래픽 요약">
+              <div class="stat-card">
+                <p class="label">일간 누적 사용량</p>
+                <p class="value" id="stat-day">—</p>
+                <p class="sub">오늘(한국시간) · 주요 도구 합산</p>
+              </div>
+              <div class="stat-card">
+                <p class="label">주간 누적 사용량</p>
+                <p class="value" id="stat-week">—</p>
+                <p class="sub">이번 주(월~일) · 주요 도구 합산</p>
+              </div>
+              <div class="stat-card">
+                <p class="label">월간 누적 사용량</p>
+                <p class="value" id="stat-month">—</p>
+                <p class="sub">이번 달 · 주요 도구 합산</p>
+              </div>
+            </div>
+            <p class="note">사용량은 페이지 로드 기준입니다. 일·주·월·도구별 숫자는 집계 시작 이후부터 쌓입니다.</p>
+            <div class="scroll" id="usage-list"></div>
+          </section>
         </div>
       </div>
-      <p class="sub" id="stat-note" style="color:var(--muted);font-size:12px;font-weight:700;">사용량은 페이지 로드 기준입니다. 일·주·월·도구별 숫자는 집계 시작 이후부터 쌓입니다.</p>
-
-      <h2>도구별 사용량</h2>
-      <div class="scroll" id="usage-list"></div>
     </div>
-
-    <h2>회원 명단</h2>
-    <div class="scroll" id="list" hidden></div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=53"></script>
+  <script src="member.js?v=54"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
     var list = document.getElementById('list');
-    var statsPanel = document.getElementById('stats-panel');
+    var adminShell = document.getElementById('admin-shell');
     var usageList = document.getElementById('usage-list');
+    var panelMembers = document.getElementById('panel-members');
+    var panelTraffic = document.getElementById('panel-traffic');
+    var trafficLoaded = false;
 
     var USAGE_TOOLS = [
       { key: 'guide', label: '홈' },
@@ -147,6 +237,24 @@
       if (n == null || !isFinite(n)) return '—';
       return String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
+
+    function showPanel(name) {
+      var isMembers = name === 'members';
+      panelMembers.hidden = !isMembers;
+      panelTraffic.hidden = isMembers;
+      document.getElementById('nav-members').classList.toggle('on', isMembers);
+      document.getElementById('nav-traffic').classList.toggle('on', !isMembers);
+      try {
+        history.replaceState(null, '', location.pathname + (isMembers ? '#members' : '#traffic'));
+      } catch (e) {}
+      if (!isMembers && !trafficLoaded) {
+        trafficLoaded = true;
+        paintVisitors();
+      }
+    }
+
+    document.getElementById('nav-members').addEventListener('click', function () { showPanel('members'); });
+    document.getElementById('nav-traffic').addEventListener('click', function () { showPanel('traffic'); });
 
     function paintUsageTable(rows) {
       usageList.textContent = '';
@@ -185,12 +293,8 @@
       return LinCount.readManyPeriods(keys).then(function (list) {
         var byKey = {};
         (list || []).forEach(function (row) { byKey[row.key] = row; });
-        var day = 0, week = 0, month = 0;
         var rows = USAGE_TOOLS.map(function (t) {
           var p = byKey[t.key] || {};
-          day += p.day || 0;
-          week += p.week || 0;
-          month += p.month || 0;
           return {
             label: t.label,
             day: p.day || 0,
@@ -199,13 +303,12 @@
             total: p.total || 0
           };
         });
-        /* 상단 합산은 게시판 전체+개별 이중집계를 피해 주요 도구만 */
         var summaryKeys = {
           guide: 1, tool: 1, character: 1, 'db-item': 1, 'db-monster': 1, 'db-craft': 1,
           'db-spell': 1, 'db-doll': 1, 'speed-knight': 1, 'speed-elf': 1, 'speed-mage': 1,
           'stat-str': 1, 'stat-dex': 1, 'stat-int': 1, board: 1
         };
-        day = week = month = 0;
+        var day = 0, week = 0, month = 0;
         rows.forEach(function (row, i) {
           var key = USAGE_TOOLS[i].key;
           if (!summaryKeys[key]) return;
@@ -225,7 +328,6 @@
     }
 
     function draw(members) {
-      list.hidden = false;
       list.textContent = '';
       var table = document.createElement('table');
       var head = document.createElement('tr');
@@ -282,16 +384,16 @@
 
     function load() {
       say('명단을 불러오는 중입니다.');
-      statsPanel.hidden = false;
+      adminShell.hidden = false;
+      var hash = (location.hash || '').replace(/^#/, '');
+      showPanel(hash === 'traffic' ? 'traffic' : 'members');
       DgMember.call({ action: 'list' }).then(function (data) {
         var members = data.members || [];
         document.getElementById('stat-members').textContent = fmt(members.length);
         say('회원 ' + members.length + '명');
         draw(members);
-        return paintVisitors();
       }).catch(function (err) {
-        list.hidden = true;
-        statsPanel.hidden = true;
+        adminShell.hidden = true;
         say(err.message);
       });
     }

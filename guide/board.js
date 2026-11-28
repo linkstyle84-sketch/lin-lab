@@ -271,19 +271,32 @@
       return u.toString();
     }
 
-    function setListUrl() {
+    function listPath() {
+      var u = new URL(location.href);
+      u.searchParams.set('b', board);
+      u.searchParams.delete('id');
+      return u.pathname + '?' + u.searchParams.toString();
+    }
+
+    function postPath(id) {
+      return postPermalink(id).replace(location.origin, '');
+    }
+
+    function setListUrl(mode) {
       try {
-        var u = new URL(location.href);
-        u.searchParams.set('b', board);
-        u.searchParams.delete('id');
-        history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString());
+        var path = listPath();
+        var state = { view: 'list', board: board };
+        if (mode === 'push') history.pushState(state, '', path);
+        else history.replaceState(state, '', path);
       } catch (e) {}
     }
 
-    function setPostUrl(id) {
+    function setPostUrl(id, mode) {
       try {
-        var path = postPermalink(id);
-        history.replaceState(null, '', path.replace(location.origin, ''));
+        var path = postPath(id);
+        var state = { view: 'detail', board: board, id: id };
+        if (mode === 'push') history.pushState(state, '', path);
+        else history.replaceState(state, '', path);
       } catch (e) {}
     }
 
@@ -535,10 +548,16 @@
       }).catch(authFailed);
     }
 
-    function openDetail(post) {
+    function openDetail(post, opts) {
+      opts = opts || {};
       currentPost = post;
       writePostCache(post);
-      if (post && post.id) setPostUrl(post.id);
+      if (post && post.id && opts.history !== 'none') {
+        var curId = qs('id');
+        /* 목록에서 글 진입은 push → 뒤로가기 시 목록 유지. 이미 같은 id면 중복 push 안 함 */
+        if (curId === post.id) setPostUrl(post.id, 'replace');
+        else setPostUrl(post.id, opts.history === 'replace' ? 'replace' : 'push');
+      }
       var views = bumpViews(post.id);
       detailTitle.textContent = post.title;
       detailMeta.textContent = '글쓴이 ' + (post.author_name || '회원')
@@ -593,12 +612,15 @@
       show('detail');
     }
 
-    function openPost(id) {
+    function openPost(id, opts) {
+      opts = opts || {};
+      var hist = opts.history || 'push';
       var remoteApplied = false;
       var cached = readPostCache(id);
       if (cached) {
         say('');
-        openDetail(cached);
+        openDetail(cached, { history: hist });
+        hist = 'none'; /* 이후 응답은 URL만 유지 */
       }
       /* 로컬 스냅샷은 원격 응답 전에만 사용 (늦게 도착하면 최신 글을 덮지 않음) */
       fetchPostLocal(id).then(function (res) {
@@ -608,12 +630,13 @@
         }
         writePostCache(res.post);
         say('');
-        openDetail(res.post);
+        openDetail(res.post, { history: hist });
+        hist = 'none';
       }).catch(function () {});
       fetchPostRemote(id).then(function (res) {
         remoteApplied = true;
         say('');
-        openDetail(res.post);
+        openDetail(res.post, { history: hist });
       }).catch(function (err) {
         if (!cached && !remoteApplied) say(err.message || '글을 불러오지 못했습니다.');
       });
@@ -788,7 +811,15 @@
     });
 
     document.getElementById('btn-back-list').addEventListener('click', function () {
-      loadList();
+      /* 목록 URL로 맞추고 목록 표시 (딥링크 진입이어도 홈이 아니라 게시판 목록) */
+      setListUrl('replace');
+      loadList({ keepUrl: true });
+    });
+
+    window.addEventListener('popstate', function () {
+      var id = qs('id');
+      if (id) openPost(id, { history: 'none' });
+      else loadList({ keepUrl: true, silent: true });
     });
 
     function addImageFile(file) {
@@ -1010,8 +1041,13 @@
     }
     var deepId = qs('id');
     show('list');
-    loadList({ keepUrl: !!deepId });
-    if (deepId) openPost(deepId);
+    if (deepId) {
+      loadList({ keepUrl: true, silent: true });
+      openPost(deepId, { history: 'replace' });
+    } else {
+      setListUrl('replace');
+      loadList({ keepUrl: true });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

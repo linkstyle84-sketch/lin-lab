@@ -87,5 +87,25 @@
       };
     });
   }
-  window.LinCount = { hit: hit, read: read, hitSite: hitSite, readPeriods: readPeriods };
+  function readManyPeriods(bases) {
+    var list = Array.isArray(bases) ? bases : [];
+    return Promise.all(list.map(function (base) {
+      return readPeriods(base).then(function (p) {
+        return {
+          key: base,
+          total: p.total || 0,
+          day: p.day || 0,
+          week: p.week || 0,
+          month: p.month || 0
+        };
+      });
+    }));
+  }
+  window.LinCount = {
+    hit: hit,
+    read: read,
+    hitSite: hitSite,
+    readPeriods: readPeriods,
+    readManyPeriods: readManyPeriods
+  };
 })();

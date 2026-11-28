@@ -82,22 +82,25 @@
           <p class="value" id="stat-members">—</p>
         </div>
         <div class="stat-card">
-          <p class="label">일간 누적 방문자수</p>
+          <p class="label">일간 누적 사용량</p>
           <p class="value" id="stat-day">—</p>
-          <p class="sub">오늘(한국시간) · 홈+DPS</p>
+          <p class="sub">오늘(한국시간) · 전 도구 합산</p>
         </div>
         <div class="stat-card">
-          <p class="label">주간 누적 방문자수</p>
+          <p class="label">주간 누적 사용량</p>
           <p class="value" id="stat-week">—</p>
-          <p class="sub">이번 주(월~일) · 홈+DPS</p>
+          <p class="sub">이번 주(월~일) · 전 도구 합산</p>
         </div>
         <div class="stat-card">
-          <p class="label">월간 누적 방문자수</p>
+          <p class="label">월간 누적 사용량</p>
           <p class="value" id="stat-month">—</p>
-          <p class="sub">이번 달 · 홈+DPS</p>
+          <p class="sub">이번 달 · 전 도구 합산</p>
         </div>
       </div>
-      <p class="sub" id="stat-note" style="color:var(--muted);font-size:12px;font-weight:700;">방문자 수는 사이트 방문(페이지 로드) 기준이며, 일·주·월 집계는 적용 시점부터 쌓입니다.</p>
+      <p class="sub" id="stat-note" style="color:var(--muted);font-size:12px;font-weight:700;">사용량은 페이지 로드 기준입니다. 일·주·월·도구별 숫자는 집계 시작 이후부터 쌓입니다.</p>
+
+      <h2>도구별 사용량</h2>
+      <div class="scroll" id="usage-list"></div>
     </div>
 
     <h2>회원 명단</h2>
@@ -106,11 +109,38 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <script src="member.js?v=53"></script>
-  <script src="/count.js?v=4"></script>
+  <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
     var list = document.getElementById('list');
     var statsPanel = document.getElementById('stats-panel');
+    var usageList = document.getElementById('usage-list');
+
+    var USAGE_TOOLS = [
+      { key: 'guide', label: '홈' },
+      { key: 'tool', label: '무기 DPS 측정기' },
+      { key: 'character', label: '내 캐릭터' },
+      { key: 'db-item', label: '아이템DB' },
+      { key: 'db-monster', label: '몬스터DB' },
+      { key: 'db-craft', label: '제작DB' },
+      { key: 'db-spell', label: '마법DB' },
+      { key: 'db-doll', label: '마법인형' },
+      { key: 'speed-knight', label: '기사/군주 공속' },
+      { key: 'speed-elf', label: '요정 공속' },
+      { key: 'speed-mage', label: '법사 공속' },
+      { key: 'stat-str', label: '힘 STR' },
+      { key: 'stat-dex', label: '덱스 DEX' },
+      { key: 'stat-int', label: '인트 INT' },
+      { key: 'board', label: '게시판(전체)' },
+      { key: 'board-lab', label: '게시판 · 도건 연구일지' },
+      { key: 'board-experiment', label: '게시판 · 실험요청' },
+      { key: 'board-tips', label: '게시판 · 팁&노하우' },
+      { key: 'board-free', label: '게시판 · 자유' },
+      { key: 'board-ask', label: '게시판 · 질문' },
+      { key: 'board-lab-video', label: '게시판 · 도건 실험영상' },
+      { key: 'board-lin-video', label: '게시판 · 린저씨 실험영상' },
+      { key: 'board-feedback', label: '게시판 · 불편사항 접수' }
+    ];
 
     function say(text) { status.textContent = text || ''; }
     function fmt(n) {
@@ -118,22 +148,75 @@
       return String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
+    function paintUsageTable(rows) {
+      usageList.textContent = '';
+      var table = document.createElement('table');
+      var head = document.createElement('tr');
+      ['도구', '오늘', '이번 주', '이번 달', '누적'].forEach(function (label) {
+        var th = document.createElement('th');
+        th.textContent = label;
+        head.appendChild(th);
+      });
+      table.appendChild(head);
+      rows.forEach(function (row) {
+        var tr = document.createElement('tr');
+        [row.label, fmt(row.day), fmt(row.week), fmt(row.month), fmt(row.total)].forEach(function (text, i) {
+          var td = document.createElement('td');
+          td.textContent = text;
+          if (i > 0) td.className = 'nowrap';
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      usageList.appendChild(table);
+    }
+
     function paintVisitors() {
-      if (!window.LinCount || !LinCount.readPeriods) {
+      if (!window.LinCount || !LinCount.readManyPeriods) {
         document.getElementById('stat-day').textContent = '—';
         document.getElementById('stat-week').textContent = '—';
         document.getElementById('stat-month').textContent = '—';
+        paintUsageTable(USAGE_TOOLS.map(function (t) {
+          return { label: t.label, day: 0, week: 0, month: 0, total: 0 };
+        }));
         return Promise.resolve();
       }
-      return Promise.all([
-        LinCount.readPeriods('guide'),
-        LinCount.readPeriods('tool')
-      ]).then(function (pair) {
-        var g = pair[0] || {};
-        var t = pair[1] || {};
-        document.getElementById('stat-day').textContent = fmt((g.day || 0) + (t.day || 0));
-        document.getElementById('stat-week').textContent = fmt((g.week || 0) + (t.week || 0));
-        document.getElementById('stat-month').textContent = fmt((g.month || 0) + (t.month || 0));
+      var keys = USAGE_TOOLS.map(function (t) { return t.key; });
+      return LinCount.readManyPeriods(keys).then(function (list) {
+        var byKey = {};
+        (list || []).forEach(function (row) { byKey[row.key] = row; });
+        var day = 0, week = 0, month = 0;
+        var rows = USAGE_TOOLS.map(function (t) {
+          var p = byKey[t.key] || {};
+          day += p.day || 0;
+          week += p.week || 0;
+          month += p.month || 0;
+          return {
+            label: t.label,
+            day: p.day || 0,
+            week: p.week || 0,
+            month: p.month || 0,
+            total: p.total || 0
+          };
+        });
+        /* 상단 합산은 게시판 전체+개별 이중집계를 피해 주요 도구만 */
+        var summaryKeys = {
+          guide: 1, tool: 1, character: 1, 'db-item': 1, 'db-monster': 1, 'db-craft': 1,
+          'db-spell': 1, 'db-doll': 1, 'speed-knight': 1, 'speed-elf': 1, 'speed-mage': 1,
+          'stat-str': 1, 'stat-dex': 1, 'stat-int': 1, board: 1
+        };
+        day = week = month = 0;
+        rows.forEach(function (row, i) {
+          var key = USAGE_TOOLS[i].key;
+          if (!summaryKeys[key]) return;
+          day += row.day;
+          week += row.week;
+          month += row.month;
+        });
+        document.getElementById('stat-day').textContent = fmt(day);
+        document.getElementById('stat-week').textContent = fmt(week);
+        document.getElementById('stat-month').textContent = fmt(month);
+        paintUsageTable(rows);
       }).catch(function () {
         document.getElementById('stat-day').textContent = '—';
         document.getElementById('stat-week').textContent = '—';

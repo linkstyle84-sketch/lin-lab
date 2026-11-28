@@ -214,9 +214,15 @@
     var board = qs('b');
     var meta = BOARDS[board];
     if (!meta) {
-      location.replace('./');
+      location.replace('/');
       return;
     }
+    try {
+      if (window.LinCount && LinCount.hitSite) {
+        LinCount.hitSite('board', false);
+        LinCount.hitSite('board-' + board, false);
+      }
+    } catch (eCount) {}
 
     var titleEl = document.getElementById('board-title');
     var noteEl = document.getElementById('board-note');

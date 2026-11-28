@@ -281,6 +281,21 @@
       flex-wrap: wrap;
       gap: 6px;
       margin: 0 0 8px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(228, 195, 106, 0.05);
+    }
+    .editor-toolbar select {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 8px;
+      background: #14110c;
+      color: var(--gold);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
     }
     .editor-toolbar button {
       min-width: 36px;
@@ -293,6 +308,40 @@
       font-size: 12px;
       font-weight: 900;
       cursor: pointer;
+      padding: 0 8px;
+    }
+    .editor-toolbar button.color-gold { color: #e4c36a; }
+    .editor-toolbar button.color-red { color: #ff6b6b; }
+    .editor-toolbar button.color-blue { color: #6bcbff; }
+    #detail-body .yt-link {
+      margin: 8px 0 6px;
+      word-break: break-all;
+    }
+    #detail-body .yt-link a {
+      color: var(--gold);
+      font-weight: 800;
+      text-decoration: underline;
+    }
+    #detail-body .yt-embed {
+      margin: 0 0 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: #000;
+      aspect-ratio: 16 / 9;
+    }
+    #detail-body .yt-embed iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .rich-editor blockquote {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--gold);
+      background: rgba(228, 195, 106, 0.08);
+      color: var(--muted);
     }
     .rich-editor {
       min-height: 220px;
@@ -521,21 +570,38 @@
         <input id="post-title" maxlength="80" placeholder="제목을 입력하세요">
       </div>
       <div class="editor-toolbar" id="editor-toolbar">
+        <select id="editor-font-size" aria-label="글자 크기" title="글자 크기">
+          <option value="">크기</option>
+          <option value="2">작게</option>
+          <option value="3">보통</option>
+          <option value="4">크게</option>
+          <option value="5">더크게</option>
+          <option value="6">아주크게</option>
+        </select>
         <button type="button" data-cmd="bold" title="굵게"><b>B</b></button>
         <button type="button" data-cmd="italic" title="기울임"><i>I</i></button>
         <button type="button" data-cmd="underline" title="밑줄"><u>U</u></button>
+        <button type="button" data-cmd="strikeThrough" title="취소선"><s>S</s></button>
+        <button type="button" data-cmd="foreColor" data-value="#e4c36a" title="금색 글자" class="color-gold">A</button>
+        <button type="button" data-cmd="foreColor" data-value="#ff6b6b" title="빨강 글자" class="color-red">A</button>
+        <button type="button" data-cmd="foreColor" data-value="#6bcBff" title="파랑 글자" class="color-blue">A</button>
+        <button type="button" data-cmd="foreColor" data-value="#ffffff" title="흰색 글자">A</button>
         <button type="button" data-cmd="justifyLeft" title="왼쪽 정렬">左</button>
-        <button type="button" data-cmd="justifyCenter" title="가운데">中</button>
-        <button type="button" data-cmd="justifyRight" title="오른쪽">右</button>
-        <button type="button" data-cmd="foreColor" data-value="#e4c36a" title="금색">A</button>
-        <button type="button" data-cmd="foreColor" data-value="#ffffff" title="흰색">A</button>
-        <button type="button" data-cmd="fontSize" data-value="4" title="크게">큰글</button>
-        <button type="button" data-cmd="fontSize" data-value="2" title="작게">작은글</button>
-        <button type="button" id="btn-add-image">이미지</button>
-        <button type="button" id="btn-add-link">링크</button>
+        <button type="button" data-cmd="justifyCenter" title="가운데 정렬">中</button>
+        <button type="button" data-cmd="justifyRight" title="오른쪽 정렬">右</button>
+        <button type="button" data-cmd="insertUnorderedList" title="글머리 기호">• 목록</button>
+        <button type="button" data-cmd="insertOrderedList" title="번호 목록">1. 목록</button>
+        <button type="button" data-cmd="indent" title="들여쓰기">들여쓰기</button>
+        <button type="button" data-cmd="outdent" title="내어쓰기">내어쓰기</button>
+        <button type="button" data-cmd="insertHorizontalRule" title="구분선">―</button>
+        <button type="button" id="btn-add-quote" title="인용">인용</button>
+        <button type="button" id="btn-add-link" title="링크">링크</button>
+        <button type="button" id="btn-add-image" title="이미지 첨부">이미지</button>
+        <button type="button" id="btn-add-video" title="유튜브/쇼츠 URL 삽입">동영상</button>
+        <button type="button" data-cmd="removeFormat" title="서식 지우기">서식지우기</button>
       </div>
       <div class="compose-tools">
-        <span class="hint" style="margin:0">Ctrl+V로 이미지 붙여넣기 · 유튜브 URL은 본문에 넣으면 영상으로 표시됩니다</span>
+        <span class="hint" style="margin:0">인벤형 에디터 · 이미지 Ctrl+V · 유튜브/쇼츠 URL은 링크로 남고 본문에서 영상도 함께 표시됩니다</span>
       </div>
       <div class="field">
         <label for="post-body">내용</label>
@@ -582,8 +648,8 @@
 
     <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
   </div>
-  <script src="member.js?v=45"></script>
-  <script src="board.js?v=45"></script>
+  <script src="member.js?v=46"></script>
+  <script src="board.js?v=46"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

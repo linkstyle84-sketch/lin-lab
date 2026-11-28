@@ -57,16 +57,34 @@
     return wrap.innerHTML;
   }
 
+  function ytBlockHtml(url) {
+    var safe = escapeHtml(url);
+    var id = youtubeId(url);
+    var link = '<p class="yt-link"><a href="' + safe + '" target="_blank" rel="noopener">' + safe + '</a></p>';
+    if (!id) return '<p><a href="' + safe + '" target="_blank" rel="noopener">' + safe + '</a></p>';
+    return link
+      + '<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id
+      + '?rel=0" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
+  }
+
   function renderBody(text) {
     var raw = String(text || '');
+    var ytRe = /(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s"'<>]+|embed\/[^\s"'<>]+|shorts\/[^\s"'<>]+)|youtu\.be\/[^\s"'<>]+))/gi;
     if (looksLikeHtml(raw)) {
       var html = sanitizeHtml(raw);
-      return html.replace(/(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s"'<>]+|embed\/[^\s"'<>]+|shorts\/[^\s"'<>]+)|youtu\.be\/[^\s"'<>]+))/gi, function (url) {
-        var id = youtubeId(url);
-        if (!id) return url;
-        return '<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id
+      /* <a href="유튜브">…</a> 는 링크 유지 + 임베드 */
+      html = html.replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>/gi, function (full, href) {
+        if (!youtubeId(href)) return full;
+        if (/\byt-embed\b/.test(full)) return full;
+        return full + '<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + youtubeId(href)
           + '?rel=0" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
       });
+      /* 태그 밖 맨 URL만 링크+임베드 (href 속성은 건드리지 않음) */
+      html = html.replace(/(<[^>]+>)|([^<]+)/g, function (_m, tag, text) {
+        if (tag) return tag;
+        return String(text || '').replace(ytRe, function (url) { return ytBlockHtml(url); });
+      });
+      return html;
     }
     var parts = [];
     var re = /(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s]+|embed\/[^\s]+|shorts\/[^\s]+)|youtu\.be\/[^\s]+))/gi;
@@ -84,8 +102,7 @@
       if (!id) {
         return '<a href="' + escapeHtml(p.value) + '" target="_blank" rel="noopener">' + escapeHtml(p.value) + '</a>';
       }
-      return '<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id
-        + '?rel=0" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
+      return ytBlockHtml(p.value);
     }).join('');
   }
 
@@ -895,25 +912,74 @@
       }
     });
 
+    function focusEditor() {
+      if (!bodyInput || !bodyInput.isContentEditable) return false;
+      bodyInput.focus();
+      return true;
+    }
+
+    function insertHtmlAtCaret(html) {
+      if (!focusEditor()) return;
+      try {
+        if (document.queryCommandSupported && document.queryCommandSupported('insertHTML')) {
+          document.execCommand('insertHTML', false, html);
+          return;
+        }
+      } catch (err) {}
+      bodyInput.innerHTML = (bodyInput.innerHTML || '') + html;
+    }
+
     if (editorToolbar) {
       editorToolbar.addEventListener('click', function (e) {
         var btn = e.target.closest('button[data-cmd]');
         if (!btn || !bodyInput || !bodyInput.isContentEditable) return;
         e.preventDefault();
-        bodyInput.focus();
+        focusEditor();
         var cmd = btn.dataset.cmd;
         var val = btn.dataset.value || null;
         try { document.execCommand(cmd, false, val); } catch (err) {}
       });
     }
+    var fontSizeSel = document.getElementById('editor-font-size');
+    if (fontSizeSel) {
+      fontSizeSel.addEventListener('change', function () {
+        if (!fontSizeSel.value || !focusEditor()) return;
+        try { document.execCommand('fontSize', false, fontSizeSel.value); } catch (err) {}
+        fontSizeSel.value = '';
+      });
+    }
     var btnAddLink = document.getElementById('btn-add-link');
     if (btnAddLink) {
       btnAddLink.addEventListener('click', function () {
-        if (!bodyInput || !bodyInput.isContentEditable) return;
+        if (!focusEditor()) return;
         var url = prompt('링크 URL을 입력하세요');
         if (!url) return;
-        bodyInput.focus();
         try { document.execCommand('createLink', false, url); } catch (err) {}
+      });
+    }
+    var btnAddQuote = document.getElementById('btn-add-quote');
+    if (btnAddQuote) {
+      btnAddQuote.addEventListener('click', function () {
+        if (!focusEditor()) return;
+        var q = prompt('인용할 내용을 입력하세요');
+        if (!q) return;
+        insertHtmlAtCaret('<blockquote>' + escapeHtml(q).replace(/\n/g, '<br>') + '</blockquote><p><br></p>');
+      });
+    }
+    var btnAddVideo = document.getElementById('btn-add-video');
+    if (btnAddVideo) {
+      btnAddVideo.addEventListener('click', function () {
+        if (!focusEditor()) return;
+        var url = prompt('유튜브/쇼츠 URL을 입력하세요\n(예: https://youtu.be/... 또는 shorts 링크)');
+        if (!url) return;
+        url = String(url).trim();
+        if (!youtubeId(url) && !/^https?:\/\//i.test(url)) {
+          say('올바른 영상 URL을 입력해 주세요.');
+          return;
+        }
+        /* 본문에는 URL 텍스트를 남김 → 상세에서 링크+영상 함께 표시 */
+        insertHtmlAtCaret('<div>' + escapeHtml(url) + '</div><p><br></p>');
+        say('영상 링크를 본문에 넣었습니다. 등록 후 링크와 영상이 함께 보입니다.');
       });
     }
     if (btnShare) {

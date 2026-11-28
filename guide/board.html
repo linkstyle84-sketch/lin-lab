@@ -374,6 +374,44 @@
       gap: 8px;
     }
     .compose-actions { flex-wrap: wrap; }
+    .board-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .board-modal[hidden] { display: none !important; }
+    .board-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+    }
+    .board-modal-box {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 360px);
+      padding: 22px 20px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #1a1610;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+    .board-modal-box p {
+      margin: 0 0 18px;
+      color: var(--ink);
+      font-weight: 700;
+      line-height: 1.55;
+      text-align: center;
+    }
+    .board-modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .board-modal-actions .btn { min-width: 88px; }
     @media (max-width: 640px) {
       .compose-title-row { grid-template-columns: 1fr; }
     }
@@ -655,8 +693,20 @@
 
     <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
   </div>
-  <script src="member.js?v=50"></script>
-  <script src="board.js?v=50"></script>
+
+  <div id="compose-leave-modal" class="board-modal" hidden>
+    <div class="board-modal-backdrop" data-leave-cancel></div>
+    <div class="board-modal-box" role="dialog" aria-modal="true" aria-labelledby="compose-leave-msg">
+      <p id="compose-leave-msg">글쓰기를 종료하고 게시판 목록으로 돌아가시겠습니까?</p>
+      <div class="board-modal-actions">
+        <button type="button" class="btn" id="compose-leave-cancel">취소</button>
+        <button type="button" class="btn" id="compose-leave-ok">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="member.js?v=51"></script>
+  <script src="board.js?v=51"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

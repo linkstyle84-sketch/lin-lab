@@ -300,6 +300,69 @@
       } catch (e) {}
     }
 
+    function setComposeUrl(mode) {
+      try {
+        var path = listPath();
+        var state = { view: 'compose', board: board };
+        if (mode === 'push') history.pushState(state, '', path);
+        else history.replaceState(state, '', path);
+      } catch (e) {}
+    }
+
+    var composing = false;
+    var leaveModalBusy = false;
+    var leaveModalEl = document.getElementById('compose-leave-modal');
+    var leaveModalOk = document.getElementById('compose-leave-ok');
+    var leaveModalCancel = document.getElementById('compose-leave-cancel');
+    var leaveModalCb = null;
+
+    function closeLeaveModal(ok) {
+      if (!leaveModalEl) return;
+      leaveModalEl.hidden = true;
+      leaveModalBusy = false;
+      var cb = leaveModalCb;
+      leaveModalCb = null;
+      if (cb) cb(!!ok);
+    }
+
+    function askLeaveCompose(cb) {
+      if (!leaveModalEl) {
+        cb(window.confirm('글쓰기를 종료하고 게시판 목록으로 돌아가시겠습니까?'));
+        return;
+      }
+      if (leaveModalBusy) return;
+      leaveModalBusy = true;
+      leaveModalCb = cb;
+      leaveModalEl.hidden = false;
+      if (leaveModalCancel) leaveModalCancel.focus();
+    }
+
+    function exitComposeToList() {
+      composing = false;
+      editingId = '';
+      currentPost = null;
+      setListUrl('replace');
+      loadList({ keepUrl: true });
+    }
+
+    function stayInCompose() {
+      composing = true;
+      setComposeUrl('push');
+      show('compose');
+    }
+
+    if (leaveModalOk) {
+      leaveModalOk.addEventListener('click', function () { closeLeaveModal(true); });
+    }
+    if (leaveModalCancel) {
+      leaveModalCancel.addEventListener('click', function () { closeLeaveModal(false); });
+    }
+    if (leaveModalEl) {
+      leaveModalEl.addEventListener('click', function (e) {
+        if (e.target && e.target.getAttribute('data-leave-cancel') != null) closeLeaveModal(false);
+      });
+    }
+
     function readBodyValue() {
       if (!bodyInput) return '';
       if (bodyInput.isContentEditable) {
@@ -434,6 +497,8 @@
       btnDelete.hidden = !editingId;
       if (composeHead) composeHead.textContent = editingId ? '글 수정' : '글쓰기';
       ensureGoogle();
+      composing = true;
+      setComposeUrl('push');
       show('compose');
       say(editingId ? '글을 수정합니다.' : '새 글을 작성합니다.');
       if (bodyInput && bodyInput.isContentEditable) bodyInput.focus();
@@ -803,10 +868,12 @@
         try { localStorage.removeItem(postCacheKey + editingId); } catch (e) {}
         var list = (readListCache() || []).filter(function (p) { return p.id !== editingId; });
         editingId = '';
+        composing = false;
         applyList(list);
+        setListUrl('replace');
         show('list');
         say('');
-        loadList({ silent: true });
+        loadList({ keepUrl: true, silent: true });
       }).catch(authFailed).then(function () {
         btnDelete.disabled = false;
       });
@@ -821,9 +888,9 @@
     });
 
     btnCancel.addEventListener('click', function () {
-      editingId = '';
-      currentPost = null;
-      loadList();
+      askLeaveCompose(function (ok) {
+        if (ok) exitComposeToList();
+      });
     });
 
     document.getElementById('btn-back-list').addEventListener('click', function () {
@@ -833,6 +900,17 @@
     });
 
     window.addEventListener('popstate', function () {
+      if (composing || !composeView.hidden) {
+        if (leaveModalBusy) {
+          stayInCompose();
+          return;
+        }
+        askLeaveCompose(function (ok) {
+          if (ok) exitComposeToList();
+          else stayInCompose();
+        });
+        return;
+      }
       var id = qs('id');
       if (id) openPost(id, { history: 'none' });
       else loadList({ keepUrl: true, silent: true });
@@ -960,12 +1038,14 @@
         writePostCache(post);
         prependList(post);
         editingId = '';
+        composing = false;
         say('');
         if (isEdit) {
           openDetail(post);
         } else {
+          setListUrl('replace');
           show('list');
-          loadList({ silent: true });
+          loadList({ keepUrl: true, silent: true });
         }
       }).catch(authFailed).then(function () {
         btnPublish.disabled = false;

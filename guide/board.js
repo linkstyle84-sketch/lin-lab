@@ -34,8 +34,40 @@
     return m ? m[1] : '';
   }
 
+  function looksLikeHtml(text) {
+    return /<\/?[a-z][\s\S]*>/i.test(String(text || ''));
+  }
+
+  function sanitizeHtml(html) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML = String(html || '');
+    wrap.querySelectorAll('script,iframe,object,embed,link,meta,style').forEach(function (n) {
+      if (n.tagName === 'IFRAME' && /youtube(-nocookie)?\.com\/embed\//i.test(n.src || '')) return;
+      n.remove();
+    });
+    wrap.querySelectorAll('*').forEach(function (el) {
+      Array.prototype.slice.call(el.attributes || []).forEach(function (attr) {
+        var name = attr.name.toLowerCase();
+        if (name.indexOf('on') === 0 || name === 'srcdoc') el.removeAttribute(attr.name);
+        if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attr.value || '')) {
+          el.removeAttribute(attr.name);
+        }
+      });
+    });
+    return wrap.innerHTML;
+  }
+
   function renderBody(text) {
     var raw = String(text || '');
+    if (looksLikeHtml(raw)) {
+      var html = sanitizeHtml(raw);
+      return html.replace(/(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s"'<>]+|embed\/[^\s"'<>]+|shorts\/[^\s"'<>]+)|youtu\.be\/[^\s"'<>]+))/gi, function (url) {
+        var id = youtubeId(url);
+        if (!id) return url;
+        return '<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id
+          + '?rel=0" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>';
+      });
+    }
     var parts = [];
     var re = /(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s]+|embed\/[^\s]+|shorts\/[^\s]+)|youtu\.be\/[^\s]+))/gi;
     var last = 0;
@@ -203,7 +235,7 @@
 
     titleEl.textContent = meta.title;
     noteEl.textContent = meta.note;
-    document.title = meta.title + ' · 도건 게임 연구소';
+    document.title = meta.title + ' · 도건 린클 연구소';
 
     var token = (DgMember.getIdToken && DgMember.getIdToken()) || '';
     var images = [];
@@ -211,6 +243,69 @@
     var currentPost = null;
     var listCacheKey = 'dg-board-list:' + board;
     var postCacheKey = 'dg-board-post:';
+    var prefixInput = document.getElementById('post-prefix');
+    var btnShare = document.getElementById('btn-share');
+    var editorToolbar = document.getElementById('editor-toolbar');
+
+    function postPermalink(id) {
+      var u = new URL(location.href);
+      u.searchParams.set('b', board);
+      u.searchParams.set('id', id);
+      return u.toString();
+    }
+
+    function setListUrl() {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('b', board);
+        u.searchParams.delete('id');
+        history.replaceState(null, '', u.pathname + '?' + u.searchParams.toString());
+      } catch (e) {}
+    }
+
+    function setPostUrl(id) {
+      try {
+        var path = postPermalink(id);
+        history.replaceState(null, '', path.replace(location.origin, ''));
+      } catch (e) {}
+    }
+
+    function readBodyValue() {
+      if (!bodyInput) return '';
+      if (bodyInput.isContentEditable) {
+        var html = bodyInput.innerHTML || '';
+        var text = (bodyInput.textContent || '').trim();
+        if (!text && !/<img\b/i.test(html)) return '';
+        return html;
+      }
+      return String(bodyInput.value || '');
+    }
+
+    function writeBodyValue(value) {
+      if (!bodyInput) return;
+      var v = value || '';
+      if (bodyInput.isContentEditable) {
+        if (looksLikeHtml(v)) bodyInput.innerHTML = v;
+        else bodyInput.innerHTML = escapeHtml(v).replace(/\n/g, '<br>');
+        return;
+      }
+      bodyInput.value = v;
+    }
+
+    function composedTitle() {
+      var title = String(titleInput.value || '').trim();
+      var prefix = prefixInput ? String(prefixInput.value || '').trim() : '';
+      if (prefix && title.indexOf('[' + prefix + ']') !== 0) {
+        title = '[' + prefix + '] ' + title.replace(/^\[[^\]]+\]\s*/, '');
+      }
+      return title;
+    }
+
+    function parsePrefixFromTitle(title) {
+      var m = String(title || '').match(/^\[([^\]]+)\]\s*(.*)$/);
+      if (!m) return { prefix: '', title: String(title || '') };
+      return { prefix: m[1], title: m[2] };
+    }
 
     function say(msg) {
       statusEl.textContent = msg || '';
@@ -287,8 +382,10 @@
 
     function openCompose(post) {
       editingId = post && post.id ? post.id : '';
-      titleInput.value = post ? post.title : '';
-      bodyInput.value = post ? post.body : '';
+      var parsed = parsePrefixFromTitle(post ? post.title : '');
+      if (prefixInput) prefixInput.value = parsed.prefix || '';
+      titleInput.value = parsed.title || '';
+      writeBodyValue(post ? post.body : '');
       images = post && Array.isArray(post.images) ? post.images.slice() : [];
       paintImages();
       btnPublish.hidden = false;
@@ -424,6 +521,7 @@
     function openDetail(post) {
       currentPost = post;
       writePostCache(post);
+      if (post && post.id) setPostUrl(post.id);
       var views = bumpViews(post.id);
       detailTitle.textContent = post.title;
       detailMeta.textContent = '글쓴이 ' + (post.author_name || '회원')
@@ -567,6 +665,7 @@
       var silent = opts && opts.silent;
       var remoteApplied = false;
       show('list');
+      if (!(opts && opts.keepUrl)) setListUrl();
       var cached = readListCache();
       paintPosts(cached || []);
       if (!silent) say('');
@@ -738,16 +837,16 @@
             action: 'board_update',
             idToken: token,
             id: editId,
-            title: titleInput.value,
-            body: bodyInput.value,
+            title: composedTitle(),
+            body: readBodyValue(),
             images: localImages
           }
         : {
             action: 'board_create',
             idToken: token,
             board: board,
-            title: titleInput.value,
-            body: bodyInput.value,
+            title: composedTitle(),
+            body: readBodyValue(),
             images: localImages
           };
       DgMember.call(payload).then(function (res) {
@@ -791,11 +890,57 @@
       }
     });
 
+    if (editorToolbar) {
+      editorToolbar.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-cmd]');
+        if (!btn || !bodyInput || !bodyInput.isContentEditable) return;
+        e.preventDefault();
+        bodyInput.focus();
+        var cmd = btn.dataset.cmd;
+        var val = btn.dataset.value || null;
+        try { document.execCommand(cmd, false, val); } catch (err) {}
+      });
+    }
+    var btnAddLink = document.getElementById('btn-add-link');
+    if (btnAddLink) {
+      btnAddLink.addEventListener('click', function () {
+        if (!bodyInput || !bodyInput.isContentEditable) return;
+        var url = prompt('링크 URL을 입력하세요');
+        if (!url) return;
+        bodyInput.focus();
+        try { document.execCommand('createLink', false, url); } catch (err) {}
+      });
+    }
+    if (btnShare) {
+      btnShare.addEventListener('click', function () {
+        if (!currentPost || !currentPost.id) {
+          say('공유할 글이 없습니다.');
+          return;
+        }
+        var url = postPermalink(currentPost.id);
+        var done = function () {
+          var prev = btnShare.textContent;
+          btnShare.textContent = '링크가 복사되었습니다.';
+          say('링크가 복사되었습니다.');
+          setTimeout(function () { btnShare.textContent = prev; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(function () {
+            prompt('아래 링크를 복사하세요', url);
+          });
+        } else {
+          prompt('아래 링크를 복사하세요', url);
+        }
+      });
+    }
+
     if (!window.DgMember || !DgMember.connected()) {
       say('회원 저장 서버 연결 후 글을 불러올 수 있습니다.');
     }
+    var deepId = qs('id');
     show('list');
-    loadList();
+    loadList({ keepUrl: !!deepId });
+    if (deepId) openPost(deepId);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

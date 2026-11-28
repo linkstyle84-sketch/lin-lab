@@ -286,33 +286,83 @@
 
   function userMeta(user) {
     var meta = (user && user.user_metadata) || {};
+    var sess = getSession();
+    var googleName = String(meta.full_name || meta.name || user.email || '').slice(0, 80);
+    /* 사이트 닉네임(세션)이 있으면 게시판·댓글 작성자명에 우선 사용 */
+    var name = (sess && sess.name) ? String(sess.name).slice(0, 80) : googleName;
     return {
       id: user.id,
       email: String(user.email || '').toLowerCase(),
-      name: String(meta.full_name || meta.name || user.email || '').slice(0, 80),
+      name: name,
       sub: String(meta.sub || meta.provider_id || user.id || '')
     };
   }
 
+  function displayNameOf(memberRow, fallback) {
+    if (memberRow && memberRow.nickname) return String(memberRow.nickname).slice(0, 20);
+    if (memberRow && memberRow.name) return String(memberRow.name).slice(0, 80);
+    return String(fallback || '').slice(0, 80);
+  }
+
   function upsertMember(user, opts) {
     var info = userMeta(user);
-    var row = {
-      email: info.email,
-      name: info.name,
-      google_sub: info.sub,
-      last_seen: new Date().toISOString()
-    };
-    if (opts && opts.age14) row.age14 = true;
-    return sb().from('members').upsert(row, { onConflict: 'email' }).select().maybeSingle()
-      .then(function (res) {
-        if (res.error) throw new Error(res.error.message);
-        return {
+    return sb().from('members').select('name,nickname,joined_at').eq('email', info.email).maybeSingle()
+      .then(function (cur) {
+        if (cur.error) throw new Error(cur.error.message);
+        var existing = cur.data;
+        var row = {
           email: info.email,
-          name: (res.data && res.data.name) || info.name,
-          id: info.id,
-          joined_at: res.data && res.data.joined_at
+          google_sub: info.sub,
+          last_seen: new Date().toISOString()
         };
+        if (opts && opts.age14) row.age14 = true;
+        /* 커스텀 닉네임이 있으면 로그인 때마다 구글 이름으로 덮지 않음 */
+        if (!existing) row.name = info.name;
+        else if (!existing.nickname && !existing.name) row.name = info.name;
+        return sb().from('members').upsert(row, { onConflict: 'email' }).select().maybeSingle()
+          .then(function (res) {
+            if (res.error) throw new Error(res.error.message);
+            var saved = res.data || existing || {};
+            return {
+              email: info.email,
+              name: displayNameOf(saved, info.name),
+              id: info.id,
+              joined_at: saved.joined_at
+            };
+          });
       });
+  }
+
+  function updateNickname(payload) {
+    return requireUser().then(function (user) {
+      var nick = String((payload && payload.nickname) || '').trim().replace(/\s+/g, '');
+      if (!nick) throw new Error('닉네임을 입력해 주세요.');
+      if (nick.length < 2) throw new Error('닉네임은 2글자 이상이어야 합니다.');
+      if (nick.length > 12) throw new Error('닉네임은 12글자까지입니다.');
+      if (!/^[가-힣a-zA-Z0-9_]+$/.test(nick)) {
+        throw new Error('한글, 영문, 숫자, _ 만 사용할 수 있습니다.');
+      }
+      return sb().from('members').update({
+        nickname: nick,
+        name: nick,
+        last_seen: new Date().toISOString()
+      }).eq('email', user.email).select().maybeSingle().then(function (res) {
+        if (res.error) {
+          /* nickname 컬럼이 없으면 name만 갱신 */
+          if (/nickname|column/i.test(res.error.message || '')) {
+            return sb().from('members').update({
+              name: nick,
+              last_seen: new Date().toISOString()
+            }).eq('email', user.email).select().maybeSingle().then(function (res2) {
+              if (res2.error) throw new Error(res2.error.message);
+              return { ok: true, nickname: nick, name: nick };
+            });
+          }
+          throw new Error(res.error.message);
+        }
+        return { ok: true, nickname: nick, name: nick };
+      });
+    });
   }
 
   function requireUser() {
@@ -591,21 +641,72 @@
     });
   }
 
+  function emptyCharacterStore() {
+    return { version: 2, characters: {}, activeCls: '요정' };
+  }
+
+  function normalizeCharacterStore(raw) {
+    if (!raw || typeof raw !== 'object') return emptyCharacterStore();
+    if (raw.characters && typeof raw.characters === 'object') {
+      return {
+        version: 2,
+        characters: Object.assign({}, raw.characters),
+        activeCls: raw.activeCls || (raw.sheet && raw.sheet.cls) || '요정'
+      };
+    }
+    /* v1 단일 캐릭터 → 클래스 키로 이전 */
+    var store = emptyCharacterStore();
+    var cls = (raw.sheet && raw.sheet.cls) || raw.cls || '요정';
+    if (cls === '기사' || cls === '군주') {
+      /* keep as-is */
+    } else if (cls !== '요정' && cls !== '마법사' && cls !== '도적') {
+      cls = mapClsForDps(cls) === '기사' ? '기사' : '요정';
+    }
+    store.characters[cls] = raw;
+    store.activeCls = cls;
+    return store;
+  }
+
+  function getClassPayload(store, cls) {
+    var s = normalizeCharacterStore(store);
+    return s.characters[cls] || null;
+  }
+
+  function putClassPayload(store, cls, payload) {
+    var s = normalizeCharacterStore(store);
+    if (!payload || typeof payload !== 'object') return s;
+    s.characters[cls] = payload;
+    s.activeCls = cls;
+    return s;
+  }
+
+  function activePayload(store) {
+    var s = normalizeCharacterStore(store);
+    return s.characters[s.activeCls] || null;
+  }
+
   function characterSave(payload) {
     return requireUser().then(function (user) {
       var info = userMeta(user);
-      var data = payload.character;
-      if (!data || typeof data !== 'object') throw new Error('캐릭터 데이터가 없습니다.');
+      var incoming = payload.character;
+      if (!incoming || typeof incoming !== 'object') throw new Error('캐릭터 데이터가 없습니다.');
       var now = new Date().toISOString();
-      return sb().from('characters').upsert({
-        user_id: info.id,
-        email: info.email,
-        data: data,
-        updated_at: now
-      }, { onConflict: 'email' }).select().maybeSingle().then(function (res) {
-        if (res.error) throw new Error(res.error.message);
-        return { ok: true, updated_at: now, character: data };
-      });
+      return sb().from('characters').select('data').eq('email', info.email).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw new Error(cur.error.message);
+          var store = normalizeCharacterStore(cur.data && cur.data.data);
+          var cls = (incoming.sheet && incoming.sheet.cls) || incoming.cls || store.activeCls || '요정';
+          store = putClassPayload(store, cls, incoming);
+          return sb().from('characters').upsert({
+            user_id: info.id,
+            email: info.email,
+            data: store,
+            updated_at: now
+          }, { onConflict: 'email' }).select().maybeSingle().then(function (res) {
+            if (res.error) throw new Error(res.error.message);
+            return { ok: true, updated_at: now, character: store, classPayload: incoming };
+          });
+        });
     });
   }
 
@@ -614,8 +715,14 @@
       return sb().from('characters').select('data,updated_at').eq('email', user.email).maybeSingle()
         .then(function (res) {
           if (res.error) throw new Error(res.error.message);
-          if (!res.data) return { ok: true, character: null, updated_at: '' };
-          return { ok: true, character: res.data.data, updated_at: res.data.updated_at };
+          if (!res.data) return { ok: true, character: null, updated_at: '', store: null };
+          var store = normalizeCharacterStore(res.data.data);
+          return {
+            ok: true,
+            character: activePayload(store),
+            store: store,
+            updated_at: res.data.updated_at
+          };
         });
     });
   }
@@ -698,6 +805,7 @@
     if (action === 'character_save') return characterSave(payload);
     if (action === 'character_load') return characterLoad();
     if (action === 'character_clear') return characterClear();
+    if (action === 'nickname_update') return updateNickname(payload);
     if (action === 'board_list') return boardList(payload.board);
     if (action === 'board_get') return boardGet(payload.id);
     if (action === 'board_create') return boardCreate(payload);
@@ -842,6 +950,11 @@
     defaultSheet: defaultSheet,
     dpsFromSheet: dpsFromSheet,
     mapClsForDps: mapClsForDps,
+    normalizeCharacterStore: normalizeCharacterStore,
+    getClassPayload: getClassPayload,
+    putClassPayload: putClassPayload,
+    activePayload: activePayload,
+    emptyCharacterStore: emptyCharacterStore,
     sb: function () { return connected() ? sb() : null; }
   };
 })();

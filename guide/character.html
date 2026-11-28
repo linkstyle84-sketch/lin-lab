@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>내 캐릭터 · 도건 게임 연구소</title>
+  <title>내 캐릭터 | 도건 린클 연구소</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
@@ -2003,25 +2003,70 @@
       paintSideRail();
     }
 
+    function blankSheetForClass(cls) {
+      var next = DgMember.defaultSheet();
+      next.cls = cls || '요정';
+      selectedCls = next.cls;
+      var base = CLASS_BASE[next.cls] || CLASS_BASE['요정'];
+      ['str', 'dex', 'con', 'wis', 'cha', 'int', 'food'].forEach(function (id) {
+        next[id] = base[id];
+      });
+      next.level = (next.cls === '도적') ? 1 : 1;
+      next.elixir = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      next.buffs = {};
+      next.transform = '';
+      next.gear = DgMember.defaultSheet().gear;
+      next.weaponEnchant = 0;
+      next.hpObserved = '';
+      next.mpObserved = '';
+      return next;
+    }
+
+    function readCharacterStore() {
+      var cache = DgMember.getCharacterCache();
+      var raw = cache && cache.data ? cache.data : null;
+      return DgMember.normalizeCharacterStore(raw);
+    }
+
+    function writeCharacterStore(store) {
+      var session = DgMember.getSession() || {};
+      DgMember.setCharacterCache(session.email, store);
+      var active = DgMember.activePayload(store);
+      if (active) DgMember.writeDpsLocal(active);
+    }
+
     function setClass(cls, applyStats) {
-      selectedCls = cls || '요정';
+      var nextCls = cls || '요정';
+      if (!applyStats) {
+        selectedCls = nextCls;
+        document.querySelectorAll('#class-picker .class-btn').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.dataset.cls === selectedCls ? 'true' : 'false');
+        });
+        syncErInputMode();
+        return true;
+      }
+      /* 현재 클래스 작업본을 스토어에 임시 보관(저장 버튼 전에도 전환 시 유실 방지) */
+      var store = readCharacterStore();
+      if (sheet && selectedCls) {
+        try {
+          store = DgMember.putClassPayload(store, selectedCls, buildPayload());
+        } catch (e) {}
+      }
+      selectedCls = nextCls;
       document.querySelectorAll('#class-picker .class-btn').forEach(function (btn) {
         btn.setAttribute('aria-pressed', btn.dataset.cls === selectedCls ? 'true' : 'false');
       });
       syncErInputMode();
-      if (!applyStats) return true;
-      var base = classBase();
-      ['str', 'dex', 'con', 'wis', 'cha', 'int', 'food'].forEach(function (id) {
-        setField(id, base[id]);
-      });
-      if (isThiefPreview()) setField('level', 1);
-      if (sheet) {
-        sheet.cls = selectedCls;
-        sheet.elixir = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
-        pruneBuffsForClass();
+      var saved = DgMember.getClassPayload(store, selectedCls);
+      if (saved && saved.sheet) {
+        fillForm(saved.sheet);
+        say(selectedCls + ' 저장 데이터를 불러왔습니다.');
+      } else {
+        fillForm(blankSheetForClass(selectedCls));
+        say(selectedCls + ' 초기 상태입니다. 저장하면 클래스별로 보관됩니다.');
       }
-      paintStatOverlays();
-      paintSideRail();
+      store.activeCls = selectedCls;
+      writeCharacterStore(store);
       if (iconModal && !iconModal.hidden && iconModalMode === 'buff') renderIconPickList();
       return true;
     }
@@ -3119,19 +3164,23 @@
     window.addEventListener('resize', hideIconTip);
 
     function saveLocal(payload) {
-      var session = DgMember.getSession() || {};
-      DgMember.setCharacterCache(session.email, payload);
-      DgMember.writeDpsLocal(payload);
+      var store = readCharacterStore();
+      var cls = (payload.sheet && payload.sheet.cls) || selectedCls || '요정';
+      store = DgMember.putClassPayload(store, cls, payload);
+      writeCharacterStore(store);
     }
 
     function saveToCloud(payload) {
       say('내 캐릭터를 저장하는 중입니다.');
       return DgMember.call({ action: 'character_save', character: payload }).then(function (data) {
-        var saved = data.character || payload;
-        saveLocal(saved);
-        if (saved.sheet) fillForm(saved.sheet);
+        var store = data.character && data.character.characters
+          ? data.character
+          : DgMember.putClassPayload(readCharacterStore(), selectedCls, data.classPayload || payload);
+        writeCharacterStore(store);
+        var active = data.classPayload || DgMember.activePayload(store) || payload;
+        if (active.sheet) fillForm(active.sheet);
         document.getElementById('google').hidden = true;
-        say('저장했습니다. DPS 측정기를 열면 자동으로 반영됩니다.');
+        say('저장했습니다. 클래스별로 보관되며 DPS 측정기에서 불러올 수 있습니다.');
       });
     }
 
@@ -3190,18 +3239,29 @@
       }
       document.getElementById('panel').hidden = false;
       var cache = DgMember.getCharacterCache();
-      if (cache && cache.data && cache.data.sheet && (!cache.email || cache.email === session.email)) {
-        fillForm(cache.data.sheet);
-        DgMember.writeDpsLocal(cache.data);
+      if (cache && cache.data && (!cache.email || cache.email === session.email)) {
+        var localStore = DgMember.normalizeCharacterStore(cache.data);
+        var localActive = DgMember.activePayload(localStore);
+        if (localActive && localActive.sheet) {
+          fillForm(localActive.sheet);
+          DgMember.writeDpsLocal(localActive);
+        } else if (cache.data.sheet) {
+          fillForm(cache.data.sheet);
+          DgMember.writeDpsLocal(cache.data);
+        } else {
+          fillForm(DgMember.defaultSheet());
+        }
       } else {
         fillForm(DgMember.defaultSheet());
       }
       if (DgMember.connected()) {
         DgMember.call({ action: 'character_load' }).then(function (data) {
-          if (!data.character) return;
-          DgMember.setCharacterCache(session.email, data.character, data.updated_at);
-          DgMember.writeDpsLocal(data.character);
-          fillForm(data.character.sheet || DgMember.defaultSheet());
+          if (!data.store && !data.character) return;
+          var store = data.store || DgMember.normalizeCharacterStore(data.character);
+          DgMember.setCharacterCache(session.email, store, data.updated_at);
+          var active = data.character || DgMember.activePayload(store);
+          if (active) DgMember.writeDpsLocal(active);
+          fillForm((active && active.sheet) || DgMember.defaultSheet());
           say('계정 캐릭터를 불러왔습니다.');
         }).catch(function () {});
       }

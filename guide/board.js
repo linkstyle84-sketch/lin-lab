@@ -1021,8 +1021,8 @@
         say('이미지 파일만 올릴 수 있습니다.');
         return Promise.resolve(false);
       }
-      if (editorImageCount() >= 3) {
-        say('이미지는 최대 3장까지입니다.');
+      if (editorImageCount() >= 5) {
+        say('이미지는 최대 5장까지입니다.');
         return Promise.resolve(false);
       }
       say('이미지를 준비하는 중입니다.');
@@ -1047,8 +1047,8 @@
     }
 
     btnAddImage.addEventListener('click', function () {
-      if (editorImageCount() >= 3) {
-        say('이미지는 최대 3장까지입니다.');
+      if (editorImageCount() >= 5) {
+        say('이미지는 최대 5장까지입니다.');
         return;
       }
       fileInput.click();

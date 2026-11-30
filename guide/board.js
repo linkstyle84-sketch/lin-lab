@@ -629,6 +629,7 @@
         var list = data.comments || [];
         commentsCache[postId] = list;
         if (currentPost && currentPost.id === postId) paintComments(list);
+        setListCommentCount(postId, list.length);
       }).catch(function (err) {
         if (!silent && currentPost && currentPost.id === postId) {
           say(err.message || '댓글을 불러오지 못했습니다.');
@@ -836,6 +837,20 @@
         });
         listEl.appendChild(tr);
       });
+    }
+
+    function setListCommentCount(postId, count) {
+      if (!postId) return;
+      var next = Math.max(0, Number(count) || 0);
+      var list = readListCache() || [];
+      var changed = false;
+      list = list.map(function (p) {
+        if (p.id !== postId) return p;
+        if ((Number(p.comment_count) || 0) === next) return p;
+        changed = true;
+        return Object.assign({}, p, { comment_count: next });
+      });
+      if (changed) applyList(list);
     }
 
     function bumpListCommentCount(postId, delta) {

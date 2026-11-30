@@ -484,19 +484,10 @@
       var parsed = parsePrefixFromTitle(post ? post.title : '');
       if (prefixInput) prefixInput.value = parsed.prefix || '';
       titleInput.value = parsed.title || '';
-      writeBodyValue(post ? post.body : '');
       images = [];
-      /* 예전 첨부 이미지는 본문에 없으면 에디터 안으로 옮김 */
       var attached = post && Array.isArray(post.images) ? post.images : [];
-      if (attached.length && bodyInput && bodyInput.isContentEditable) {
-        var html = bodyInput.innerHTML || '';
-        attached.forEach(function (src) {
-          if (src && html.indexOf(src) === -1) {
-            html += '<figure class="editor-img" contenteditable="false"><img src="' + src + '" alt="" class="inline-img"></figure><p class="editor-gap"><br></p>';
-          }
-        });
-        bodyInput.innerHTML = html;
-      }
+      var rawBody = post ? (post.body || '') : '';
+      writeBodyValue(post ? hydrateBodyImages(rawBody, attached) : '');
       if (bodyInput && bodyInput.isContentEditable) ensureImageTextGaps(bodyInput);
       if (imageList) imageList.innerHTML = '';
       btnPublish.hidden = false;
@@ -727,10 +718,11 @@
       detailMeta.textContent = '글쓴이 ' + (post.author_name || '회원')
         + ' · 등록일 ' + fmtDate(post.created_at)
         + ' · 조회 ' + views;
-      detailBody.innerHTML = renderBody(post.body);
+      var viewBody = hydrateBodyImages(post.body || '', post.images || []);
+      detailBody.innerHTML = renderBody(viewBody);
       detailImages.innerHTML = '';
-      /* 본문에 이미 이미지가 있으면 하단 갤러리는 생략(중복 방지) */
-      var bodyHasImg = /<img\b/i.test(String(post.body || ''));
+      /* hydrate 후에도 본문에 이미지가 없으면 하단 갤러리로 표시 */
+      var bodyHasImg = /<img\b/i.test(viewBody);
       if (!bodyHasImg) {
         (post.images || []).forEach(function (src) {
           var img = document.createElement('img');
@@ -1050,6 +1042,114 @@
       return out;
     }
 
+    /* 저장용: 본문에서 base64를 빼고 data-img-i 자리표시만 남김 (8000자  Truncate 사고 방지) */
+    function prepareBodyForSave(html) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = String(html || '');
+      var outImages = [];
+      Array.prototype.forEach.call(wrap.querySelectorAll('img'), function (img) {
+        var src = img.getAttribute('src') || '';
+        if (src.indexOf('data:image') !== 0) {
+          if (!img.hasAttribute('data-img-i')) {
+            var fig0 = img.closest('figure');
+            (fig0 || img).remove();
+          } else {
+            img.removeAttribute('src');
+          }
+          return;
+        }
+        if (outImages.length >= 5) {
+          var figDrop = img.closest('figure');
+          (figDrop || img).remove();
+          return;
+        }
+        var idx = outImages.length;
+        outImages.push(src);
+        img.setAttribute('data-img-i', String(idx));
+        img.removeAttribute('src');
+        img.classList.add('inline-img');
+        var fig = img.closest('figure');
+        if (fig) {
+          fig.classList.add('editor-img');
+          fig.setAttribute('data-img-i', String(idx));
+          fig.contentEditable = 'false';
+        }
+      });
+      return { body: wrap.innerHTML, images: outImages };
+    }
+
+    function isLikelyTruncatedDataUrl(src) {
+      if (!src || src.indexOf('data:image') !== 0) return false;
+      if (src.length < 20000) return true;
+      return !/;base64,[A-Za-z0-9+/=\s]+$/.test(src.slice(0, 40) + src.slice(-80));
+    }
+
+    /* 표시/수정용: data-img-i ← images[] 채움. 예전 잘린 base64 본문도 복구 */
+    function hydrateBodyImages(html, imageList) {
+      var images = Array.isArray(imageList) ? imageList : [];
+      var wrap = document.createElement('div');
+      wrap.innerHTML = String(html || '');
+      var used = {};
+
+      Array.prototype.forEach.call(wrap.querySelectorAll('img'), function (img) {
+        var src = img.getAttribute('src') || '';
+        var indexed = img.hasAttribute('data-img-i');
+        var i = indexed ? Number(img.getAttribute('data-img-i')) : NaN;
+
+        if (Number.isFinite(i) && images[i]) {
+          img.setAttribute('src', images[i]);
+          img.classList.add('inline-img');
+          used[i] = true;
+          return;
+        }
+
+        if (src.indexOf('data:image') === 0 && !isLikelyTruncatedDataUrl(src)) {
+          return;
+        }
+
+        /* 잘린 data-url 또는 빈 src → images 배열에서 순서대로 채움 */
+        var next = -1;
+        for (var k = 0; k < images.length; k++) {
+          if (!used[k]) { next = k; break; }
+        }
+        if (next >= 0) {
+          img.setAttribute('src', images[next]);
+          img.setAttribute('data-img-i', String(next));
+          img.classList.add('inline-img');
+          used[next] = true;
+          var fig = img.closest('figure');
+          if (fig) {
+            fig.classList.add('editor-img');
+            fig.setAttribute('data-img-i', String(next));
+            fig.contentEditable = 'false';
+          }
+        } else {
+          var figRm = img.closest('figure');
+          (figRm || img).remove();
+        }
+      });
+
+      for (var j = 0; j < images.length; j++) {
+        if (used[j]) continue;
+        var figAdd = document.createElement('figure');
+        figAdd.className = 'editor-img';
+        figAdd.contentEditable = 'false';
+        figAdd.setAttribute('data-img-i', String(j));
+        var im = document.createElement('img');
+        im.className = 'inline-img';
+        im.alt = '';
+        im.setAttribute('data-img-i', String(j));
+        im.src = images[j];
+        figAdd.appendChild(im);
+        wrap.appendChild(makeEditorGap());
+        wrap.appendChild(figAdd);
+        wrap.appendChild(makeEditorGap());
+        used[j] = true;
+      }
+
+      return wrap.innerHTML;
+    }
+
     function isEmptyBlock(el) {
       if (!el || el.nodeType !== 1) return false;
       var t = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
@@ -1255,9 +1355,9 @@
       btnPublish.disabled = true;
       var isEdit = !!editingId;
       var editId = editingId;
-      var bodyHtml = readBodyValue();
-      var localImages = collectBodyImages(bodyHtml);
-      if (!localImages.length) localImages = images.slice();
+      var prepared = prepareBodyForSave(readBodyValue());
+      var bodyHtml = prepared.body;
+      var localImages = prepared.images.length ? prepared.images : images.slice(0, 5);
       say(isEdit ? '수정하는 중입니다.' : '게시하는 중입니다.');
       var payload = isEdit
         ? {
@@ -1283,11 +1383,10 @@
           loadList({ silent: true });
           return;
         }
-        /* 서버 응답은 이미지를 비워 보냄 — 화면에 쓰던 로컬 이미지를 붙임 */
-        if ((!post.images || !post.images.length) && localImages.length) {
-          post.images = localImages;
-          post.has_image = true;
-        }
+        /* 서버에는 placeholder 본문 + images. 화면/캐시는 동일 구조로 맞춤 */
+        post.body = bodyHtml;
+        post.images = localImages;
+        post.has_image = localImages.length > 0;
         writePostCache(post);
         prependList(post);
         editingId = '';

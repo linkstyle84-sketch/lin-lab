@@ -509,12 +509,33 @@
     });
   }
 
+  /* 본문에 data-url을 넣지 않음(용량·잘림 방지). 이미지는 images[]로만 저장 */
+  function scrubPostBody(body) {
+    var wrap = document.createElement('div');
+    wrap.innerHTML = String(body || '');
+    Array.prototype.forEach.call(wrap.querySelectorAll('img'), function (img) {
+      var src = img.getAttribute('src') || '';
+      if (src.indexOf('data:image') === 0) {
+        img.removeAttribute('src');
+        if (!img.hasAttribute('data-img-i')) img.setAttribute('data-img-i', '0');
+      }
+    });
+    return String(wrap.innerHTML || '').trim().slice(0, 20000);
+  }
+
+  function normalizePostImages(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (src) {
+      return typeof src === 'string' && src.indexOf('data:image') === 0 && src.length < 200000;
+    }).slice(0, 5);
+  }
+
   function boardCreate(payload) {
     return requireUser().then(function (user) {
       var info = userMeta(user);
       var title = String(payload.title || '').trim().slice(0, 80);
-      var body = String(payload.body || '').trim().slice(0, 8000);
-      var images = Array.isArray(payload.images) ? payload.images.slice(0, 3) : [];
+      var body = scrubPostBody(payload.body);
+      var images = normalizePostImages(payload.images);
       if (!title) throw new Error('제목을 입력해 주세요.');
       if (!body) throw new Error('내용을 입력해 주세요.');
       return sb().from('posts').insert({
@@ -552,8 +573,8 @@
   function boardUpdate(payload) {
     return requireUser().then(function (user) {
       var title = String(payload.title || '').trim().slice(0, 80);
-      var body = String(payload.body || '').trim().slice(0, 8000);
-      var images = Array.isArray(payload.images) ? payload.images.slice(0, 3) : [];
+      var body = scrubPostBody(payload.body);
+      var images = normalizePostImages(payload.images);
       if (!title) throw new Error('제목을 입력해 주세요.');
       if (!body) throw new Error('내용을 입력해 주세요.');
       return sb().from('posts').update({

@@ -918,6 +918,40 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
 }
 .buff-pick-ico.on img,
 .buff-pick-ico.on svg { opacity: 1; }
+.buff-tip {
+  position: fixed;
+  z-index: 80;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid rgba(228, 195, 106, 0.45);
+  background: #1a150e;
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.buff-tip[hidden] { display: none !important; }
+.buff-tip-name {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.buff-tip-stats {
+  color: #f0e2bf;
+  margin: 0 0 4px;
+}
+.buff-tip-note {
+  color: #cbb994;
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+.buff-tip-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
 .panel.left::-webkit-scrollbar, .table-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
 .panel.left::-webkit-scrollbar-track, .table-wrap::-webkit-scrollbar-track { background: #14110c; }
 .panel.left::-webkit-scrollbar-thumb, .table-wrap::-webkit-scrollbar-thumb { background: linear-gradient(#e6c56a, #8a6428); border: 1px solid #3a2c12; }
@@ -954,7 +988,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.47 · 2026년 12월 1일 07:15</p>
+      <p class="ver-stamp" title="배포 버전">v4.48 · 2026년 12월 1일 07:40</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -1988,6 +2022,114 @@ function buffIconHtml(b) {
   return `<span class="buff-ico-fallback">${esc((b.label || b.id).slice(0, 1))}</span>`;
 }
 
+function buffScopeLabel(scope) {
+  if (scope === 'knight') return '기사';
+  if (scope === 'elf') return '요정';
+  if (scope === 'victim') return '피격자';
+  return '공통';
+}
+
+function buffStatLines(b) {
+  const bits = [];
+  if (b.dmg) bits.push(`추타 +${b.dmg}`);
+  if (b.acc) bits.push(`명중 +${b.acc}`);
+  if (b.dr) bits.push(`리덕 +${b.dr}`);
+  if (b.er) bits.push(`ER +${b.er}`);
+  if (b.sp) bits.push(`SP +${b.sp}`);
+  if (b.str) bits.push(`STR +${b.str}`);
+  if (b.dex) bits.push(`DEX +${b.dex}`);
+  if (b.ac) bits.push(`AC -${b.ac}`);
+  if (b.maxDice) bits.push('근거리 최대 주사위');
+  if (b.direct === 'dmg') bits.push('추가 추타 직접입력');
+  if (b.direct === 'dr') bits.push('리덕 직접입력');
+  return bits;
+}
+
+function buffTipHtml(b) {
+  const name = esc(b.label || b.id);
+  const bits = buffStatLines(b);
+  const note = String(b.note || '').trim();
+  const skipNotes = new Set(['타격자', '피격자', '기사', '근거리', '요정 원거리 택1']);
+  const showNote = note && !skipNotes.has(note);
+  const meta = [];
+  meta.push(buffScopeLabel(b.scope));
+  if (b.pickOne) meta.push(`택1 · ${b.pickOne === 'elf_ranged' ? '원거리 스킬' : b.pickOne}`);
+  if (b.melee && !/근거리/.test(note)) meta.push('근거리');
+  const rows = [
+    `<div class="buff-tip-name">${name}</div>`,
+    bits.length ? `<div class="buff-tip-stats">${bits.map((x) => esc(x)).join(' · ')}</div>` : '',
+    showNote ? `<div class="buff-tip-note">${esc(note)}</div>` : '',
+    meta.length ? `<div class="buff-tip-meta">${meta.map((x) => esc(x)).join(' · ')}</div>` : ''
+  ];
+  return rows.filter(Boolean).join('');
+}
+
+let buffTipEl = null;
+let buffTipAnchor = null;
+
+function ensureBuffTip() {
+  if (buffTipEl) return buffTipEl;
+  buffTipEl = document.createElement('div');
+  buffTipEl.className = 'buff-tip';
+  buffTipEl.hidden = true;
+  buffTipEl.setAttribute('role', 'tooltip');
+  document.body.appendChild(buffTipEl);
+  return buffTipEl;
+}
+
+function positionBuffTip(anchor) {
+  const tip = ensureBuffTip();
+  if (!anchor) return;
+  tip.style.left = '0px';
+  tip.style.top = '0px';
+  const r = anchor.getBoundingClientRect();
+  const tw = tip.offsetWidth;
+  const th = tip.offsetHeight;
+  let left = r.right + 10;
+  let top = r.top;
+  if (left + tw > window.innerWidth - 8) left = r.left - tw - 10;
+  if (left < 8) left = 8;
+  if (top + th > window.innerHeight - 8) top = Math.max(8, window.innerHeight - th - 8);
+  if (top < 8) top = 8;
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+function showBuffTip(b, anchor) {
+  if (!b || !anchor) return;
+  const tip = ensureBuffTip();
+  tip.innerHTML = buffTipHtml(b);
+  tip.hidden = false;
+  buffTipAnchor = anchor;
+  positionBuffTip(anchor);
+}
+
+function hideBuffTip() {
+  buffTipAnchor = null;
+  if (buffTipEl) buffTipEl.hidden = true;
+}
+
+function bindBuffTipHost(host) {
+  if (!host || host.dataset.buffTipBound === '1') return;
+  host.dataset.buffTipBound = '1';
+  host.addEventListener('pointerover', (e) => {
+    const pick = e.target.closest('[data-buff-pick]');
+    if (!pick || !host.contains(pick)) return;
+    const from = e.relatedTarget;
+    if (from && pick.contains(from)) return;
+    const meta = DB.buffs.find((x) => x.id === pick.dataset.buffPick);
+    if (!meta) return;
+    showBuffTip(meta, pick);
+  });
+  host.addEventListener('pointerout', (e) => {
+    const pick = e.target.closest('[data-buff-pick]');
+    if (!pick || !host.contains(pick)) return;
+    const to = e.relatedTarget;
+    if (to && pick.contains(to)) return;
+    if (buffTipAnchor === pick) hideBuffTip();
+  });
+}
+
 function isBuffOn(b) {
   if (b.pickOne === 'elf_ranged') return state.elfRanged === b.id;
   return !!state.buffs[b.id];
@@ -2019,14 +2161,16 @@ function renderBuffPickList() {
   if (!list) return;
   list.innerHTML = availableBuffsFlat().map((b) => {
     const on = isBuffOn(b);
-    return `<button type="button" class="buff-pick-ico${on ? ' on' : ''}" data-buff-pick="${esc(b.id)}" aria-pressed="${on ? 'true' : 'false'}" title="${esc(b.label || b.id)}">${buffIconHtml(b)}<span>${esc(b.label || b.id)}</span></button>`;
+    return `<button type="button" class="buff-pick-ico${on ? ' on' : ''}" data-buff-pick="${esc(b.id)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(b.label || b.id)}">${buffIconHtml(b)}<span>${esc(b.label || b.id)}</span></button>`;
   }).join('');
+  hideBuffTip();
 }
 
 function openBuffModal() {
   const modal = document.getElementById('buffModal');
   if (!modal) return;
   renderBuffPickList();
+  bindBuffTipHost(modal);
   modal.hidden = false;
   document.body.classList.add('modal-open');
 }
@@ -2034,6 +2178,7 @@ function openBuffModal() {
 function closeBuffModal() {
   const modal = document.getElementById('buffModal');
   if (!modal) return;
+  hideBuffTip();
   modal.hidden = true;
   const setup = document.getElementById('setup');
   if ((!setup || setup.hidden) && !state.popup) document.body.classList.remove('modal-open');
@@ -2609,7 +2754,7 @@ function setupTitle(step) {
 function setupBuffPickHtml() {
   return `<div class="buff-pick-grid">${availableBuffsFlat().map((b) => {
     const on = isBuffOn(b);
-    return `<button type="button" class="buff-pick-ico${on ? ' on' : ''}" data-buff-pick="${esc(b.id)}" aria-pressed="${on ? 'true' : 'false'}" title="${esc(b.label || b.id)}">${buffIconHtml(b)}<span>${esc(b.label || b.id)}</span></button>`;
+    return `<button type="button" class="buff-pick-ico${on ? ' on' : ''}" data-buff-pick="${esc(b.id)}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${esc(b.label || b.id)}">${buffIconHtml(b)}<span>${esc(b.label || b.id)}</span></button>`;
   }).join('')}</div>`;
 }
 
@@ -2644,6 +2789,7 @@ function renderSetup() {
       <label class="setup-field" for="setupStat">${name} <input id="setupStat" type="number" min="1" max="50" step="1" value="${state.stat}"></label>`;
   } else if (step === 3) {
     body.innerHTML = `${setupHelp('버프 아이콘을 눌러 켜고 끌 수 있습니다. (내 캐릭터와 같은 선택 방식)')}${setupBuffPickHtml()}`;
+    bindBuffTipHost(body);
   } else if (step === 4) {
     const needArrow = state.cls === '요정' && state.elfStatMode !== 'str';
     if (needArrow) {
@@ -2728,6 +2874,7 @@ function openSetup() {
 }
 
 function closeSetup() {
+  hideBuffTip();
   document.getElementById('setup').hidden = true;
   if (!state.popup) document.body.classList.remove('modal-open');
   refresh();

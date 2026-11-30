@@ -1095,43 +1095,79 @@
     });
   }
 
+  function ownsCommentRow(row, user) {
+    if (!row || !user) return false;
+    var email = normalizeEmail(user.email);
+    if (MASTER_EMAILS.indexOf(email) >= 0) return true;
+    if (row.author_id && String(row.author_id) === String(user.id)) return true;
+    if (email && normalizeEmail(row.author_email) === email) return true;
+    return false;
+  }
+
+  function mapCommentRow(row) {
+    return {
+      id: row.id,
+      post_id: row.post_id,
+      board: row.board,
+      body: row.body,
+      author_name: row.author_name || '회원',
+      author_email: row.author_email || '',
+      author_sub: row.author_sub || '',
+      created_at: row.created_at
+    };
+  }
+
   function commentUpdate(payload) {
     return requireUser().then(function (user) {
       var body = String(payload.body || '').trim().slice(0, 1000);
       if (!body) throw new Error('댓글 내용을 입력해 주세요.');
       if (!payload.id) throw new Error('댓글을 찾을 수 없습니다.');
-      return sb().from('comments').update({ body: body })
-        .eq('id', payload.id)
-        .eq('author_id', user.id)
-        .select()
-        .maybeSingle()
-        .then(function (res) {
-          if (res.error) throw new Error(res.error.message);
-          if (!res.data) throw new Error('댓글을 수정할 수 없습니다.');
-          var row = res.data;
-          return {
-            ok: true,
-            comment: {
-              id: row.id,
-              post_id: row.post_id,
-              board: row.board,
-              body: row.body,
-              author_name: row.author_name,
-              author_email: row.author_email,
-              author_sub: row.author_sub,
-              created_at: row.created_at
-            }
-          };
+
+      return sb().from('comments').select('*').eq('id', payload.id).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw new Error(cur.error.message);
+          if (!cur.data) throw new Error('댓글을 찾을 수 없습니다.');
+          if (!ownsCommentRow(cur.data, user)) {
+            throw new Error('본인 댓글만 수정할 수 있습니다.');
+          }
+
+          /* 소유권은 위에서 확인. author_id만 맞추던 방식은 이메일 소유 댓글에서 실패했음 */
+          return sb().from('comments').update({ body: body })
+            .eq('id', payload.id)
+            .select('*')
+            .maybeSingle()
+            .then(function (res) {
+              if (res.error) throw new Error(res.error.message);
+              if (res.data) return { ok: true, comment: mapCommentRow(res.data) };
+              /* update 후 select가 비면 실제 반영 여부 재확인 */
+              return sb().from('comments').select('*').eq('id', payload.id).maybeSingle()
+                .then(function (check) {
+                  if (check.error) throw new Error(check.error.message);
+                  if (check.data && String(check.data.body || '') === body) {
+                    return { ok: true, comment: mapCommentRow(check.data) };
+                  }
+                  throw new Error('댓글을 수정할 수 없습니다. Supabase SQL Editor에서 guide/supabase-comments.sql 을 실행해 주세요.');
+                });
+            });
         });
     });
   }
 
   function commentDelete(payload) {
     return requireUser().then(function (user) {
-      return sb().from('comments').delete().eq('id', payload.id).eq('author_id', user.id)
-        .then(function (res) {
-          if (res.error) throw new Error(res.error.message);
-          return { ok: true };
+      if (!payload.id) throw new Error('댓글을 찾을 수 없습니다.');
+      return sb().from('comments').select('id,author_id,author_email').eq('id', payload.id).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw new Error(cur.error.message);
+          if (!cur.data) throw new Error('댓글을 찾을 수 없습니다.');
+          if (!ownsCommentRow(cur.data, user)) {
+            throw new Error('본인 댓글만 삭제할 수 있습니다.');
+          }
+          return sb().from('comments').delete().eq('id', payload.id)
+            .then(function (res) {
+              if (res.error) throw new Error(res.error.message);
+              return { ok: true };
+            });
         });
     });
   }

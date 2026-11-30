@@ -467,11 +467,23 @@
   }
 
   function requireUser() {
-    return sb().auth.getUser().then(function (res) {
+    return sb().auth.getSession().then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      if (!res.data || !res.data.user) throw new Error('로그인이 필요합니다.');
-      return res.data.user;
+      var session = res.data && res.data.session;
+      if (session && session.user) return session.user;
+      return sb().auth.getUser().then(function (res2) {
+        if (res2.error) throw new Error(res2.error.message);
+        if (!res2.data || !res2.data.user) throw new Error('로그인이 필요합니다.');
+        return res2.data.user;
+      });
     });
+  }
+
+  function hasAuthSession() {
+    if (!connected()) return Promise.resolve(false);
+    return sb().auth.getSession().then(function (res) {
+      return !!(res.data && res.data.session && res.data.session.user);
+    }).catch(function () { return false; });
   }
 
   function safeReturnTo(path) {
@@ -489,7 +501,9 @@
     var returnTo = safeReturnTo(extra && extra.returnTo);
     if (returnTo) intent.returnTo = returnTo;
     try { sessionStorage.setItem(AUTH_INTENT_KEY, JSON.stringify(intent)); } catch (e) {}
-    var redirectTo = location.origin + '/guide/join.html';
+    /* returnTo가 있으면 그 페이지로 바로 돌아와 Auth 세션을 그자리에서 확정 (join 경유 루프 방지) */
+    var redirectPath = returnTo ? returnTo.split('#')[0].split('?')[0] : '/guide/join.html';
+    var redirectTo = location.origin + redirectPath;
     return sb().auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -1207,6 +1221,7 @@
     normalizeGrade: normalizeGrade,
     isLabDirector: isLabDirector,
     syncSessionFromAuth: syncSessionFromAuth,
+    hasAuthSession: hasAuthSession,
     startGoogleAuth: startGoogleAuth,
     getKeepLogin: getKeepLogin,
     setKeepLogin: setKeepLogin,

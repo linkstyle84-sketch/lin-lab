@@ -210,7 +210,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=61"></script>
+  <script src="member.js?v=62"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -457,7 +457,7 @@
       adminShell.hidden = false;
       var hash = (location.hash || '').replace(/^#/, '');
       showPanel(hash === 'traffic' ? 'traffic' : 'members');
-      DgMember.call({ action: 'list' }).then(function (data) {
+      return DgMember.call({ action: 'list' }).then(function (data) {
         var members = data.members || [];
         gradeSupported = data.gradeSupported !== false;
         document.getElementById('stat-members').textContent = fmt(members.length);
@@ -468,9 +468,15 @@
         }
         draw(members);
       }).catch(function (err) {
+        var msg = (err && err.message) || String(err);
         adminShell.hidden = true;
-        say(err.message);
-        askDirectorLogin(err.message);
+        /* Auth 만료/없음일 때만 재로그인. RLS 등은 그대로 표시 */
+        if (/로그인|JWT|session|Auth|인증/i.test(msg)) {
+          askDirectorLogin(msg);
+        } else {
+          say(msg);
+          askDirectorLogin('목록을 불러오지 못했습니다: ' + msg);
+        }
       });
     }
 
@@ -480,7 +486,27 @@
           if (err) say(err.message);
         }, { returnTo: '/guide/admin.html' });
       }
-      say((msg ? msg + ' · ' : '') + '연구소장(linkstyle84@gmail.com) 구글 계정으로 로그인해 주세요.');
+      say((msg ? msg + ' · ' : '') + '연구소장(linkstyle84@gmail.com)으로 다시 로그인해 주세요. (홈 로그인만으로는 관리 권한이 유지되지 않을 수 있습니다)');
+    }
+
+    function enterIfDirector(memberOrSession) {
+      var s = memberOrSession || DgMember.getSession();
+      if (!s) {
+        askDirectorLogin();
+        return Promise.resolve();
+      }
+      if (!DgMember.isLabDirector(s)) {
+        askDirectorLogin('이 계정은 연구소장이 아닙니다.');
+        return Promise.resolve();
+      }
+      /* 로컬에만 로그인 흔적 있고 Auth 세션이 없으면 목록 API가 실패 → 재로그인 유도 */
+      return DgMember.hasAuthSession().then(function (ok) {
+        if (!ok) {
+          askDirectorLogin('관리용 로그인 세션이 없습니다');
+          return;
+        }
+        return load();
+      });
     }
 
     function bootAdmin() {
@@ -489,28 +515,14 @@
         return;
       }
       say('로그인 상태를 확인하는 중…');
+      /* URL에 OAuth 토큰/코드가 오면 여기서 세션 확정 */
       DgMember.finishAuthFromRedirect().then(function (result) {
         if (result && result.member) {
-          if (DgMember.isLabDirector(result.member)) {
-            load();
-            return null;
-          }
-          askDirectorLogin('이 계정은 연구소장이 아닙니다.');
-          return null;
+          return enterIfDirector(result.member);
         }
-        return DgMember.syncSessionFromAuth();
-      }).then(function (synced) {
-        if (synced === null) return;
-        var s = synced || DgMember.getSession();
-        if (s && DgMember.isLabDirector(s)) {
-          load();
-          return;
-        }
-        if (s && !DgMember.isLabDirector(s)) {
-          askDirectorLogin('이 계정은 연구소장이 아닙니다.');
-          return;
-        }
-        askDirectorLogin();
+        return DgMember.syncSessionFromAuth().then(function (synced) {
+          return enterIfDirector(synced || DgMember.getSession());
+        });
       }).catch(function (err) {
         askDirectorLogin(err && err.message);
       });

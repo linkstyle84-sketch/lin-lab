@@ -6,14 +6,46 @@
   var AUTH_INTENT_KEY = 'dg-auth-intent';
   var client = null;
 
-  /* 회원 등급: 일반(연구원) / 우수(수석연구원) / 마스터(연구소장) */
+  /*
+   * 회원 등급(직급). 레벨/EXP는 추후 — 지금은 등급만 수동 부여.
+   * researcher 연구원(사원) 예정lv0~1 | junior 주임연구원 lv2~5 |
+   * associate 선임연구원 lv5~10 | principal 책임연구원 lv11~15 |
+   * chief 수석연구원 lv16~20 | master 연구소장(지정계정만)
+   */
   var MEMBER_RANKS = {
-    researcher: { id: 'researcher', label: '연구원', title: '일반회원' },
-    senior: { id: 'senior', label: '수석연구원', title: '우수회원' },
-    master: { id: 'master', label: '연구소장', title: '마스터' }
+    researcher: {
+      id: 'researcher', label: '연구원', title: '사원급',
+      levelHint: 'lv0~lv1',
+      blurb: '입사 초기 단계로 기본 연구와 실험·개발 실무를 수행합니다.'
+    },
+    junior: {
+      id: 'junior', label: '주임연구원', title: '주임·대리급',
+      levelHint: 'lv2~lv5',
+      blurb: '실무 경험이 쌓인 단계로, 기관에 따라 생략되기도 합니다.'
+    },
+    associate: {
+      id: 'associate', label: '선임연구원', title: '과장급',
+      levelHint: 'lv5~lv10',
+      blurb: '독립적인 연구 수행과 실무 리딩을 담당합니다.'
+    },
+    principal: {
+      id: 'principal', label: '책임연구원', title: '차장·부장급',
+      levelHint: 'lv11~lv15',
+      blurb: '과제나 팀 단위의 연구를 총괄하고 관리합니다.'
+    },
+    chief: {
+      id: 'chief', label: '수석연구원', title: '부장·임원급',
+      levelHint: 'lv16~lv20',
+      blurb: '핵심 기술 기획이나 연구 분야 최고 전문가 역할을 합니다.'
+    },
+    master: {
+      id: 'master', label: '연구소장', title: '마스터',
+      levelHint: '',
+      blurb: '연구소 운영·회원관리. 지정 계정만 부여됩니다.'
+    }
   };
+  var ASSIGNABLE_GRADES = ['researcher', 'junior', 'associate', 'principal', 'chief'];
   var MASTER_EMAILS = ['linkstyle84@gmail.com'];
-  var SENIOR_EMAILS = [];
 
   function normalizeEmail(email) {
     return String(email || '').trim().toLowerCase();
@@ -21,8 +53,14 @@
 
   function normalizeGrade(grade) {
     var g = String(grade || '').trim().toLowerCase();
-    if (g === 'senior' || g === '수석연구원' || g === '우수회원') return 'senior';
     if (g === 'master' || g === '연구소장' || g === '마스터') return 'master';
+    if (g === 'chief' || g === '수석연구원' || g === '우수회원') return 'chief';
+    /* 구버전 senior = 옛 수석연구원 → chief */
+    if (g === 'senior') return 'chief';
+    if (g === 'principal' || g === '책임연구원') return 'principal';
+    if (g === 'associate' || g === '선임연구원') return 'associate';
+    if (g === 'junior' || g === '주임연구원') return 'junior';
+    if (g === 'researcher' || g === '연구원' || g === '일반회원') return 'researcher';
     return 'researcher';
   }
 
@@ -39,8 +77,7 @@
     /* 연구소장은 지정 계정만 — DB 등급으로 승격 불가 */
     if (email && MASTER_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.master;
     var g = normalizeGrade(grade);
-    if (g === 'senior' || (email && SENIOR_EMAILS.indexOf(email) >= 0)) return MEMBER_RANKS.senior;
-    return MEMBER_RANKS.researcher;
+    return MEMBER_RANKS[g] || MEMBER_RANKS.researcher;
   }
 
   function isLabDirector(sessionOrEmail) {
@@ -124,6 +161,7 @@
       ? 'master'
       : normalizeGrade(member && member.grade);
     if (grade === 'master' && MASTER_EMAILS.indexOf(email) < 0) grade = 'researcher';
+    if (ASSIGNABLE_GRADES.indexOf(grade) < 0 && grade !== 'master') grade = 'researcher';
     var payload = JSON.stringify({
       email: email,
       name: String((member && member.name) || '').slice(0, 80),
@@ -961,8 +999,9 @@
         throw new Error('연구소장 계정 등급은 변경할 수 없습니다.');
       }
       var grade = normalizeGrade(payload && payload.grade);
-      if (grade === 'master') grade = 'researcher';
-      if (grade !== 'senior' && grade !== 'researcher') grade = 'researcher';
+      if (grade === 'master' || ASSIGNABLE_GRADES.indexOf(grade) < 0) {
+        throw new Error('부여 가능한 등급: 연구원, 주임연구원, 선임연구원, 책임연구원, 수석연구원');
+      }
       return sb().from('members').update({ grade: grade }).eq('email', email).select('email,grade').maybeSingle()
         .then(function (res) {
           if (res.error) {
@@ -1163,7 +1202,9 @@
     setSession: setSession,
     clearSession: clearSession,
     MEMBER_RANKS: MEMBER_RANKS,
+    ASSIGNABLE_GRADES: ASSIGNABLE_GRADES,
     getMemberRank: getMemberRank,
+    normalizeGrade: normalizeGrade,
     isLabDirector: isLabDirector,
     syncSessionFromAuth: syncSessionFromAuth,
     startGoogleAuth: startGoogleAuth,

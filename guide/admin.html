@@ -157,7 +157,7 @@
   <div class="wrap">
     <p class="top-links"><a href="/">처음으로</a></p>
     <h1>관리</h1>
-    <p class="lead">연구소장(linkstyle84@gmail.com)만 이용할 수 있습니다. 회원 등급은 연구원·수석연구원으로 바로 바꿀 수 있고, 연구소장 등급은 이 계정에만 고정됩니다. 등급 컬럼이 없다면 Supabase SQL에서 <code>alter table members add column if not exists grade text default 'researcher';</code> 를 실행해 주세요.</p>
+    <p class="lead">연구소장(linkstyle84@gmail.com)만 이용할 수 있습니다. 하위 등급: 연구원 → 주임연구원 → 선임연구원 → 책임연구원 → 수석연구원. 레벨/EXP는 아직 없고 등급만 부여합니다. 연구소장 등급은 지정 계정만. 등급 컬럼이 없다면 Supabase SQL에서 <code>alter table members add column if not exists grade text default 'researcher';</code> 를 실행해 주세요.</p>
     <div id="google"></div>
     <p class="status" id="status" role="status"></p>
 
@@ -210,7 +210,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=60"></script>
+  <script src="member.js?v=61"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -383,14 +383,24 @@
         } else {
           var sel = document.createElement('select');
           sel.className = 'grade-sel';
-          sel.innerHTML = '<option value="researcher">연구원</option><option value="senior">수석연구원</option>';
-          sel.value = member.grade === 'senior' ? 'senior' : 'researcher';
+          var grades = (DgMember.ASSIGNABLE_GRADES || ['researcher', 'junior', 'associate', 'principal', 'chief']);
+          var ranks = DgMember.MEMBER_RANKS || {};
+          grades.forEach(function (id) {
+            var opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = (ranks[id] && ranks[id].label) || id;
+            sel.appendChild(opt);
+          });
+          var cur = member.grade;
+          if (grades.indexOf(cur) < 0) cur = 'researcher';
+          sel.value = cur;
           if (!gradeSupported) {
             sel.disabled = true;
             sel.title = 'grade 컬럼 추가 후 사용 가능';
           }
           sel.addEventListener('change', function () {
             var next = sel.value;
+            var prev = member.grade === 'master' ? 'researcher' : (grades.indexOf(member.grade) >= 0 ? member.grade : 'researcher');
             sel.disabled = true;
             DgMember.call({ action: 'set_grade', email: member.email, grade: next }).then(function (res) {
               member.grade = res.grade;
@@ -398,7 +408,7 @@
               say(member.email + ' → ' + (res.grade_label || next));
               sel.disabled = false;
             }).catch(function (err) {
-              sel.value = member.grade === 'senior' ? 'senior' : 'researcher';
+              sel.value = prev;
               sel.disabled = !gradeSupported;
               say(err.message || String(err));
             });
@@ -454,7 +464,7 @@
         if (!gradeSupported) {
           say('회원 ' + members.length + '명 · 등급 변경을 위해 Supabase members에 grade 컬럼을 추가해 주세요.');
         } else {
-          say('회원 ' + members.length + '명 · 등급은 연구원/수석연구원만 변경 가능');
+          say('회원 ' + members.length + '명 · 등급 부여 가능(레벨은 추후)');
         }
         draw(members);
       }).catch(function (err) {

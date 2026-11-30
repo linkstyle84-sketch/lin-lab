@@ -634,6 +634,37 @@
     });
   }
 
+  function commentUpdate(payload) {
+    return requireUser().then(function (user) {
+      var body = String(payload.body || '').trim().slice(0, 1000);
+      if (!body) throw new Error('댓글 내용을 입력해 주세요.');
+      if (!payload.id) throw new Error('댓글을 찾을 수 없습니다.');
+      return sb().from('comments').update({ body: body })
+        .eq('id', payload.id)
+        .eq('author_id', user.id)
+        .select()
+        .maybeSingle()
+        .then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          if (!res.data) throw new Error('댓글을 수정할 수 없습니다.');
+          var row = res.data;
+          return {
+            ok: true,
+            comment: {
+              id: row.id,
+              post_id: row.post_id,
+              board: row.board,
+              body: row.body,
+              author_name: row.author_name,
+              author_email: row.author_email,
+              author_sub: row.author_sub,
+              created_at: row.created_at
+            }
+          };
+        });
+    });
+  }
+
   function commentDelete(payload) {
     return requireUser().then(function (user) {
       return sb().from('comments').delete().eq('id', payload.id).eq('author_id', user.id)
@@ -817,6 +848,7 @@
     if (action === 'board_delete') return boardDelete(payload);
     if (action === 'comment_list') return commentList(payload.post_id || payload.id);
     if (action === 'comment_create') return commentCreate(payload);
+    if (action === 'comment_update') return commentUpdate(payload);
     if (action === 'comment_delete') return commentDelete(payload);
     return Promise.reject(new Error('알 수 없는 요청입니다.'));
   }

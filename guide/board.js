@@ -536,6 +536,7 @@
       rows.forEach(function (c) {
         var item = document.createElement('article');
         item.className = 'comment-item';
+        item.dataset.commentId = c.id || '';
         item.innerHTML =
           '<div class="c-meta"><b></b><span></span></div>' +
           '<p class="c-body"></p>';
@@ -543,6 +544,15 @@
         item.querySelector('.c-meta span').textContent = fmtDate(c.created_at);
         item.querySelector('.c-body').textContent = c.body || '';
         if (isCommentOwner(c)) {
+          var actions = document.createElement('span');
+          actions.className = 'c-actions';
+          var edit = document.createElement('button');
+          edit.type = 'button';
+          edit.className = 'c-edit';
+          edit.textContent = '수정';
+          edit.addEventListener('click', function () {
+            beginCommentEdit(item, c);
+          });
           var del = document.createElement('button');
           del.type = 'button';
           del.className = 'c-del';
@@ -551,10 +561,56 @@
             if (!confirm('이 댓글을 삭제할까요?')) return;
             doCommentDelete(c.id);
           });
-          item.querySelector('.c-meta').appendChild(del);
+          actions.appendChild(edit);
+          actions.appendChild(del);
+          item.querySelector('.c-meta').appendChild(actions);
         }
         commentListEl.appendChild(item);
       });
+    }
+
+    function beginCommentEdit(item, comment) {
+      if (!item || !comment || item.querySelector('.c-edit-box')) return;
+      var bodyEl = item.querySelector('.c-body');
+      if (!bodyEl) return;
+      var actions = item.querySelector('.c-actions');
+      if (actions) actions.hidden = true;
+      bodyEl.hidden = true;
+      var box = document.createElement('div');
+      box.className = 'c-edit-box';
+      var ta = document.createElement('textarea');
+      ta.maxLength = 1000;
+      ta.value = comment.body || '';
+      var row = document.createElement('div');
+      row.className = 'c-edit-row';
+      var saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn';
+      saveBtn.textContent = '저장';
+      var cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'btn';
+      cancelBtn.textContent = '취소';
+      cancelBtn.addEventListener('click', function () {
+        box.remove();
+        bodyEl.hidden = false;
+        if (actions) actions.hidden = false;
+      });
+      saveBtn.addEventListener('click', function () {
+        var next = String(ta.value || '').trim();
+        if (!next) {
+          say('댓글 내용을 입력해 주세요.');
+          ta.focus();
+          return;
+        }
+        doCommentUpdate(comment.id, next);
+      });
+      row.appendChild(saveBtn);
+      row.appendChild(cancelBtn);
+      box.appendChild(ta);
+      box.appendChild(row);
+      item.appendChild(box);
+      ta.focus();
     }
 
     function fetchComments(postId) {
@@ -611,6 +667,27 @@
         btnComment.disabled = false;
         syncCommentHint();
       });
+    }
+
+    function doCommentUpdate(commentId, body) {
+      if (!currentPost || !currentPost.id || !commentId) return;
+      if (!requireToken()) return;
+      say('댓글을 수정하는 중입니다.');
+      DgMember.call({
+        action: 'comment_update',
+        idToken: token,
+        id: commentId,
+        body: body
+      }).then(function (res) {
+        var list = (commentsCache[currentPost.id] || []).map(function (c) {
+          if (c.id !== commentId) return c;
+          if (res && res.comment) return res.comment;
+          return Object.assign({}, c, { body: body });
+        });
+        commentsCache[currentPost.id] = list;
+        paintComments(list);
+        say('댓글을 수정했습니다.');
+      }).catch(authFailed);
     }
 
     function doCommentDelete(commentId) {

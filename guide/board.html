@@ -493,18 +493,49 @@
       word-break: break-word;
       white-space: pre-wrap;
     }
-    .comment-item .c-del {
+    .comment-item .c-actions {
       margin-left: auto;
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .comment-item .c-edit,
+    .comment-item .c-del {
       border: 0;
       padding: 0;
       background: transparent;
-      color: #c07070;
       font: inherit;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
     }
+    .comment-item .c-edit { color: var(--gold); }
+    .comment-item .c-edit:hover { color: #f0d58a; }
+    .comment-item .c-del { color: #c07070; }
     .comment-item .c-del:hover { color: #e09090; }
+    .comment-item .c-edit-box {
+      margin: 8px 0 0;
+      display: grid;
+      gap: 8px;
+    }
+    .comment-item .c-edit-box textarea {
+      width: 100%;
+      min-height: 78px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #14110c;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    .comment-item .c-edit-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .comment-empty {
       margin: 0 0 12px;
       color: var(--muted);
@@ -717,9 +748,9 @@
     </div>
   </div>
 
-  <script src="member.js?v=53"></script>
+  <script src="member.js?v=55"></script>
   <script src="/count.js?v=5"></script>
-  <script src="board.js?v=53"></script>
+  <script src="board.js?v=55"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

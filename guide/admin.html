@@ -209,7 +209,8 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=64"></script>
+  <link rel="stylesheet" href="rank-badges.css?v=2">
+  <script src="member.js?v=65"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -363,17 +364,23 @@
       }
       members.forEach(function (member) {
         var row = document.createElement('tr');
-        var cells = [
-          { text: member.email, cls: 'email' },
-          { text: member.name || '', cls: '' },
-          { text: member.nickname || '', cls: '' }
-        ];
-        cells.forEach(function (item) {
-          var td = document.createElement('td');
-          if (item.cls) td.className = item.cls;
-          td.textContent = item.text;
-          row.appendChild(td);
-        });
+        var emailTd = document.createElement('td');
+        emailTd.className = 'email';
+        emailTd.textContent = member.email || '';
+        row.appendChild(emailTd);
+        var googleTd = document.createElement('td');
+        googleTd.textContent = member.name || '';
+        row.appendChild(googleTd);
+        var nickTd = document.createElement('td');
+        if (window.DgMember && DgMember.renderNickLabel) {
+          nickTd.appendChild(DgMember.renderNickLabel(member.nickname || member.name || '-', {
+            email: member.email,
+            grade: member.grade
+          }));
+        } else {
+          nickTd.textContent = member.nickname || '';
+        }
+        row.appendChild(nickTd);
 
         var gradeTd = document.createElement('td');
         gradeTd.className = 'nowrap';

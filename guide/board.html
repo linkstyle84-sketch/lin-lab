@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="topnav.css?v=1">
+  <link rel="stylesheet" href="rank-badges.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <style>
@@ -165,7 +166,10 @@
     }
     .post-table td.num { width: 56px; color: var(--muted); }
     .post-table td.title { text-align: left; font-weight: 900; }
-    .post-table td.author { width: 110px; color: var(--muted); }
+    .post-table td.author { width: 148px; color: var(--muted); }
+    .post-table td.author .dg-nick { max-width: 140px; }
+    .comment-item .c-author .dg-nick-text { color: var(--ink); font-weight: 900; }
+    #detail-meta .dg-nick { margin-right: 2px; }
     .post-table td.date { width: 118px; color: var(--muted); white-space: nowrap; }
     .post-table td.views { width: 64px; color: var(--muted); }
     .post-table tbody tr { cursor: pointer; }
@@ -770,9 +774,9 @@
     </div>
   </div>
 
-  <script src="member.js?v=58"></script>
+  <script src="member.js?v=65"></script>
   <script src="/count.js?v=5"></script>
-  <script src="board.js?v=59"></script>
+  <script src="board.js?v=60"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');
@@ -780,8 +784,13 @@
       if (!bar || !session || !session.email) return;
       bar.innerHTML = '';
       var name = document.createElement('span');
-      name.innerHTML = '<b></b> <span class="on">로그인 중</span>';
-      name.querySelector('b').textContent = session.name || session.email;
+      name.className = 'topbar-user';
+      name.appendChild(DgMember.renderNickLabel(session.name || session.email, session));
+      name.appendChild(document.createTextNode(' '));
+      var on = document.createElement('span');
+      on.className = 'on';
+      on.textContent = '로그인 중';
+      name.appendChild(on);
       var charLink = document.createElement('a');
       charLink.href = 'character.html';
       charLink.textContent = '내 캐릭터';
@@ -795,7 +804,7 @@
         DgMember.call({ action: 'nickname_update', nickname: next }).then(function (res) {
           var n = (res && res.nickname) || next;
           var s = DgMember.getSession() || {};
-          DgMember.setSession({ email: s.email, name: n, id: s.id });
+          DgMember.setSession({ email: s.email, name: n, id: s.id, grade: s.grade });
           alert('닉네임을 저장했습니다.');
           location.reload();
         }).catch(function (err) {

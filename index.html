@@ -100,7 +100,7 @@
       font-weight: 900;
       line-height: 1.3;
     }
-    .topbar-user b { color: var(--gold); font-weight: 900; }
+    .topbar-user .dg-nick-text { color: var(--gold); font-weight: 900; }
     .topbar-user .rank {
       color: #d7c08a;
       font-size: 12px;
@@ -170,8 +170,12 @@
       color: var(--ink);
       font-size: 15px;
       font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
-    .login-box .user-name b { color: var(--gold); }
+    .login-box .user-name .dg-nick-text { color: var(--gold); }
     .login-box .user-state {
       margin: 0 0 10px;
       color: #5dce6e;
@@ -450,7 +454,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v4.75 · 2026년 12월 1일 08:50</p>
+      <p class="site-ver" title="사이트 반영 버전">v4.76 · 2026년 12월 1일 08:55</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -562,7 +566,8 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/guide/member-config.js"></script>
-  <script src="/guide/member.js?v=64"></script>
+  <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
+  <script src="/guide/member.js?v=65"></script>
   <script src="/count.js?v=5"></script>
   <script>
     (function () {
@@ -582,7 +587,7 @@
         DgMember.call({ action: 'nickname_update', nickname: next }).then(function (res) {
           var name = (res && res.nickname) || next;
           var s = DgMember.getSession() || {};
-          DgMember.setSession({ email: s.email, name: name, id: s.id });
+          DgMember.setSession({ email: s.email, name: name, id: s.id, grade: s.grade });
           alert('닉네임을 저장했습니다.');
           location.reload();
         }).catch(function (err) {
@@ -610,24 +615,41 @@
           bar.appendChild(charLink);
           var box = document.createElement('span');
           box.className = 'topbar-user';
-          box.innerHTML = '<b></b><span class="rank"></span><span class="on"></span><button type="button" class="nick-btn">닉네임 변경</button><button type="button" class="logout-btn">로그아웃</button>';
-          box.querySelector('b').textContent = label;
-          box.querySelector('.rank').textContent = rank.label || '연구원';
-          box.querySelector('.on').textContent = '로그인 중';
-          box.querySelector('.logout-btn').addEventListener('click', doLogout);
-          box.querySelector('.nick-btn').addEventListener('click', changeNickname);
+          box.appendChild(DgMember.renderNickLabel(label, session));
+          var rankEl = document.createElement('span');
+          rankEl.className = 'rank';
+          rankEl.textContent = rank.label || '연구원';
+          box.appendChild(rankEl);
+          var onEl = document.createElement('span');
+          onEl.className = 'on';
+          onEl.textContent = '로그인 중';
+          box.appendChild(onEl);
+          var nickBtn = document.createElement('button');
+          nickBtn.type = 'button';
+          nickBtn.className = 'nick-btn';
+          nickBtn.textContent = '닉네임 변경';
+          nickBtn.addEventListener('click', changeNickname);
+          box.appendChild(nickBtn);
+          var logoutBtn = document.createElement('button');
+          logoutBtn.type = 'button';
+          logoutBtn.className = 'logout-btn';
+          logoutBtn.textContent = '로그아웃';
+          logoutBtn.addEventListener('click', doLogout);
+          box.appendChild(logoutBtn);
           bar.appendChild(box);
         }
         if (loginBox) {
           loginBox.innerHTML =
-            '<p class="user-name"><b></b> 님</p>' +
+            '<p class="user-name"></p>' +
             '<p class="user-state">로그인 중</p>' +
             '<div class="user-actions">' +
             '<a href="/guide/character.html">내 캐릭터</a>' +
             '<button type="button" id="login-box-nick">닉네임 변경</button>' +
             '<button type="button" id="login-box-logout">로그아웃</button>' +
             '</div>';
-          loginBox.querySelector('.user-name b').textContent = label;
+          var nameRow = loginBox.querySelector('.user-name');
+          nameRow.appendChild(DgMember.renderNickLabel(label, session));
+          nameRow.appendChild(document.createTextNode(' 님'));
           loginBox.querySelector('#login-box-logout').addEventListener('click', doLogout);
           loginBox.querySelector('#login-box-nick').addEventListener('click', changeNickname);
         }

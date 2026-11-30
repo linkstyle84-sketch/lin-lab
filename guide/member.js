@@ -87,6 +87,150 @@
     return MASTER_EMAILS.indexOf(normalizeEmail(email)) >= 0;
   }
 
+  var BADGE_ASSET_VER = '2';
+  var GRADE_CACHE = {};
+  var gradeFetchPromise = null;
+  var badgeStylesReady = false;
+
+  function ensureRankBadgeStyles() {
+    if (badgeStylesReady) return;
+    badgeStylesReady = true;
+    if (document.querySelector('link[data-dg-rank-badges], style[data-dg-rank-badges]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/guide/rank-badges.css?v=' + BADGE_ASSET_VER;
+    link.setAttribute('data-dg-rank-badges', '1');
+    document.head.appendChild(link);
+  }
+
+  function isPrismGrade(grade) {
+    var g = normalizeGrade(grade);
+    return g === 'principal' || g === 'chief' || g === 'master';
+  }
+
+  function badgeUrl(grade) {
+    return '/guide/rank-badges/' + normalizeGrade(grade) + '.jpg?v=' + BADGE_ASSET_VER;
+  }
+
+  function rememberGrade(email, grade) {
+    email = normalizeEmail(email);
+    if (!email) return;
+    if (MASTER_EMAILS.indexOf(email) >= 0) {
+      GRADE_CACHE[email] = 'master';
+      return;
+    }
+    GRADE_CACHE[email] = normalizeGrade(grade);
+  }
+
+  function gradeOfEmail(email, hint) {
+    email = normalizeEmail(email);
+    if (email && MASTER_EMAILS.indexOf(email) >= 0) return 'master';
+    if (email && GRADE_CACHE[email]) return GRADE_CACHE[email];
+    var s = getSession();
+    if (email && s && normalizeEmail(s.email) === email && s.grade) {
+      return normalizeGrade(s.grade);
+    }
+    return normalizeGrade(hint);
+  }
+
+  function createRankBadgeEl(sessionOrGrade) {
+    ensureRankBadgeStyles();
+    var email = '';
+    var hint = '';
+    if (typeof sessionOrGrade === 'string') {
+      hint = sessionOrGrade;
+    } else if (sessionOrEmailObject(sessionOrGrade)) {
+      email = sessionOrGrade.email || '';
+      hint = sessionOrGrade.grade || '';
+    }
+    var g = gradeOfEmail(email, hint);
+    var rank = MEMBER_RANKS[g] || MEMBER_RANKS.researcher;
+    var el = document.createElement('span');
+    el.className = 'dg-rank-badge' + (isPrismGrade(g) ? ' prism' : '');
+    el.title = rank.label + (rank.title ? ' · ' + rank.title : '');
+    el.setAttribute('data-grade', g);
+    if (email) el.setAttribute('data-email', normalizeEmail(email));
+    var img = document.createElement('img');
+    img.src = badgeUrl(g);
+    img.alt = rank.label;
+    img.width = 18;
+    img.height = 18;
+    img.decoding = 'async';
+    el.appendChild(img);
+    return el;
+  }
+
+  function sessionOrEmailObject(v) {
+    return !!(v && typeof v === 'object');
+  }
+
+  function renderNickLabel(name, sessionOrGrade) {
+    ensureRankBadgeStyles();
+    var wrap = document.createElement('span');
+    wrap.className = 'dg-nick';
+    wrap.appendChild(createRankBadgeEl(sessionOrGrade));
+    var text = document.createElement('span');
+    text.className = 'dg-nick-text';
+    text.textContent = name || '회원';
+    wrap.appendChild(text);
+    return wrap;
+  }
+
+  function updateRankBadges(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var nodes = scope.querySelectorAll('.dg-rank-badge[data-email]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      var email = el.getAttribute('data-email') || '';
+      var g = gradeOfEmail(email, el.getAttribute('data-grade'));
+      if (el.getAttribute('data-grade') === g) return;
+      var next = createRankBadgeEl({ email: email, grade: g });
+      if (el.parentNode) el.parentNode.replaceChild(next, el);
+    });
+  }
+
+  function refreshGrades(emails) {
+    var list = [];
+    var seen = {};
+    (emails || []).forEach(function (raw) {
+      var email = normalizeEmail(raw);
+      if (!email || seen[email]) return;
+      seen[email] = true;
+      if (MASTER_EMAILS.indexOf(email) >= 0) {
+        GRADE_CACHE[email] = 'master';
+        return;
+      }
+      list.push(email);
+    });
+    if (!list.length) return Promise.resolve(GRADE_CACHE);
+    if (!connected()) return Promise.resolve(GRADE_CACHE);
+
+    var pending = list.filter(function (email) { return !GRADE_CACHE[email]; });
+    if (!pending.length) return Promise.resolve(GRADE_CACHE);
+
+    function applyRows(rows) {
+      (rows || []).forEach(function (row) {
+        if (!row || !row.email) return;
+        rememberGrade(row.email, row.grade);
+      });
+      return GRADE_CACHE;
+    }
+
+    var req = sb().rpc('member_grades_for', { emails: pending }).then(function (res) {
+      if (res.error) throw res.error;
+      return applyRows(res.data || []);
+    }).catch(function () {
+      return sb().from('members').select('email,grade').in('email', pending).then(function (res) {
+        if (res.error) throw res.error;
+        return applyRows(res.data || []);
+      });
+    }).catch(function () {
+      return GRADE_CACHE;
+    });
+
+    gradeFetchPromise = req;
+    return req;
+  }
+
   function config() {
     return window.MEMBER_CONFIG || {};
   }
@@ -162,6 +306,7 @@
       : normalizeGrade(member && member.grade);
     if (grade === 'master' && MASTER_EMAILS.indexOf(email) < 0) grade = 'researcher';
     if (ASSIGNABLE_GRADES.indexOf(grade) < 0 && grade !== 'master') grade = 'researcher';
+    rememberGrade(email, grade);
     var payload = JSON.stringify({
       email: email,
       name: String((member && member.name) || '').slice(0, 80),
@@ -1240,6 +1385,15 @@
     getMemberRank: getMemberRank,
     normalizeGrade: normalizeGrade,
     isLabDirector: isLabDirector,
+    isPrismGrade: isPrismGrade,
+    badgeUrl: badgeUrl,
+    createRankBadgeEl: createRankBadgeEl,
+    renderNickLabel: renderNickLabel,
+    updateRankBadges: updateRankBadges,
+    refreshGrades: refreshGrades,
+    gradeOfEmail: gradeOfEmail,
+    rememberGrade: rememberGrade,
+    ensureRankBadgeStyles: ensureRankBadgeStyles,
     syncSessionFromAuth: syncSessionFromAuth,
     hasAuthSession: hasAuthSession,
     startGoogleAuth: startGoogleAuth,

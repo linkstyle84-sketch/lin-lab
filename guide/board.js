@@ -518,6 +518,7 @@
 
     function paintComments(list) {
       var rows = list || [];
+      var emails = [];
       if (commentCountEl) commentCountEl.textContent = rows.length + '개';
       commentListEl.innerHTML = '';
       if (!rows.length) {
@@ -530,10 +531,18 @@
         item.className = 'comment-item';
         item.dataset.commentId = c.id || '';
         item.innerHTML =
-          '<div class="c-meta"><b></b><span></span></div>' +
+          '<div class="c-meta"><span class="c-author"></span><span class="c-date"></span></div>' +
           '<p class="c-body"></p>';
-        item.querySelector('b').textContent = c.author_name || '회원';
-        item.querySelector('.c-meta span').textContent = fmtDate(c.created_at);
+        var authorSlot = item.querySelector('.c-author');
+        if (window.DgMember && DgMember.renderNickLabel) {
+          authorSlot.appendChild(DgMember.renderNickLabel(c.author_name || '회원', {
+            email: c.author_email || '',
+            grade: c.author_grade || ''
+          }));
+        } else {
+          authorSlot.textContent = c.author_name || '회원';
+        }
+        item.querySelector('.c-date').textContent = fmtDate(c.created_at);
         item.querySelector('.c-body').textContent = c.body || '';
         if (isCommentOwner(c)) {
           var actions = document.createElement('span');
@@ -558,7 +567,13 @@
           item.querySelector('.c-meta').appendChild(actions);
         }
         commentListEl.appendChild(item);
+        if (c.author_email) emails.push(c.author_email);
       });
+      if (window.DgMember && DgMember.refreshGrades) {
+        DgMember.refreshGrades(emails).then(function () {
+          DgMember.updateRankBadges(commentListEl);
+        });
+      }
     }
 
     function beginCommentEdit(item, comment) {
@@ -715,9 +730,24 @@
       }
       var views = bumpViews(post.id);
       detailTitle.textContent = post.title;
-      detailMeta.textContent = '글쓴이 ' + (post.author_name || '회원')
-        + ' · 등록일 ' + fmtDate(post.created_at)
-        + ' · 조회 ' + views;
+      detailMeta.textContent = '';
+      detailMeta.appendChild(document.createTextNode('글쓴이 '));
+      if (window.DgMember && DgMember.renderNickLabel) {
+        detailMeta.appendChild(DgMember.renderNickLabel(post.author_name || '회원', {
+          email: post.author_email || '',
+          grade: post.author_grade || ''
+        }));
+      } else {
+        detailMeta.appendChild(document.createTextNode(post.author_name || '회원'));
+      }
+      detailMeta.appendChild(document.createTextNode(
+        ' · 등록일 ' + fmtDate(post.created_at) + ' · 조회 ' + views
+      ));
+      if (window.DgMember && DgMember.refreshGrades && post.author_email) {
+        DgMember.refreshGrades([post.author_email]).then(function () {
+          DgMember.updateRankBadges(detailMeta);
+        });
+      }
       var viewBody = hydrateBodyImages(post.body || '', post.images || []);
       detailBody.innerHTML = renderBody(viewBody);
       detailImages.innerHTML = '';
@@ -804,6 +834,7 @@
 
     function paintPosts(posts) {
       var rows = posts || [];
+      var emails = [];
       countEl.textContent = String(rows.length);
       listEl.innerHTML = '';
       if (!rows.length) {
@@ -822,14 +853,28 @@
           '<td class="author"></td>' +
           '<td class="date"></td>' +
           '<td class="views"></td>';
-        tr.querySelector('.author').textContent = p.author_name || '회원';
+        var authorTd = tr.querySelector('.author');
+        if (window.DgMember && DgMember.renderNickLabel) {
+          authorTd.appendChild(DgMember.renderNickLabel(p.author_name || '회원', {
+            email: p.author_email || '',
+            grade: p.author_grade || ''
+          }));
+        } else {
+          authorTd.textContent = p.author_name || '회원';
+        }
         tr.querySelector('.date').textContent = fmtDateShort(p.created_at);
         tr.querySelector('.views').textContent = String(getViews(p.id));
         tr.addEventListener('click', function () {
           openPost(p.id);
         });
         listEl.appendChild(tr);
+        if (p.author_email) emails.push(p.author_email);
       });
+      if (window.DgMember && DgMember.refreshGrades) {
+        DgMember.refreshGrades(emails).then(function () {
+          DgMember.updateRankBadges(listEl);
+        });
+      }
     }
 
     function setListCommentCount(postId, count) {

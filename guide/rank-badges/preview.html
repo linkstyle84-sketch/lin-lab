@@ -57,19 +57,20 @@
       object-fit: cover;
     }
   </style>
+  <link rel="stylesheet" href="../rank-badges.css?v=2">
 </head>
 <body>
   <h1>회원 등급 뱃지 미리보기</h1>
-  <p class="lead">닉네임 앞에 붙일 실제 크기(18px)와 크게 본 모습입니다.</p>
+  <p class="lead">닉네임 왼쪽 18px 뱃지. 책임·수석·소장은 프리즘 광택이 있습니다.</p>
   <div class="grid" id="grid"></div>
   <script>
     var ranks = [
       { id: 'researcher', label: '연구원', title: '사원급', level: 'lv0~lv1' },
       { id: 'junior', label: '주임연구원', title: '주임·대리급', level: 'lv2~lv5' },
       { id: 'associate', label: '선임연구원', title: '과장급', level: 'lv5~lv10' },
-      { id: 'principal', label: '책임연구원', title: '차장·부장급', level: 'lv11~lv15' },
-      { id: 'chief', label: '수석연구원', title: '부장·임원급', level: 'lv16~lv20' },
-      { id: 'master', label: '연구소장', title: '마스터', level: '지정 계정' }
+      { id: 'principal', label: '책임연구원', title: '차장·부장급', level: 'lv11~lv15', prism: true },
+      { id: 'chief', label: '수석연구원', title: '부장·임원급', level: 'lv16~lv20', prism: true },
+      { id: 'master', label: '연구소장', title: '마스터', level: '지정 계정', prism: true }
     ];
     var grid = document.getElementById('grid');
     ranks.forEach(function (r) {
@@ -79,8 +80,11 @@
       card.innerHTML =
         '<img class="big" src="' + src + '" alt="' + r.label + '">' +
         '<h2>' + r.label + '</h2>' +
-        '<p class="meta">' + r.title + ' · ' + r.level + '</p>' +
-        '<div class="nick-row"><img src="' + src + '" alt=""><span>도건</span></div>';
+        '<p class="meta">' + r.title + ' · ' + r.level + (r.prism ? ' · 프리즘' : '') + '</p>' +
+        '<div class="nick-row">' +
+          '<span class="dg-rank-badge' + (r.prism ? ' prism' : '') + '"><img src="' + src + '" alt=""></span>' +
+          '<span class="dg-nick-text">도건</span>' +
+        '</div>';
       grid.appendChild(card);
     });
   </script>

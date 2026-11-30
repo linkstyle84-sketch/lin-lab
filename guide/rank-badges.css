@@ -1,0 +1,76 @@
+/* 회원 등급 뱃지 — 닉네임 왼쪽 */
+.dg-nick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+.dg-nick-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dg-rank-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(228, 195, 106, 0.35);
+  background: #1a1208;
+  vertical-align: middle;
+}
+.dg-rank-badge img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+/* 책임·수석·소장 프리즘(홀로그램) 광택 */
+.dg-rank-badge.prism::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  z-index: 2;
+}
+.dg-rank-badge.prism::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -80%;
+  width: 70%;
+  height: 220%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 120, 200, 0.0) 28%,
+    rgba(255, 140, 220, 0.55) 38%,
+    rgba(120, 220, 255, 0.65) 48%,
+    rgba(255, 240, 140, 0.55) 58%,
+    rgba(160, 255, 180, 0.35) 66%,
+    transparent 78%
+  );
+  mix-blend-mode: color-dodge;
+  animation: dg-badge-prism 2.6s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes dg-badge-prism {
+  0% { transform: translateX(0) rotate(12deg); opacity: 0.85; }
+  50% { opacity: 1; }
+  100% { transform: translateX(220%) rotate(12deg); opacity: 0.85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-rank-badge.prism::after { animation: none; opacity: 0.55; left: 10%; }
+}

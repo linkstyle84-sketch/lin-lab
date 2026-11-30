@@ -492,11 +492,12 @@
         var html = bodyInput.innerHTML || '';
         attached.forEach(function (src) {
           if (src && html.indexOf(src) === -1) {
-            html += '<p><img src="' + src + '" alt="" class="inline-img"></p>';
+            html += '<figure class="editor-img" contenteditable="false"><img src="' + src + '" alt="" class="inline-img"></figure><p class="editor-gap"><br></p>';
           }
         });
         bodyInput.innerHTML = html;
       }
+      if (bodyInput && bodyInput.isContentEditable) ensureImageTextGaps(bodyInput);
       if (imageList) imageList.innerHTML = '';
       btnPublish.hidden = false;
       btnPublish.textContent = editingId ? '수정 완료' : '등록';
@@ -1049,6 +1050,145 @@
       return out;
     }
 
+    function isEmptyBlock(el) {
+      if (!el || el.nodeType !== 1) return false;
+      var t = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
+      if (t) return false;
+      if (el.querySelector && el.querySelector('img,figure,video,iframe')) return false;
+      return true;
+    }
+
+    function makeEditorGap() {
+      var p = document.createElement('p');
+      p.className = 'editor-gap';
+      p.innerHTML = '<br>';
+      return p;
+    }
+
+    function makeEditorImage(dataUrl) {
+      var fig = document.createElement('figure');
+      fig.className = 'editor-img';
+      fig.contentEditable = 'false';
+      var img = document.createElement('img');
+      img.src = dataUrl;
+      img.alt = '';
+      img.className = 'inline-img';
+      fig.appendChild(img);
+      return fig;
+    }
+
+    function placeCaretIn(el) {
+      if (!el || !bodyInput) return;
+      bodyInput.focus();
+      var range = document.createRange();
+      var sel = window.getSelection();
+      range.selectNodeContents(el);
+      range.collapse(true);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+
+    /* 이미지끼리 붙지 않게: 이미지 앞뒤에 항상 글 입력용 빈 단락을 둠 */
+    function ensureImageTextGaps(root) {
+      if (!root) return;
+      var imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+      imgs.forEach(function (img) {
+        var block = img.closest('figure.editor-img');
+        if (!block) {
+          /* <p><img></p> 등 예전 구조를 figure로 감쌈 */
+          block = document.createElement('figure');
+          block.className = 'editor-img';
+          block.contentEditable = 'false';
+          var parent = img.parentNode;
+          if (parent && parent !== root && parent.childNodes.length === 1 && /^P|DIV|SPAN$/i.test(parent.tagName)) {
+            parent.parentNode.insertBefore(block, parent);
+            block.appendChild(img);
+            parent.parentNode.removeChild(parent);
+          } else {
+            img.parentNode.insertBefore(block, img);
+            block.appendChild(img);
+          }
+        } else {
+          block.contentEditable = 'false';
+        }
+
+        var prev = block.previousSibling;
+        while (prev && prev.nodeType === 3 && !String(prev.textContent || '').trim()) {
+          var drop = prev;
+          prev = prev.previousSibling;
+          drop.parentNode.removeChild(drop);
+        }
+        if (!prev) {
+          block.parentNode.insertBefore(makeEditorGap(), block);
+        } else if (prev.nodeType === 1 && (prev.matches && prev.matches('figure.editor-img'))) {
+          block.parentNode.insertBefore(makeEditorGap(), block);
+        } else if (prev.nodeType === 1 && isEmptyBlock(prev) && !prev.classList.contains('editor-gap')) {
+          prev.classList.add('editor-gap');
+          if (!prev.querySelector('br')) prev.innerHTML = '<br>';
+        } else if (prev.nodeType !== 1 || (prev.matches && prev.matches('figure.editor-img'))) {
+          block.parentNode.insertBefore(makeEditorGap(), block);
+        }
+
+        var next = block.nextSibling;
+        while (next && next.nodeType === 3 && !String(next.textContent || '').trim()) {
+          var dropN = next;
+          next = next.nextSibling;
+          dropN.parentNode.removeChild(dropN);
+        }
+        if (!next) {
+          block.parentNode.appendChild(makeEditorGap());
+        } else if (next.nodeType === 1 && (next.matches && next.matches('figure.editor-img'))) {
+          block.parentNode.insertBefore(makeEditorGap(), next);
+        } else if (next.nodeType === 1 && isEmptyBlock(next)) {
+          next.classList.add('editor-gap');
+          if (!next.querySelector('br')) next.innerHTML = '<br>';
+        } else if (next.nodeType !== 1) {
+          block.parentNode.insertBefore(makeEditorGap(), next);
+        }
+      });
+    }
+
+    function insertInlineImage(dataUrl) {
+      if (!bodyInput || !bodyInput.isContentEditable) return false;
+      bodyInput.focus();
+      var fig = makeEditorImage(dataUrl);
+      var afterGap = makeEditorGap();
+      var sel = window.getSelection();
+      var range = (sel && sel.rangeCount) ? sel.getRangeAt(0) : null;
+      var inserted = false;
+
+      if (range && bodyInput.contains(range.commonAncestorContainer)) {
+        var node = range.startContainer;
+        var block = node.nodeType === 1 ? node : node.parentNode;
+        while (block && block !== bodyInput && block.parentNode !== bodyInput) {
+          block = block.parentNode;
+        }
+        if (block && block !== bodyInput && block.parentNode === bodyInput) {
+          /* 커서가 있는 블록 뒤에 이미지 + 다음 입력칸 */
+          if (block.nextSibling) bodyInput.insertBefore(fig, block.nextSibling);
+          else bodyInput.appendChild(fig);
+          if (fig.nextSibling) bodyInput.insertBefore(afterGap, fig.nextSibling);
+          else bodyInput.appendChild(afterGap);
+          /* 현재 블록이 비어 있고 바로 앞도 이미지면 그대로 사이 입력칸 역할 */
+          inserted = true;
+        }
+      }
+
+      if (!inserted) {
+        bodyInput.appendChild(fig);
+        bodyInput.appendChild(afterGap);
+      }
+
+      ensureImageTextGaps(bodyInput);
+      /* 방금 넣은 이미지 다음 단락에 커서 → 이어서 글/다음 이미지 */
+      var caretTarget = fig.nextSibling;
+      if (!caretTarget || caretTarget.nodeType !== 1) caretTarget = afterGap;
+      placeCaretIn(caretTarget);
+      return true;
+    }
+
     function addImageFile(file) {
       if (!file) return Promise.resolve(false);
       if (!/^image\//.test(file.type || '')) {
@@ -1061,13 +1201,9 @@
       }
       say('이미지를 준비하는 중입니다.');
       return compressImage(file).then(function (dataUrl) {
-        /* 글쓰기창(커서 위치) 안에 바로 삽입 */
         if (bodyInput && bodyInput.isContentEditable) {
-          if (document.activeElement !== bodyInput) bodyInput.focus();
-          insertHtmlAtCaret(
-            '<p><img src="' + dataUrl + '" alt="" class="inline-img" style="max-width:100%;height:auto;border-radius:8px;"></p><p><br></p>'
-          );
-          say('이미지를 본문에 넣었습니다.');
+          insertInlineImage(dataUrl);
+          say('이미지를 본문에 넣었습니다. 이미지 사이에 글을 이어서 쓸 수 있습니다.');
         } else {
           images.push(dataUrl);
           paintImages();

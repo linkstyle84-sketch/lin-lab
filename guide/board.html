@@ -39,6 +39,12 @@
       max-width: 100%;
       overflow-x: hidden;
     }
+    #detail-body figure.editor-img {
+      display: block;
+      margin: 12px 0;
+      padding: 0;
+      border: 0;
+    }
     #detail-body img,
     #detail-images img {
       display: block;
@@ -376,14 +382,25 @@
       content: attr(data-placeholder);
       color: #8a7340;
     }
+    .rich-editor > p,
+    .rich-editor .editor-gap {
+      min-height: 1.7em;
+    }
+    .rich-editor figure.editor-img {
+      display: block;
+      margin: 10px 0;
+      padding: 0;
+      border: 0;
+    }
     .rich-editor img,
     .rich-editor .inline-img {
       display: block;
       max-width: 100%;
       height: auto;
-      margin: 8px 0;
+      margin: 0;
       border-radius: 8px;
       border: 1px solid var(--line);
+      pointer-events: none;
     }
     #image-list:empty { display: none; }
     #detail-actions {
@@ -755,7 +772,7 @@
 
   <script src="member.js?v=57"></script>
   <script src="/count.js?v=5"></script>
-  <script src="board.js?v=57"></script>
+  <script src="board.js?v=58"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');

@@ -547,7 +547,28 @@
 
   function finishAuthFromRedirect() {
     if (!connected()) return Promise.resolve(null);
-    return sb().auth.getSession().then(function (res) {
+    var client = sb();
+    var chain = Promise.resolve();
+    try {
+      var url = new URL(location.href);
+      var code = url.searchParams.get('code');
+      if (code) {
+        /* admin 등 join 이외 페이지로 바로 돌아올 때 코드 교환이 필수 */
+        chain = client.auth.exchangeCodeForSession(code).then(function (ex) {
+          if (ex.error) throw new Error(ex.error.message);
+          try {
+            url.searchParams.delete('code');
+            url.searchParams.delete('state');
+            history.replaceState({}, '', url.pathname + (url.search || '') + (url.hash || ''));
+          } catch (eClean) {}
+          return ex;
+        });
+      }
+    } catch (eUrl) {}
+
+    return chain.then(function () {
+      return client.auth.getSession();
+    }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       var session = res.data && res.data.session;
       if (!session || !session.user) return null;

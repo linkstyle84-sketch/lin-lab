@@ -157,7 +157,6 @@
   <div class="wrap">
     <p class="top-links"><a href="/">처음으로</a></p>
     <h1>관리</h1>
-    <p class="lead">연구소장(linkstyle84@gmail.com)만 이용할 수 있습니다. 하위 등급: 연구원 → 주임연구원 → 선임연구원 → 책임연구원 → 수석연구원. 레벨/EXP는 아직 없고 등급만 부여합니다. 연구소장 등급은 지정 계정만. 등급 컬럼이 없다면 Supabase SQL에서 <code>alter table members add column if not exists grade text default 'researcher';</code> 를 실행해 주세요.</p>
     <div id="google"></div>
     <p class="status" id="status" role="status"></p>
 
@@ -210,7 +209,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=62"></script>
+  <script src="member.js?v=63"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -461,11 +460,7 @@
         var members = data.members || [];
         gradeSupported = data.gradeSupported !== false;
         document.getElementById('stat-members').textContent = fmt(members.length);
-        if (!gradeSupported) {
-          say('회원 ' + members.length + '명 · 등급 변경을 위해 Supabase members에 grade 컬럼을 추가해 주세요.');
-        } else {
-          say('회원 ' + members.length + '명 · 등급 부여 가능(레벨은 추후)');
-        }
+        say('회원 ' + members.length + '명');
         draw(members);
       }).catch(function (err) {
         var msg = (err && err.message) || String(err);
@@ -480,29 +475,39 @@
       });
     }
 
-    function askDirectorLogin(msg) {
+    var autoOAuthStarted = false;
+
+    function askDirectorLogin(msg, autoStart) {
       if (googleBox) {
         DgMember.renderGoogle(googleBox, function (_t, err) {
           if (err) say(err.message);
         }, { returnTo: '/guide/admin.html' });
       }
-      say((msg ? msg + ' · ' : '') + '연구소장(linkstyle84@gmail.com)으로 다시 로그인해 주세요. (홈 로그인만으로는 관리 권한이 유지되지 않을 수 있습니다)');
+      say(msg || '연구소장 구글 계정으로 로그인해 주세요.');
+      if (autoStart && !autoOAuthStarted && DgMember.startGoogleAuth) {
+        autoOAuthStarted = true;
+        say('관리 로그인으로 이동 중…');
+        DgMember.startGoogleAuth('login', { returnTo: '/guide/admin.html' }).catch(function (err) {
+          autoOAuthStarted = false;
+          say((err && err.message) || '로그인을 시작하지 못했습니다.');
+        });
+      }
     }
 
     function enterIfDirector(memberOrSession) {
       var s = memberOrSession || DgMember.getSession();
       if (!s) {
-        askDirectorLogin();
+        askDirectorLogin('연구소장 구글 계정으로 로그인해 주세요.');
         return Promise.resolve();
       }
       if (!DgMember.isLabDirector(s)) {
         askDirectorLogin('이 계정은 연구소장이 아닙니다.');
         return Promise.resolve();
       }
-      /* 로컬에만 로그인 흔적 있고 Auth 세션이 없으면 목록 API가 실패 → 재로그인 유도 */
+      /* 로컬에만 로그인 흔적 있고 Auth 세션이 없으면 OAuth로 관리 세션 확보 */
       return DgMember.hasAuthSession().then(function (ok) {
         if (!ok) {
-          askDirectorLogin('관리용 로그인 세션이 없습니다');
+          askDirectorLogin('관리용 로그인이 필요합니다.', true);
           return;
         }
         return load();
@@ -511,11 +516,11 @@
 
     function bootAdmin() {
       if (!DgMember.connected()) {
-        say('member-config.js에 Supabase 키를 넣으면 이 화면이 열립니다.');
+        say('Supabase 설정을 확인해 주세요.');
         return;
       }
       say('로그인 상태를 확인하는 중…');
-      /* URL에 OAuth 토큰/코드가 오면 여기서 세션 확정 */
+      /* URL에 OAuth code가 오면 여기서 세션 확정 */
       DgMember.finishAuthFromRedirect().then(function (result) {
         if (result && result.member) {
           return enterIfDirector(result.member);
@@ -524,7 +529,7 @@
           return enterIfDirector(synced || DgMember.getSession());
         });
       }).catch(function (err) {
-        askDirectorLogin(err && err.message);
+        askDirectorLogin((err && err.message) || '로그인을 확인해 주세요.');
       });
     }
 

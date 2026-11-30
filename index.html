@@ -187,6 +187,9 @@
       grid-template-columns: 1fr 1fr;
       gap: 6px;
     }
+    .login-box .user-actions #login-box-logout {
+      grid-column: 1 / -1;
+    }
     .login-box .user-actions a,
     .login-box .user-actions button {
       display: block;
@@ -454,7 +457,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v4.77 · 2026년 12월 1일 08:55</p>
+      <p class="site-ver" title="사이트 반영 버전">v4.78 · 2026년 12월 1일 09:00</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -567,7 +570,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/guide/member-config.js"></script>
   <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
-  <script src="/guide/member.js?v=66"></script>
+  <script src="/guide/member.js?v=67"></script>
   <script src="/count.js?v=5"></script>
   <script>
     (function () {
@@ -577,21 +580,6 @@
       function doLogout() {
         DgMember.clearSession();
         location.reload();
-      }
-
-      function changeNickname() {
-        var cur = (DgMember.getSession() && DgMember.getSession().name) || '';
-        var next = prompt('사이트에서 쓸 닉네임을 입력하세요 (2~12자, 공백 불가)', cur);
-        if (next == null) return;
-        DgMember.call({ action: 'nickname_update', nickname: next }).then(function (res) {
-          var name = (res && res.nickname) || next;
-          var s = DgMember.getSession() || {};
-          DgMember.setSession({ email: s.email, name: name, id: s.id, grade: s.grade });
-          alert('닉네임을 저장했습니다.');
-          location.reload();
-        }).catch(function (err) {
-          alert(err.message || String(err));
-        });
       }
 
       function paintLoggedIn(session) {
@@ -609,6 +597,10 @@
             adminLink.title = '연구소장 전용';
             bar.appendChild(adminLink);
           }
+          var meLink = document.createElement('a');
+          meLink.href = '/guide/me.html';
+          meLink.textContent = '내 정보';
+          bar.appendChild(meLink);
           var charLink = document.createElement('a');
           charLink.href = '/guide/character.html';
           charLink.textContent = '내 캐릭터';
@@ -624,12 +616,6 @@
           onEl.className = 'on';
           onEl.textContent = '로그인 중';
           box.appendChild(onEl);
-          var nickBtn = document.createElement('button');
-          nickBtn.type = 'button';
-          nickBtn.className = 'nick-btn';
-          nickBtn.textContent = '닉네임 변경';
-          nickBtn.addEventListener('click', changeNickname);
-          box.appendChild(nickBtn);
           var logoutBtn = document.createElement('button');
           logoutBtn.type = 'button';
           logoutBtn.className = 'logout-btn';
@@ -643,15 +629,14 @@
             '<p class="user-name"></p>' +
             '<p class="user-state">로그인 중</p>' +
             '<div class="user-actions">' +
+            '<a href="/guide/me.html">내 정보</a>' +
             '<a href="/guide/character.html">내 캐릭터</a>' +
-            '<button type="button" id="login-box-nick">닉네임 변경</button>' +
             '<button type="button" id="login-box-logout">로그아웃</button>' +
             '</div>';
           var nameRow = loginBox.querySelector('.user-name');
           nameRow.appendChild(DgMember.renderNickLabel(label, session));
           nameRow.appendChild(document.createTextNode(' 님'));
           loginBox.querySelector('#login-box-logout').addEventListener('click', doLogout);
-          loginBox.querySelector('#login-box-nick').addEventListener('click', changeNickname);
         }
         if (DgMember.connected && DgMember.connected()) {
           DgMember.call({ action: 'character_load' }).then(function (data) {

@@ -1277,6 +1277,58 @@
     });
   }
 
+  function profileLoad() {
+    return requireUser().then(function (user) {
+      var info = userMeta(user);
+      return sb().from('members')
+        .select('email,name,nickname,grade,joined_at,last_seen,age14')
+        .eq('email', info.email)
+        .maybeSingle()
+        .then(function (res) {
+          if (res.error && /grade|column/i.test(res.error.message || '')) {
+            return sb().from('members')
+              .select('email,name,nickname,joined_at,last_seen,age14')
+              .eq('email', info.email)
+              .maybeSingle();
+          }
+          return res;
+        })
+        .then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          var row = res.data || {};
+          var email = normalizeEmail(row.email || info.email);
+          var grade = MASTER_EMAILS.indexOf(email) >= 0
+            ? 'master'
+            : normalizeGrade(row.grade);
+          rememberGrade(email, grade);
+          var rank = getMemberRank({ email: email, grade: grade });
+          var nickname = displayNameOf(row, info.name);
+          setSession({
+            email: email,
+            name: nickname,
+            id: info.id,
+            grade: grade
+          });
+          return {
+            ok: true,
+            profile: {
+              email: email,
+              google_name: row.name || info.name || '',
+              nickname: nickname,
+              grade: grade,
+              grade_label: rank.label,
+              grade_title: rank.title || '',
+              grade_blurb: rank.blurb || '',
+              level_hint: rank.levelHint || '',
+              joined_at: row.joined_at || '',
+              last_seen: row.last_seen || '',
+              age14: !!row.age14
+            }
+          };
+        });
+    });
+  }
+
   function call(payload) {
     var action = payload && payload.action;
     if (action === 'join' || action === 'login') {
@@ -1287,6 +1339,7 @@
     }
     if (action === 'leave') return leave();
     if (action === 'list') return listMembers();
+    if (action === 'profile') return profileLoad();
     if (action === 'set_grade') return setMemberGrade(payload);
     if (action === 'remove') return removeMember(payload);
     if (action === 'character_save') return characterSave(payload);

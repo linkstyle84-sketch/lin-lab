@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 정보 | 도건 린클 연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="topnav.css?v=1">
+  <link rel="stylesheet" href="rank-badges.css?v=2">
+  <style>
+    :root {
+      --bg: #0c0a08;
+      --ink: #f6edd6;
+      --muted: #cbb994;
+      --gold: #e4c36a;
+      --line: rgba(228, 195, 106, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 380px at 50% -60px, #3a2410 0%, transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", sans-serif;
+    }
+    .wrap { width: min(720px, calc(100% - 28px)); margin: 0 auto; padding: 28px 0 64px; }
+    .back { margin: 0 0 16px; }
+    .back a { color: var(--gold); font-weight: 800; text-decoration: none; }
+    .back a:hover { text-decoration: underline; }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+    .status {
+      min-height: 1.4em;
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 18px 18px;
+      background: rgba(0, 0, 0, 0.22);
+      margin: 0 0 14px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .rank-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 4px 4px;
+    }
+    .rank-hero .dg-rank-badge {
+      width: 88px;
+      height: 88px;
+      box-shadow: 0 0 0 2px rgba(228, 195, 106, 0.45), 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .rank-hero .dg-rank-badge img {
+      width: 88px;
+      height: 88px;
+    }
+    .rank-copy { min-width: 0; }
+    .rank-copy .label {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .rank-copy .meta {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .rank-copy .blurb {
+      margin: 0;
+      color: #e8dcc0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+    .rows { display: grid; gap: 10px; }
+    .row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(228, 195, 106, 0.06);
+      border: 1px solid rgba(228, 195, 106, 0.14);
+    }
+    .row .k {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .row .v {
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 12px;
+      background: linear-gradient(180deg, #6b3f24, #3d2416);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn.ghost {
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--ink);
+    }
+    .btn.full { grid-column: 1 / -1; }
+    .login-need {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 18px;
+      background: rgba(228, 195, 106, 0.08);
+      text-align: center;
+    }
+    .login-need p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-weight: 800;
+      line-height: 1.55;
+    }
+    .login-need a {
+      display: inline-block;
+      margin: 0 6px;
+      color: var(--gold);
+      font-weight: 900;
+      text-decoration: none;
+    }
+    .login-need a:hover { text-decoration: underline; }
+    #panel[hidden], #gate[hidden] { display: none !important; }
+    @media (max-width: 560px) {
+      .rank-hero { flex-direction: column; text-align: center; }
+      .row { grid-template-columns: 1fr; gap: 4px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="site-topnav" aria-label="바로가기">
+      <a href="/">홈</a><span class="sep">·</span>
+      <a href="character.html">내 캐릭터</a><span class="sep">·</span>
+      <a href="board.html?board=tips">게시판</a>
+    </nav>
+    <p class="back"><a href="/">← 홈으로</a></p>
+    <h1>내 정보</h1>
+    <p class="lead">닉네임·회원 등급·뱃지를 확인하고 캐릭터를 만들 수 있습니다.</p>
+    <p class="status" id="status" role="status"></p>
+
+    <div id="gate" class="login-need" hidden>
+      <p>내 정보는 로그인 후 확인할 수 있습니다.</p>
+      <a href="join.html#login">로그인</a>
+      <a href="join.html#join">회원가입</a>
+    </div>
+
+    <div id="panel" hidden>
+      <section class="card" aria-labelledby="rank-title">
+        <h2 id="rank-title">내 등급</h2>
+        <div class="rank-hero">
+          <span id="rank-badge" class="dg-rank-badge" aria-hidden="true"><img alt=""></span>
+          <div class="rank-copy">
+            <p class="label" id="rank-label">—</p>
+            <p class="meta" id="rank-meta">—</p>
+            <p class="blurb" id="rank-blurb">—</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="info-title">
+        <h2 id="info-title">계정 정보</h2>
+        <div class="rows">
+          <div class="row">
+            <span class="k">닉네임</span>
+            <span class="v" id="info-nick">—</span>
+          </div>
+          <div class="row">
+            <span class="k">구글 이름</span>
+            <span class="v" id="info-google">—</span>
+          </div>
+          <div class="row">
+            <span class="k">이메일</span>
+            <span class="v" id="info-email">—</span>
+          </div>
+          <div class="row">
+            <span class="k">가입일</span>
+            <span class="v" id="info-joined">—</span>
+          </div>
+          <div class="row">
+            <span class="k">최근 접속</span>
+            <span class="v" id="info-seen">—</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="action-title">
+        <h2 id="action-title">바로가기</h2>
+        <div class="actions">
+          <button type="button" class="btn" id="btn-nick">닉네임 변경</button>
+          <a class="btn ghost" id="btn-character" href="character.html">내 캐릭터 만들기</a>
+          <button type="button" class="btn ghost full" id="btn-logout">로그아웃</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="member-config.js"></script>
+  <script src="member.js?v=67"></script>
+  <script>
+    (function () {
+      var statusEl = document.getElementById('status');
+      var gate = document.getElementById('gate');
+      var panel = document.getElementById('panel');
+
+      function say(text) { statusEl.textContent = text || ''; }
+
+      function fmtDate(v) {
+        if (!v) return '—';
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return String(v);
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        var hh = String(d.getHours()).padStart(2, '0');
+        var mm = String(d.getMinutes()).padStart(2, '0');
+        return y + '-' + m + '-' + day + ' ' + hh + ':' + mm;
+      }
+
+      function paintRank(profile) {
+        var grade = profile.grade || 'researcher';
+        var badgeHost = document.getElementById('rank-badge');
+        badgeHost.className = 'dg-rank-badge' + (DgMember.isPrismGrade(grade) ? ' prism' : '');
+        badgeHost.setAttribute('data-grade', grade);
+        var img = badgeHost.querySelector('img');
+        img.src = DgMember.badgeUrl(grade);
+        img.alt = profile.grade_label || grade;
+        document.getElementById('rank-label').textContent = profile.grade_label || '연구원';
+        var metaParts = [];
+        if (profile.grade_title) metaParts.push(profile.grade_title);
+        if (profile.level_hint) metaParts.push(profile.level_hint);
+        document.getElementById('rank-meta').textContent = metaParts.length ? metaParts.join(' · ') : '회원 등급';
+        document.getElementById('rank-blurb').textContent = profile.grade_blurb || '';
+      }
+
+      function paintProfile(profile) {
+        paintRank(profile);
+        var nickHost = document.getElementById('info-nick');
+        nickHost.textContent = '';
+        nickHost.appendChild(DgMember.renderNickLabel(profile.nickname || '회원', {
+          email: profile.email,
+          grade: profile.grade
+        }));
+        document.getElementById('info-google').textContent = profile.google_name || '—';
+        document.getElementById('info-email').textContent = profile.email || '—';
+        document.getElementById('info-joined').textContent = fmtDate(profile.joined_at);
+        document.getElementById('info-seen').textContent = fmtDate(profile.last_seen);
+        gate.hidden = true;
+        panel.hidden = false;
+      }
+
+      function changeNickname() {
+        var cur = (DgMember.getSession() && DgMember.getSession().name) || '';
+        var next = prompt('사이트에서 쓸 닉네임을 입력하세요 (2~12자, 공백 불가)', cur);
+        if (next == null) return;
+        say('닉네임을 저장하는 중…');
+        DgMember.call({ action: 'nickname_update', nickname: next }).then(function (res) {
+          var name = (res && res.nickname) || next;
+          var s = DgMember.getSession() || {};
+          DgMember.setSession({ email: s.email, name: name, id: s.id, grade: s.grade });
+          say('닉네임을 저장했습니다.');
+          return loadProfile();
+        }).catch(function (err) {
+          say(err.message || String(err));
+        });
+      }
+
+      function loadProfile() {
+        say('내 정보를 불러오는 중…');
+        return DgMember.call({ action: 'profile' }).then(function (data) {
+          paintProfile(data.profile || {});
+          say('');
+        }).catch(function (err) {
+          panel.hidden = true;
+          gate.hidden = false;
+          say(err.message || '로그인이 필요합니다.');
+        });
+      }
+
+      document.getElementById('btn-nick').addEventListener('click', changeNickname);
+      document.getElementById('btn-logout').addEventListener('click', function () {
+        DgMember.clearSession();
+        location.href = '/';
+      });
+
+      if (!window.DgMember || !DgMember.connected()) {
+        gate.hidden = false;
+        panel.hidden = true;
+        say('회원 설정을 확인해 주세요.');
+        return;
+      }
+
+      say('로그인 상태를 확인하는 중…');
+      var boot = DgMember.ensureLinkedSession
+        ? DgMember.ensureLinkedSession()
+        : Promise.resolve(DgMember.getSession());
+      boot.then(function (session) {
+        if (!session || !session.email) {
+          gate.hidden = false;
+          panel.hidden = true;
+          say('로그인이 필요합니다.');
+          return;
+        }
+        return loadProfile();
+      }).catch(function () {
+        gate.hidden = false;
+        panel.hidden = true;
+        say('로그인이 필요합니다.');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -426,31 +426,57 @@
     });
   }
 
+  function mapBoardListRow(row) {
+    var images = row.images;
+    if (typeof images === 'string') {
+      try { images = JSON.parse(images); } catch (e) { images = []; }
+    }
+    if (!Array.isArray(images)) images = [];
+    var commentCount = 0;
+    if (Array.isArray(row.comments) && row.comments[0] && row.comments[0].count != null) {
+      commentCount = Number(row.comments[0].count) || 0;
+    } else if (row.comment_count != null) {
+      commentCount = Number(row.comment_count) || 0;
+    }
+    return {
+      id: row.id,
+      board: row.board,
+      title: row.title,
+      author_name: row.author_name || '회원',
+      author_email: row.author_email || '',
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      has_image: images.length > 0,
+      comment_count: commentCount
+    };
+  }
+
   function boardList(board) {
     return sb().from('posts')
-      .select('id,board,title,author_name,author_email,created_at,updated_at,images')
+      .select('id,board,title,author_name,author_email,created_at,updated_at,images, comments(count)')
       .eq('board', board)
       .order('created_at', { ascending: false })
       .then(function (res) {
-        if (res.error) throw new Error(res.error.message);
-        var posts = (res.data || []).map(function (row) {
-          var images = row.images;
-          if (typeof images === 'string') {
-            try { images = JSON.parse(images); } catch (e) { images = []; }
-          }
-          if (!Array.isArray(images)) images = [];
-          return {
-            id: row.id,
-            board: row.board,
-            title: row.title,
-            author_name: row.author_name || '회원',
-            author_email: row.author_email || '',
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-            has_image: images.length > 0
-          };
-        });
-        return { ok: true, board: board, posts: posts };
+        if (res.error) {
+          /* comments 집계 관계/권한이 없으면 목록만이라도 반환 */
+          return sb().from('posts')
+            .select('id,board,title,author_name,author_email,created_at,updated_at,images')
+            .eq('board', board)
+            .order('created_at', { ascending: false })
+            .then(function (res2) {
+              if (res2.error) throw new Error(res2.error.message);
+              return {
+                ok: true,
+                board: board,
+                posts: (res2.data || []).map(mapBoardListRow)
+              };
+            });
+        }
+        return {
+          ok: true,
+          board: board,
+          posts: (res.data || []).map(mapBoardListRow)
+        };
       });
   }
 

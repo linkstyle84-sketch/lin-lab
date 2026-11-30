@@ -662,6 +662,7 @@
         if (res.comment) list.push(res.comment);
         commentsCache[currentPost.id] = list;
         paintComments(list);
+        bumpListCommentCount(currentPost.id, 1);
         say('');
       }).catch(authFailed).then(function () {
         btnComment.disabled = false;
@@ -704,6 +705,7 @@
         });
         commentsCache[currentPost.id] = list;
         paintComments(list);
+        bumpListCommentCount(currentPost.id, -1);
         say('');
       }).catch(authFailed);
     }
@@ -817,7 +819,9 @@
       rows.forEach(function (p, i) {
         var tr = document.createElement('tr');
         var num = rows.length - i;
+        var cCount = Number(p.comment_count) || 0;
         var title = (p.has_image ? '<span class="pic">[사진]</span>' : '') + escapeHtml(p.title || '');
+        if (cCount > 0) title += ' <span class="reply-n">[' + cCount + ']</span>';
         tr.innerHTML =
           '<td class="num">' + num + '</td>' +
           '<td class="title">' + title + '</td>' +
@@ -832,6 +836,20 @@
         });
         listEl.appendChild(tr);
       });
+    }
+
+    function bumpListCommentCount(postId, delta) {
+      if (!postId || !delta) return;
+      var list = readListCache() || [];
+      var changed = false;
+      list = list.map(function (p) {
+        if (p.id !== postId) return p;
+        changed = true;
+        return Object.assign({}, p, {
+          comment_count: Math.max(0, (Number(p.comment_count) || 0) + delta)
+        });
+      });
+      if (changed) applyList(list);
     }
 
     function fetchListRemote() {
@@ -909,7 +927,8 @@
         author_email: post.author_email || '',
         created_at: post.created_at,
         updated_at: post.updated_at,
-        has_image: !!(post.has_image || (post.images && post.images.length))
+        has_image: !!(post.has_image || (post.images && post.images.length)),
+        comment_count: Number(post.comment_count) || 0
       };
     }
 

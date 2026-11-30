@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>등급 뱃지 미리보기</title>
+  <style>
+    :root { --bg:#0c0a08; --ink:#f6edd6; --muted:#cbb994; --gold:#e4c36a; --line:rgba(228,195,106,.28); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 22px 48px;
+      background: radial-gradient(700px 320px at 50% -40px, #3a2410 0%, transparent 60%), var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", sans-serif;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; font-weight: 900; color: var(--gold); }
+    .lead { margin: 0 0 22px; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.6; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 14px 16px;
+      background: rgba(0,0,0,.28);
+      text-align: center;
+    }
+    .card img.big {
+      width: 120px;
+      height: 120px;
+      object-fit: contain;
+      image-rendering: auto;
+      border-radius: 50%;
+      background: #111;
+    }
+    .card h2 { margin: 12px 0 4px; font-size: 16px; font-weight: 900; }
+    .card .meta { margin: 0 0 10px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .nick-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(228,195,106,.08);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .nick-row img {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <h1>회원 등급 뱃지 미리보기</h1>
+  <p class="lead">닉네임 앞에 붙일 실제 크기(18px)와 크게 본 모습입니다.</p>
+  <div class="grid" id="grid"></div>
+  <script>
+    var ranks = [
+      { id: 'researcher', label: '연구원', title: '사원급', level: 'lv0~lv1' },
+      { id: 'junior', label: '주임연구원', title: '주임·대리급', level: 'lv2~lv5' },
+      { id: 'associate', label: '선임연구원', title: '과장급', level: 'lv5~lv10' },
+      { id: 'principal', label: '책임연구원', title: '차장·부장급', level: 'lv11~lv15' },
+      { id: 'chief', label: '수석연구원', title: '부장·임원급', level: 'lv16~lv20' },
+      { id: 'master', label: '연구소장', title: '마스터', level: '지정 계정' }
+    ];
+    var grid = document.getElementById('grid');
+    ranks.forEach(function (r) {
+      var src = r.id + '.jpg';
+      var card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML =
+        '<img class="big" src="' + src + '" alt="' + r.label + '">' +
+        '<h2>' + r.label + '</h2>' +
+        '<p class="meta">' + r.title + ' · ' + r.level + '</p>' +
+        '<div class="nick-row"><img src="' + src + '" alt=""><span>도건</span></div>';
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

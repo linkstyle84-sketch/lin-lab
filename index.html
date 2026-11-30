@@ -454,7 +454,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v4.76 · 2026년 12월 1일 08:55</p>
+      <p class="site-ver" title="사이트 반영 버전">v4.77 · 2026년 12월 1일 08:55</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -567,13 +567,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/guide/member-config.js"></script>
   <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
-  <script src="/guide/member.js?v=65"></script>
+  <script src="/guide/member.js?v=66"></script>
   <script src="/count.js?v=5"></script>
   <script>
     (function () {
       var bar = document.getElementById('topbar');
       var loginBox = document.getElementById('login-box');
-      var session = window.DgMember && DgMember.getSession && DgMember.getSession();
 
       function doLogout() {
         DgMember.clearSession();
@@ -595,7 +594,8 @@
         });
       }
 
-      if (session && session.email) {
+      function paintLoggedIn(session) {
+        if (!session || !session.email) return;
         var label = session.name || session.email;
         var rank = (DgMember.getMemberRank && DgMember.getMemberRank(session)) || { id: 'researcher', label: '연구원' };
         /* 회원관리 버튼: 연구소장(master)만. 연구원·수석연구원은 절대 표시 안 함 */
@@ -671,6 +671,13 @@
           });
         }
       }
+
+      var boot = window.DgMember && DgMember.ensureLinkedSession
+        ? DgMember.ensureLinkedSession()
+        : Promise.resolve(window.DgMember && DgMember.getSession && DgMember.getSession());
+      boot.then(function (session) {
+        paintLoggedIn(session);
+      }).catch(function () {});
     })();
     function paintCount(key, n) {
       document.getElementById(key).textContent = n == null ? '-' : String(n);

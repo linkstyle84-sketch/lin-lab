@@ -18,8 +18,24 @@
     h1 { margin:0 0 6px; font-size:28px; font-weight:900; letter-spacing:-.03em; }
     h2 { margin:0 0 12px; font-size:20px; font-weight:900; color:var(--gold); }
     .lead { margin:0 0 14px; color:var(--muted); font-size:14px; font-weight:700; line-height:1.65; }
-    .status { margin:0 0 14px; color:var(--gold); font-weight:800; }
+    .status { margin:0 0 14px; color:var(--gold); font-weight:800; min-height:1.4em; }
     #google { min-height:44px; margin:0 0 16px; }
+    .auth-gate {
+      max-width: 520px;
+      margin: 8px 0 18px;
+      padding: 18px 16px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(228, 195, 106, 0.08);
+    }
+    .auth-gate-msg {
+      margin: 0 0 14px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.55;
+    }
+    .auth-gate-btn { min-height: 44px; }
     .admin-layout {
       display: grid;
       grid-template-columns: 220px minmax(0, 1fr);
@@ -210,7 +226,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
-  <script src="member.js?v=65"></script>
+  <script src="member.js?v=66"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -483,12 +499,19 @@
     }
 
     function askDirectorLogin(msg) {
-      if (googleBox) {
-        DgMember.renderGoogle(googleBox, function (_t, err) {
-          if (err) say(err.message);
-        }, { returnTo: '/guide/admin.html' });
-      }
-      say(msg || '연구소장 구글 계정으로 로그인해 주세요.');
+      if (adminShell) adminShell.hidden = true;
+      var text = msg || '연구소장 구글 계정으로 로그인해 주세요.';
+      say(text);
+      if (!googleBox) return;
+      googleBox.innerHTML = '';
+      var gate = document.createElement('div');
+      gate.className = 'auth-gate';
+      gate.innerHTML = '<p class="auth-gate-msg"></p><div class="auth-gate-btn"></div>';
+      gate.querySelector('.auth-gate-msg').textContent = text;
+      googleBox.appendChild(gate);
+      DgMember.renderGoogle(gate.querySelector('.auth-gate-btn'), function (_t, err) {
+        if (err) say(err.message || String(err));
+      }, { returnTo: '/guide/admin.html' });
     }
 
     function enterIfDirector(memberOrSession) {
@@ -498,12 +521,12 @@
         return Promise.resolve();
       }
       if (!DgMember.isLabDirector(s)) {
-        askDirectorLogin('이 계정은 연구소장이 아닙니다.');
+        askDirectorLogin('이 계정은 연구소장이 아닙니다. 연구소장 계정으로 다시 로그인해 주세요.');
         return Promise.resolve();
       }
       return DgMember.hasAuthSession().then(function (ok) {
         if (!ok) {
-          askDirectorLogin('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
+          askDirectorLogin('회원관리에는 구글 인증 세션이 필요합니다. 아래 버튼으로 다시 로그인해 주세요.');
           return;
         }
         return load();
@@ -511,7 +534,7 @@
     }
 
     function bootAdmin() {
-      if (!DgMember.connected()) {
+      if (!window.DgMember || !DgMember.connected()) {
         say('Supabase 설정을 확인해 주세요.');
         return;
       }
@@ -520,14 +543,17 @@
         if (result && result.member) {
           return enterIfDirector(result.member);
         }
-        return DgMember.hasAuthSession().then(function (ok) {
-          if (!ok) {
+        var link = DgMember.ensureLinkedSession
+          ? DgMember.ensureLinkedSession()
+          : DgMember.hasAuthSession().then(function (ok) {
+            return ok ? DgMember.syncSessionFromAuth() : null;
+          });
+        return link.then(function (synced) {
+          if (!synced) {
             askDirectorLogin('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
             return null;
           }
-          return DgMember.syncSessionFromAuth().then(function (synced) {
-            return enterIfDirector(synced || DgMember.getSession());
-          });
+          return enterIfDirector(synced);
         });
       }).catch(function (err) {
         askDirectorLogin((err && err.message) || '로그인을 확인해 주세요.');

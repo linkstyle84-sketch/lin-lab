@@ -158,7 +158,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=64"></script>
+  <script src="member.js?v=66"></script>
   <script>
     var tabLogin = document.getElementById('tab-login');
     var tabJoin = document.getElementById('tab-join');
@@ -272,12 +272,24 @@
       });
     }
 
+    function resolveReturnTo(intent) {
+      var ret = intent && intent.returnTo;
+      if ((!ret || typeof ret !== 'string') && DgMember.safeReturnTo) {
+        try {
+          ret = new URLSearchParams(location.search).get('returnTo') || '';
+        } catch (e) { ret = ''; }
+      }
+      if (DgMember.safeReturnTo) return DgMember.safeReturnTo(ret);
+      if (ret && typeof ret === 'string' && ret.charAt(0) === '/' && ret.indexOf('//') < 0) return ret;
+      return '';
+    }
+
     say('로그인 상태를 확인하는 중…');
     DgMember.finishAuthFromRedirect().then(function (result) {
       if (result && result.member) {
         leave.hidden = false;
-        var ret = result.intent && result.intent.returnTo;
-        if (ret && typeof ret === 'string' && ret.charAt(0) === '/' && ret.indexOf('//') < 0) {
+        var ret = resolveReturnTo(result.intent);
+        if (ret) {
           say('로그인 완료. 이동 중…');
           location.replace(ret);
           return;

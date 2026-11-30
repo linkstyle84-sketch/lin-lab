@@ -639,15 +639,36 @@
     return rt;
   }
 
+  function writeAuthIntent(intent) {
+    var raw = JSON.stringify(intent || {});
+    try { localStorage.setItem(AUTH_INTENT_KEY, raw); } catch (e) {}
+    try { sessionStorage.setItem(AUTH_INTENT_KEY, raw); } catch (e2) {}
+  }
+
+  function readAuthIntent() {
+    var intent = null;
+    try { intent = JSON.parse(localStorage.getItem(AUTH_INTENT_KEY) || 'null'); } catch (e) {}
+    if (!intent) {
+      try { intent = JSON.parse(sessionStorage.getItem(AUTH_INTENT_KEY) || 'null'); } catch (e2) {}
+    }
+    return intent;
+  }
+
+  function clearAuthIntent() {
+    try { localStorage.removeItem(AUTH_INTENT_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(AUTH_INTENT_KEY); } catch (e2) {}
+  }
+
   function startGoogleAuth(mode, extra) {
     if (!connected()) return Promise.reject(new Error('Supabase 키 설정을 먼저 완료해 주세요.'));
     var intent = { mode: mode || 'login', at: Date.now() };
     if (extra && extra.age14) intent.age14 = true;
     var returnTo = safeReturnTo(extra && extra.returnTo);
     if (returnTo) intent.returnTo = returnTo;
-    try { sessionStorage.setItem(AUTH_INTENT_KEY, JSON.stringify(intent)); } catch (e) {}
+    writeAuthIntent(intent);
     /* OAuth 복귀는 항상 join.html에서 세션 확정 → returnTo로 이동 (admin 직행 시 로그인 실패 방지) */
     var redirectTo = location.origin + '/guide/join.html';
+    if (returnTo) redirectTo += '?returnTo=' + encodeURIComponent(returnTo);
     return sb().auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -660,6 +681,23 @@
         location.assign(res.data.url);
       }
       return res;
+    });
+  }
+
+  /* 로컬 dg-member-session만 있고 Auth JWT가 없으면 로그인 무효 처리 */
+  function ensureLinkedSession() {
+    if (!connected()) return Promise.resolve(getSession());
+    return hasAuthSession().then(function (ok) {
+      if (ok) {
+        return syncSessionFromAuth().then(function (member) {
+          return member || getSession();
+        });
+      }
+      if (getSession()) {
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e2) {}
+      }
+      return null;
     });
   }
 
@@ -716,11 +754,20 @@
       if (res.error) throw new Error(res.error.message);
       var session = res.data && res.data.session;
       if (!session || !session.user) return null;
-      var intent = null;
-      try { intent = JSON.parse(sessionStorage.getItem(AUTH_INTENT_KEY) || 'null'); } catch (e) {}
+      var intent = readAuthIntent();
       var hadIntent = !!intent;
-      try { sessionStorage.removeItem(AUTH_INTENT_KEY); } catch (e2) {}
+      clearAuthIntent();
       var age14 = !!(intent && intent.age14);
+      if ((!intent || !intent.returnTo) && typeof location !== 'undefined') {
+        try {
+          var qRet = safeReturnTo(new URLSearchParams(location.search).get('returnTo') || '');
+          if (qRet) {
+            intent = intent || { mode: 'login', at: Date.now() };
+            intent.returnTo = qRet;
+            hadIntent = true;
+          }
+        } catch (eRet) {}
+      }
       var fallback = memberFromUser(session.user);
       return upsertMember(session.user, { age14: age14 }).then(function (member) {
         setSession(member);
@@ -1385,6 +1432,8 @@
     getMemberRank: getMemberRank,
     normalizeGrade: normalizeGrade,
     isLabDirector: isLabDirector,
+    ensureLinkedSession: ensureLinkedSession,
+    safeReturnTo: safeReturnTo,
     isPrismGrade: isPrismGrade,
     badgeUrl: badgeUrl,
     createRankBadgeEl: createRankBadgeEl,

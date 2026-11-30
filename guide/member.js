@@ -518,22 +518,30 @@
 
   function userMeta(user) {
     var meta = (user && user.user_metadata) || {};
-    var sess = getSession();
-    var googleName = String(meta.full_name || meta.name || user.email || '').slice(0, 80);
-    /* 사이트 닉네임(세션)이 있으면 게시판·댓글 작성자명에 우선 사용 */
-    var name = (sess && sess.name) ? String(sess.name).slice(0, 80) : googleName;
+    var googleName = String(meta.full_name || meta.name || '').trim().slice(0, 80);
+    var email = normalizeEmail(user && user.email);
     return {
       id: user.id,
-      email: String(user.email || '').toLowerCase(),
-      name: name,
+      email: email,
+      /* name = 구글 표시이름만. 사이트 닉네임은 nickname/세션에서 따로 다룸 */
+      name: googleName || email,
+      googleName: googleName,
       sub: String(meta.sub || meta.provider_id || user.id || '')
     };
   }
 
   function displayNameOf(memberRow, fallback) {
-    if (memberRow && memberRow.nickname) return String(memberRow.nickname).slice(0, 20);
-    if (memberRow && memberRow.name) return String(memberRow.name).slice(0, 80);
-    return String(fallback || '').slice(0, 80);
+    if (memberRow && memberRow.nickname) return String(memberRow.nickname).trim().slice(0, 20);
+    if (memberRow && memberRow.name) return String(memberRow.name).trim().slice(0, 80);
+    return String(fallback || '').trim().slice(0, 80);
+  }
+
+  /* 게시글/댓글 작성자 표시명: DB 닉네임 세션 → 없으면 구글명 */
+  function authorNameFor(user) {
+    var sess = getSession();
+    if (sess && sess.name) return String(sess.name).slice(0, 80);
+    var info = userMeta(user);
+    return info.googleName || info.email;
   }
 
   function upsertMember(user, opts) {
@@ -554,19 +562,20 @@
           last_seen: new Date().toISOString()
         };
         if (opts && opts.age14) row.age14 = true;
-        /* name = 구글 표시이름(로그인마다 갱신), nickname = 사이트 닉네임(유지) */
-        if (info.name) row.name = info.name;
-        /* grade는 연구소장이 부여 — 로그인 upsert로 덮어쓰지 않음 */
-        return sb().from('members').upsert(row, { onConflict: 'email' }).select().maybeSingle()
+        /* name(구글명)만 갱신 — nickname은 절대 로그인 upsert로 건드리지 않음 */
+        if (info.googleName) row.name = info.googleName;
+        return sb().from('members').upsert(row, { onConflict: 'email' }).select('email,name,nickname,joined_at,grade').maybeSingle()
           .then(function (res) {
             if (res.error) throw new Error(res.error.message);
-            var saved = res.data || existing || {};
+            /* select 누락 시에도 기존 조회한 nickname 유지 */
+            var saved = Object.assign({}, existing || {}, res.data || {});
+            if (existing && existing.nickname && !saved.nickname) saved.nickname = existing.nickname;
             var grade = MASTER_EMAILS.indexOf(info.email) >= 0
               ? 'master'
               : normalizeGrade(saved.grade || (existing && existing.grade));
             return {
               email: info.email,
-              name: displayNameOf(saved, info.name),
+              name: displayNameOf(saved, info.googleName || info.email),
               id: info.id,
               joined_at: saved.joined_at,
               grade: grade
@@ -577,6 +586,7 @@
 
   function updateNickname(payload) {
     return requireUser().then(function (user) {
+      var info = userMeta(user);
       var nick = String((payload && payload.nickname) || '').trim().replace(/\s+/g, '');
       if (!nick) throw new Error('닉네임을 입력해 주세요.');
       if (nick.length < 2) throw new Error('닉네임은 2글자 이상이어야 합니다.');
@@ -584,30 +594,60 @@
       if (!/^[가-힣a-zA-Z0-9_]+$/.test(nick)) {
         throw new Error('한글, 영문, 숫자, _ 만 사용할 수 있습니다.');
       }
-      return sb().from('members').update({
+      var patch = {
         nickname: nick,
         last_seen: new Date().toISOString()
-      }).eq('email', user.email).select().maybeSingle().then(function (res) {
-        if (res.error) {
-          /* nickname 컬럼이 없으면 name만 갱신(구버전 호환) */
-          if (/nickname|column/i.test(res.error.message || '')) {
-            return sb().from('members').update({
-              name: nick,
-              last_seen: new Date().toISOString()
-            }).eq('email', user.email).select().maybeSingle().then(function (res2) {
-              if (res2.error) throw new Error(res2.error.message);
-              return { ok: true, nickname: nick, name: nick };
+      };
+
+      function applyNameFallback() {
+        return sb().from('members').update({
+          name: nick,
+          last_seen: patch.last_seen
+        }).eq('email', info.email).select('email,name,nickname').maybeSingle().then(function (res2) {
+          if (res2.error) throw new Error(res2.error.message);
+          if (!res2.data) throw new Error('닉네임을 저장하지 못했습니다. 다시 로그인한 뒤 시도해 주세요.');
+          return { ok: true, nickname: nick, name: nick };
+        });
+      }
+
+      return sb().from('members').update(patch).eq('email', info.email).select('email,name,nickname').maybeSingle()
+        .then(function (res) {
+          if (res.error) {
+            if (/nickname|column/i.test(res.error.message || '')) return applyNameFallback();
+            throw new Error(res.error.message);
+          }
+          if (!res.data) {
+            /* RLS 등으로 0행 갱신 — upsert로 재시도 */
+            return sb().from('members').upsert({
+              email: info.email,
+              google_sub: info.sub,
+              nickname: nick,
+              name: info.googleName || info.email,
+              last_seen: patch.last_seen
+            }, { onConflict: 'email' }).select('email,name,nickname').maybeSingle().then(function (res3) {
+              if (res3.error) {
+                if (/nickname|column/i.test(res3.error.message || '')) return applyNameFallback();
+                throw new Error(res3.error.message);
+              }
+              if (!res3.data || String(res3.data.nickname || '') !== nick) {
+                throw new Error('닉네임이 서버에 저장되지 않았습니다. Supabase members.nickname 컬럼/권한을 확인해 주세요.');
+              }
+              return {
+                ok: true,
+                nickname: nick,
+                name: displayNameOf(res3.data, nick)
+              };
             });
           }
-          throw new Error(res.error.message);
-        }
-        var saved = res.data || {};
-        return {
-          ok: true,
-          nickname: nick,
-          name: displayNameOf(Object.assign({}, saved, { nickname: nick }), saved.name || nick)
-        };
-      });
+          if (String(res.data.nickname || '') !== nick) {
+            throw new Error('닉네임이 서버에 저장되지 않았습니다. Supabase members.nickname 컬럼/권한을 확인해 주세요.');
+          }
+          return {
+            ok: true,
+            nickname: nick,
+            name: displayNameOf(res.data, nick)
+          };
+        });
     });
   }
 
@@ -900,7 +940,7 @@
         images: images,
         author_id: info.id,
         author_email: info.email,
-        author_name: info.name,
+        author_name: authorNameFor(user),
         author_sub: info.sub
       }).select().single().then(function (res) {
         if (res.error) throw new Error(res.error.message);
@@ -1013,7 +1053,7 @@
             body: body,
             author_id: info.id,
             author_email: info.email,
-            author_name: info.name,
+            author_name: authorNameFor(user),
             author_sub: info.sub
           }).select().single();
         }).then(function (res) {

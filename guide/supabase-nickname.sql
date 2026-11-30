@@ -1,5 +1,28 @@
--- 사이트 닉네임 컬럼 (SQL Editor에서 실행)
+-- 사이트 닉네임 컬럼 + 본인 수정 권한 (SQL Editor에서 실행)
 alter table public.members
   add column if not exists nickname text;
 
--- 선택: 닉네임 본인만 수정 가능하게 이미 update 정책이 있다면 추가 작업 불필요
+-- 본인 행 업데이트 (닉네임 포함). 이미 있으면 무시해도 됨
+do $$
+begin
+  create policy "members_self_update"
+    on public.members
+    for update
+    to authenticated
+    using (lower(email) = lower(auth.jwt() ->> 'email'))
+    with check (lower(email) = lower(auth.jwt() ->> 'email'));
+exception
+  when duplicate_object then null;
+end $$;
+
+-- 본인 행 조회
+do $$
+begin
+  create policy "members_self_select"
+    on public.members
+    for select
+    to authenticated
+    using (lower(email) = lower(auth.jwt() ->> 'email'));
+exception
+  when duplicate_object then null;
+end $$;

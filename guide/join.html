@@ -158,7 +158,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=68"></script>
+  <script src="member.js?v=69"></script>
   <script>
     var tabLogin = document.getElementById('tab-login');
     var tabJoin = document.getElementById('tab-join');
@@ -290,8 +290,12 @@
         leave.hidden = false;
         var ret = resolveReturnTo(result.intent);
         if (ret) {
+          if (DgMember.setKeepLogin) DgMember.setKeepLogin(true);
           say('로그인 완료. 이동 중…');
-          location.replace(ret);
+          /* 세션 디스크 기록 여유를 두고 이동 (관리 페이지 레이스 방지) */
+          setTimeout(function () {
+            location.replace(ret);
+          }, 180);
           return;
         }
         if (result.intent) {

@@ -706,9 +706,8 @@
     var returnTo = safeReturnTo(extra && extra.returnTo);
     if (returnTo) intent.returnTo = returnTo;
     writeAuthIntent(intent);
-    /* OAuth 복귀는 항상 join.html에서 세션 확정 → returnTo로 이동 (admin 직행 시 로그인 실패 방지) */
+    /* Redirect URL은 쿼리 없이 고정 — Supabase Allow List 매칭 실패 방지. returnTo는 localStorage intent로만 전달 */
     var redirectTo = location.origin + '/guide/join.html';
-    if (returnTo) redirectTo += '?returnTo=' + encodeURIComponent(returnTo);
     return sb().auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -724,16 +723,35 @@
     });
   }
 
+  function waitForAuthSession(maxAttempts) {
+    maxAttempts = maxAttempts == null ? 12 : maxAttempts;
+    function attempt(n) {
+      return hasAuthSession().then(function (ok) {
+        if (ok) return true;
+        if (n >= maxAttempts) return false;
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            resolve(attempt(n + 1));
+          }, 120);
+        });
+      });
+    }
+    return attempt(0);
+  }
+
   /* 로컬 dg-member-session만 있고 Auth JWT가 없으면 로그인 무효 처리 */
-  function ensureLinkedSession() {
+  function ensureLinkedSession(opts) {
+    opts = opts || {};
     if (!connected()) return Promise.resolve(getSession());
-    return hasAuthSession().then(function (ok) {
+    var waiter = opts.wait ? waitForAuthSession(opts.wait) : hasAuthSession();
+    return waiter.then(function (ok) {
       if (ok) {
         return syncSessionFromAuth().then(function (member) {
           return member || getSession();
         });
       }
-      if (getSession()) {
+      /* 관리 페이지 등에서는 레이스로 세션을 지우지 않음 */
+      if (!opts.keepLocal && getSession()) {
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         try { sessionStorage.removeItem(SESSION_KEY); } catch (e2) {}
       }
@@ -764,7 +782,8 @@
 
   function memberFromUser(user) {
     var info = userMeta(user);
-    return { email: info.email, name: info.name, id: info.id };
+    var grade = MASTER_EMAILS.indexOf(info.email) >= 0 ? 'master' : 'researcher';
+    return { email: info.email, name: info.name, id: info.id, grade: grade };
   }
 
   function finishAuthFromRedirect() {
@@ -1217,22 +1236,35 @@
       if (!isLabDirector(user)) {
         throw new Error('연구소장만 볼 수 있습니다.');
       }
-      return sb().from('members')
-        .select('google_sub,email,name,nickname,age14,joined_at,last_seen,grade')
-        .order('joined_at', { ascending: false })
-        .then(function (res) {
-          if (res.error && /grade|column/i.test(res.error.message || '')) {
-            return sb().from('members')
-              .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
-              .order('joined_at', { ascending: false })
-              .then(function (res2) {
-                if (res2.error) throw new Error(res2.error.message);
-                return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []) };
-              });
-          }
-          if (res.error) throw new Error(res.error.message);
-          return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []) };
-        });
+      function fromTable() {
+        return sb().from('members')
+          .select('google_sub,email,name,nickname,age14,joined_at,last_seen,grade')
+          .order('joined_at', { ascending: false })
+          .then(function (res) {
+            if (res.error && /grade|column/i.test(res.error.message || '')) {
+              return sb().from('members')
+                .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
+                .order('joined_at', { ascending: false })
+                .then(function (res2) {
+                  if (res2.error) throw new Error(res2.error.message);
+                  return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []) };
+                });
+            }
+            if (res.error) throw new Error(res.error.message);
+            return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []) };
+          });
+      }
+      return sb().rpc('admin_list_members').then(function (res) {
+        if (res.error) return fromTable();
+        var rows = res.data;
+        if (typeof rows === 'string') {
+          try { rows = JSON.parse(rows); } catch (e) { rows = []; }
+        }
+        if (!Array.isArray(rows)) rows = [];
+        return { ok: true, gradeSupported: true, members: mapMemberRows(rows) };
+      }).catch(function () {
+        return fromTable();
+      });
     });
   }
 
@@ -1268,21 +1300,37 @@
       if (grade === 'master' || ASSIGNABLE_GRADES.indexOf(grade) < 0) {
         throw new Error('부여 가능한 등급: 연구원, 주임연구원, 선임연구원, 책임연구원, 수석연구원');
       }
-      return sb().from('members').update({ grade: grade }).eq('email', email).select('email,grade').maybeSingle()
+      return sb().rpc('admin_set_member_grade', { target_email: email, next_grade: grade })
         .then(function (res) {
-          if (res.error) {
-            if (/grade|column/i.test(res.error.message || '')) {
-              throw new Error('Supabase members 테이블에 grade 컬럼이 필요합니다. SQL: alter table members add column if not exists grade text default \'researcher\';');
+          if (!res.error && res.data) {
+            var row = res.data;
+            if (typeof row === 'string') {
+              try { row = JSON.parse(row); } catch (e) { row = {}; }
             }
-            throw new Error(res.error.message);
+            var g = normalizeGrade(row.grade || grade);
+            return {
+              ok: true,
+              email: row.email || email,
+              grade: g,
+              grade_label: getMemberRank({ email: email, grade: g }).label
+            };
           }
-          if (!res.data) throw new Error('회원을 찾지 못했습니다.');
-          return {
-            ok: true,
-            email: res.data.email,
-            grade: normalizeGrade(res.data.grade),
-            grade_label: getMemberRank({ email: email, grade: res.data.grade }).label
-          };
+          return sb().from('members').update({ grade: grade }).eq('email', email).select('email,grade').maybeSingle()
+            .then(function (res2) {
+              if (res2.error) {
+                if (/grade|column/i.test(res2.error.message || '')) {
+                  throw new Error('Supabase members 테이블에 grade 컬럼이 필요합니다. SQL: alter table members add column if not exists grade text default \'researcher\';');
+                }
+                throw new Error((res && res.error && res.error.message) || res2.error.message);
+              }
+              if (!res2.data) throw new Error('회원을 찾지 못했습니다.');
+              return {
+                ok: true,
+                email: res2.data.email,
+                grade: normalizeGrade(res2.data.grade),
+                grade_label: getMemberRank({ email: email, grade: res2.data.grade }).label
+              };
+            });
         });
     });
   }
@@ -1293,11 +1341,14 @@
         throw new Error('연구소장만 볼 수 있습니다.');
       }
       var key = String(payload.sub || payload.email || '');
-      return sb().from('members').delete().or('google_sub.eq.' + key + ',email.eq.' + key)
-        .then(function (res) {
-          if (res.error) throw new Error(res.error.message);
-          return { ok: true };
-        });
+      return sb().rpc('admin_remove_member', { target_key: key }).then(function (res) {
+        if (!res.error) return { ok: true };
+        return sb().from('members').delete().or('google_sub.eq.' + key + ',email.eq.' + key)
+          .then(function (res2) {
+            if (res2.error) throw new Error(res.error.message || res2.error.message);
+            return { ok: true };
+          });
+      });
     });
   }
 
@@ -1526,6 +1577,7 @@
     normalizeGrade: normalizeGrade,
     isLabDirector: isLabDirector,
     ensureLinkedSession: ensureLinkedSession,
+    waitForAuthSession: waitForAuthSession,
     safeReturnTo: safeReturnTo,
     isPrismGrade: isPrismGrade,
     badgeUrl: badgeUrl,

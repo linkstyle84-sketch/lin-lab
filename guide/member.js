@@ -6,6 +6,34 @@
   var AUTH_INTENT_KEY = 'dg-auth-intent';
   var client = null;
 
+  /* 회원 등급: 일반(연구원) / 우수(수석연구원) / 마스터(연구소장) */
+  var MEMBER_RANKS = {
+    researcher: { id: 'researcher', label: '연구원', title: '일반회원' },
+    senior: { id: 'senior', label: '수석연구원', title: '우수회원' },
+    master: { id: 'master', label: '연구소장', title: '마스터' }
+  };
+  var MASTER_EMAILS = ['linkstyle84@gmail.com'];
+  var SENIOR_EMAILS = [];
+
+  function normalizeEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  function getMemberRank(sessionOrEmail) {
+    var email = '';
+    if (sessionOrEmail && typeof sessionOrEmail === 'object') email = sessionOrEmail.email;
+    else email = sessionOrEmail;
+    email = normalizeEmail(email);
+    if (!email) return MEMBER_RANKS.researcher;
+    if (MASTER_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.master;
+    if (SENIOR_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.senior;
+    return MEMBER_RANKS.researcher;
+  }
+
+  function isLabDirector(sessionOrEmail) {
+    return getMemberRank(sessionOrEmail).id === 'master';
+  }
+
   function config() {
     return window.MEMBER_CONFIG || {};
   }
@@ -819,8 +847,8 @@
 
   function listMembers() {
     return requireUser().then(function (user) {
-      if (String(user.email || '').toLowerCase() !== 'linkstyle84@gmail.com') {
-        throw new Error('관리자만 볼 수 있습니다.');
+      if (!isLabDirector(user)) {
+        throw new Error('연구소장만 볼 수 있습니다.');
       }
       return sb().from('members')
         .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
@@ -847,8 +875,8 @@
 
   function removeMember(payload) {
     return requireUser().then(function (user) {
-      if (String(user.email || '').toLowerCase() !== 'linkstyle84@gmail.com') {
-        throw new Error('관리자만 볼 수 있습니다.');
+      if (!isLabDirector(user)) {
+        throw new Error('연구소장만 볼 수 있습니다.');
       }
       var key = String(payload.sub || payload.email || '');
       return sb().from('members').delete().or('google_sub.eq.' + key + ',email.eq.' + key)
@@ -1019,6 +1047,9 @@
     getSession: getSession,
     setSession: setSession,
     clearSession: clearSession,
+    MEMBER_RANKS: MEMBER_RANKS,
+    getMemberRank: getMemberRank,
+    isLabDirector: isLabDirector,
     getKeepLogin: getKeepLogin,
     setKeepLogin: setKeepLogin,
     getIdToken: getIdToken,

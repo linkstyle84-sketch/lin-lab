@@ -209,7 +209,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=63"></script>
+  <script src="member.js?v=64"></script>
   <script src="/count.js?v=5"></script>
   <script>
     var status = document.getElementById('status');
@@ -465,33 +465,23 @@
       }).catch(function (err) {
         var msg = (err && err.message) || String(err);
         adminShell.hidden = true;
-        /* Auth 만료/없음일 때만 재로그인. RLS 등은 그대로 표시 */
-        if (/로그인|JWT|session|Auth|인증/i.test(msg)) {
-          askDirectorLogin(msg);
-        } else {
-          say(msg);
-          askDirectorLogin('목록을 불러오지 못했습니다: ' + msg);
+        if (/로그인|JWT|session|Auth|인증|expired/i.test(msg)) {
+          askDirectorLogin('세션이 만료되었습니다. 다시 로그인해 주세요.');
+          return;
         }
+        /* RLS 등 — 재로그인 루프에 넣지 않음 */
+        say(msg);
+        if (googleBox) googleBox.innerHTML = '';
       });
     }
 
-    var autoOAuthStarted = false;
-
-    function askDirectorLogin(msg, autoStart) {
+    function askDirectorLogin(msg) {
       if (googleBox) {
         DgMember.renderGoogle(googleBox, function (_t, err) {
           if (err) say(err.message);
         }, { returnTo: '/guide/admin.html' });
       }
       say(msg || '연구소장 구글 계정으로 로그인해 주세요.');
-      if (autoStart && !autoOAuthStarted && DgMember.startGoogleAuth) {
-        autoOAuthStarted = true;
-        say('관리 로그인으로 이동 중…');
-        DgMember.startGoogleAuth('login', { returnTo: '/guide/admin.html' }).catch(function (err) {
-          autoOAuthStarted = false;
-          say((err && err.message) || '로그인을 시작하지 못했습니다.');
-        });
-      }
     }
 
     function enterIfDirector(memberOrSession) {
@@ -504,10 +494,9 @@
         askDirectorLogin('이 계정은 연구소장이 아닙니다.');
         return Promise.resolve();
       }
-      /* 로컬에만 로그인 흔적 있고 Auth 세션이 없으면 OAuth로 관리 세션 확보 */
       return DgMember.hasAuthSession().then(function (ok) {
         if (!ok) {
-          askDirectorLogin('관리용 로그인이 필요합니다.', true);
+          askDirectorLogin('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
           return;
         }
         return load();
@@ -520,13 +509,18 @@
         return;
       }
       say('로그인 상태를 확인하는 중…');
-      /* URL에 OAuth code가 오면 여기서 세션 확정 */
       DgMember.finishAuthFromRedirect().then(function (result) {
         if (result && result.member) {
           return enterIfDirector(result.member);
         }
-        return DgMember.syncSessionFromAuth().then(function (synced) {
-          return enterIfDirector(synced || DgMember.getSession());
+        return DgMember.hasAuthSession().then(function (ok) {
+          if (!ok) {
+            askDirectorLogin('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
+            return null;
+          }
+          return DgMember.syncSessionFromAuth().then(function (synced) {
+            return enterIfDirector(synced || DgMember.getSession());
+          });
         });
       }).catch(function (err) {
         askDirectorLogin((err && err.message) || '로그인을 확인해 주세요.');

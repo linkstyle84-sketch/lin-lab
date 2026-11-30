@@ -501,9 +501,8 @@
     var returnTo = safeReturnTo(extra && extra.returnTo);
     if (returnTo) intent.returnTo = returnTo;
     try { sessionStorage.setItem(AUTH_INTENT_KEY, JSON.stringify(intent)); } catch (e) {}
-    /* returnTo가 있으면 그 페이지로 바로 돌아와 Auth 세션을 그자리에서 확정 (join 경유 루프 방지) */
-    var redirectPath = returnTo ? returnTo.split('#')[0].split('?')[0] : '/guide/join.html';
-    var redirectTo = location.origin + redirectPath;
+    /* OAuth 복귀는 항상 join.html에서 세션 확정 → returnTo로 이동 (admin 직행 시 로그인 실패 방지) */
+    var redirectTo = location.origin + '/guide/join.html';
     return sb().auth.signInWithOAuth({
       provider: 'google',
       options: {

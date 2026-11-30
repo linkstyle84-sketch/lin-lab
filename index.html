@@ -450,7 +450,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v4.69 · 2026년 12월 1일 08:20</p>
+      <p class="site-ver" title="사이트 반영 버전">v4.70 · 2026년 12월 1일 08:25</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -592,11 +592,12 @@
 
       if (session && session.email) {
         var label = session.name || session.email;
-        var rank = (DgMember.getMemberRank && DgMember.getMemberRank(session)) || { label: '연구원' };
-        var isDirector = !!(DgMember.isLabDirector && DgMember.isLabDirector(session));
+        var rank = (DgMember.getMemberRank && DgMember.getMemberRank(session)) || { id: 'researcher', label: '연구원' };
+        /* 회원관리 버튼: 연구소장(master)만. 연구원·수석연구원은 절대 표시 안 함 */
+        var showAdmin = !!(rank && rank.id === 'master');
         if (bar) {
           bar.innerHTML = '';
-          if (isDirector) {
+          if (showAdmin) {
             var adminLink = document.createElement('a');
             adminLink.href = '/guide/admin.html';
             adminLink.textContent = '회원관리';

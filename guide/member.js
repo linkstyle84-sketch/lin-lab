@@ -19,19 +19,35 @@
     return String(email || '').trim().toLowerCase();
   }
 
+  function normalizeGrade(grade) {
+    var g = String(grade || '').trim().toLowerCase();
+    if (g === 'senior' || g === '수석연구원' || g === '우수회원') return 'senior';
+    if (g === 'master' || g === '연구소장' || g === '마스터') return 'master';
+    return 'researcher';
+  }
+
   function getMemberRank(sessionOrEmail) {
     var email = '';
-    if (sessionOrEmail && typeof sessionOrEmail === 'object') email = sessionOrEmail.email;
-    else email = sessionOrEmail;
+    var grade = '';
+    if (sessionOrEmail && typeof sessionOrEmail === 'object') {
+      email = sessionOrEmail.email;
+      grade = sessionOrEmail.grade;
+    } else {
+      email = sessionOrEmail;
+    }
     email = normalizeEmail(email);
-    if (!email) return MEMBER_RANKS.researcher;
-    if (MASTER_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.master;
-    if (SENIOR_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.senior;
+    /* 연구소장은 지정 계정만 — DB 등급으로 승격 불가 */
+    if (email && MASTER_EMAILS.indexOf(email) >= 0) return MEMBER_RANKS.master;
+    var g = normalizeGrade(grade);
+    if (g === 'senior' || (email && SENIOR_EMAILS.indexOf(email) >= 0)) return MEMBER_RANKS.senior;
     return MEMBER_RANKS.researcher;
   }
 
   function isLabDirector(sessionOrEmail) {
-    return getMemberRank(sessionOrEmail).id === 'master';
+    var email = '';
+    if (sessionOrEmail && typeof sessionOrEmail === 'object') email = sessionOrEmail.email;
+    else email = sessionOrEmail;
+    return MASTER_EMAILS.indexOf(normalizeEmail(email)) >= 0;
   }
 
   function config() {
@@ -104,10 +120,15 @@
   function setSession(member) {
     var email = String((member && member.email) || '').trim().toLowerCase();
     if (!email) return;
+    var grade = MASTER_EMAILS.indexOf(email) >= 0
+      ? 'master'
+      : normalizeGrade(member && member.grade);
+    if (grade === 'master' && MASTER_EMAILS.indexOf(email) < 0) grade = 'researcher';
     var payload = JSON.stringify({
       email: email,
       name: String((member && member.name) || '').slice(0, 80),
       id: member && member.id ? member.id : '',
+      grade: grade,
       at: Date.now()
     });
     try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -334,7 +355,13 @@
 
   function upsertMember(user, opts) {
     var info = userMeta(user);
-    return sb().from('members').select('name,nickname,joined_at').eq('email', info.email).maybeSingle()
+    return sb().from('members').select('name,nickname,joined_at,grade').eq('email', info.email).maybeSingle()
+      .then(function (cur) {
+        if (cur.error && /grade|column/i.test(cur.error.message || '')) {
+          return sb().from('members').select('name,nickname,joined_at').eq('email', info.email).maybeSingle();
+        }
+        return cur;
+      })
       .then(function (cur) {
         if (cur.error) throw new Error(cur.error.message);
         var existing = cur.data;
@@ -346,15 +373,20 @@
         if (opts && opts.age14) row.age14 = true;
         /* name = 구글 표시이름(로그인마다 갱신), nickname = 사이트 닉네임(유지) */
         if (info.name) row.name = info.name;
+        /* grade는 연구소장이 부여 — 로그인 upsert로 덮어쓰지 않음 */
         return sb().from('members').upsert(row, { onConflict: 'email' }).select().maybeSingle()
           .then(function (res) {
             if (res.error) throw new Error(res.error.message);
             var saved = res.data || existing || {};
+            var grade = MASTER_EMAILS.indexOf(info.email) >= 0
+              ? 'master'
+              : normalizeGrade(saved.grade || (existing && existing.grade));
             return {
               email: info.email,
               name: displayNameOf(saved, info.name),
               id: info.id,
-              joined_at: saved.joined_at
+              joined_at: saved.joined_at,
+              grade: grade
             };
           });
       });
@@ -404,10 +436,20 @@
     });
   }
 
+  function safeReturnTo(path) {
+    var rt = String(path || '').trim();
+    if (!rt || rt.charAt(0) !== '/') return '';
+    if (rt.indexOf('//') >= 0 || rt.indexOf('\\') >= 0) return '';
+    if (!/^\/[A-Za-z0-9_./?#&=%-]*$/.test(rt)) return '';
+    return rt;
+  }
+
   function startGoogleAuth(mode, extra) {
     if (!connected()) return Promise.reject(new Error('Supabase 키 설정을 먼저 완료해 주세요.'));
     var intent = { mode: mode || 'login', at: Date.now() };
     if (extra && extra.age14) intent.age14 = true;
+    var returnTo = safeReturnTo(extra && extra.returnTo);
+    if (returnTo) intent.returnTo = returnTo;
     try { sessionStorage.setItem(AUTH_INTENT_KEY, JSON.stringify(intent)); } catch (e) {}
     var redirectTo = location.origin + '/guide/join.html';
     return sb().auth.signInWithOAuth({
@@ -422,6 +464,27 @@
         location.assign(res.data.url);
       }
       return res;
+    });
+  }
+
+  /* 홈 로그인 상태가 관리 페이지에서 안 잡힐 때 Auth 세션으로 동기화 */
+  function syncSessionFromAuth() {
+    if (!connected()) return Promise.resolve(getSession());
+    return sb().auth.getSession().then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      var session = res.data && res.data.session;
+      var user = session && session.user;
+      if (!user) return getSession();
+      return upsertMember(user, {}).then(function (member) {
+        setSession(member);
+        return member;
+      }).catch(function () {
+        var fallback = memberFromUser(user);
+        setSession(fallback);
+        return getSession();
+      });
+    }).catch(function () {
+      return getSession();
     });
   }
 
@@ -851,23 +914,69 @@
         throw new Error('연구소장만 볼 수 있습니다.');
       }
       return sb().from('members')
-        .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
+        .select('google_sub,email,name,nickname,age14,joined_at,last_seen,grade')
         .order('joined_at', { ascending: false })
         .then(function (res) {
+          if (res.error && /grade|column/i.test(res.error.message || '')) {
+            return sb().from('members')
+              .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
+              .order('joined_at', { ascending: false })
+              .then(function (res2) {
+                if (res2.error) throw new Error(res2.error.message);
+                return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []) };
+              });
+          }
           if (res.error) throw new Error(res.error.message);
+          return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []) };
+        });
+    });
+  }
+
+  function mapMemberRows(rows) {
+    return (rows || []).map(function (r) {
+      var email = normalizeEmail(r.email);
+      var grade = MASTER_EMAILS.indexOf(email) >= 0 ? 'master' : normalizeGrade(r.grade);
+      return {
+        sub: r.google_sub || r.email,
+        email: r.email,
+        name: r.name || '',
+        nickname: r.nickname || '',
+        age14: r.age14 ? '예' : '',
+        joined_at: r.joined_at,
+        last_seen: r.last_seen,
+        grade: grade,
+        grade_label: getMemberRank({ email: email, grade: grade }).label
+      };
+    });
+  }
+
+  function setMemberGrade(payload) {
+    return requireUser().then(function (user) {
+      if (!isLabDirector(user)) {
+        throw new Error('연구소장만 등급을 변경할 수 있습니다.');
+      }
+      var email = normalizeEmail(payload && payload.email);
+      if (!email) throw new Error('회원 이메일이 없습니다.');
+      if (MASTER_EMAILS.indexOf(email) >= 0) {
+        throw new Error('연구소장 계정 등급은 변경할 수 없습니다.');
+      }
+      var grade = normalizeGrade(payload && payload.grade);
+      if (grade === 'master') grade = 'researcher';
+      if (grade !== 'senior' && grade !== 'researcher') grade = 'researcher';
+      return sb().from('members').update({ grade: grade }).eq('email', email).select('email,grade').maybeSingle()
+        .then(function (res) {
+          if (res.error) {
+            if (/grade|column/i.test(res.error.message || '')) {
+              throw new Error('Supabase members 테이블에 grade 컬럼이 필요합니다. SQL: alter table members add column if not exists grade text default \'researcher\';');
+            }
+            throw new Error(res.error.message);
+          }
+          if (!res.data) throw new Error('회원을 찾지 못했습니다.');
           return {
             ok: true,
-            members: (res.data || []).map(function (r) {
-              return {
-                sub: r.google_sub || r.email,
-                email: r.email,
-                name: r.name || '',
-                nickname: r.nickname || '',
-                age14: r.age14 ? '예' : '',
-                joined_at: r.joined_at,
-                last_seen: r.last_seen
-              };
-            })
+            email: res.data.email,
+            grade: normalizeGrade(res.data.grade),
+            grade_label: getMemberRank({ email: email, grade: res.data.grade }).label
           };
         });
     });
@@ -906,11 +1015,14 @@
   function call(payload) {
     var action = payload && payload.action;
     if (action === 'join' || action === 'login') {
-      return startGoogleAuth(action === 'join' ? 'join' : 'login', { age14: !!payload.age14 })
-        .then(function () { return { ok: true, redirect: true }; });
+      return startGoogleAuth(action === 'join' ? 'join' : 'login', {
+        age14: !!payload.age14,
+        returnTo: payload.returnTo
+      }).then(function () { return { ok: true, redirect: true }; });
     }
     if (action === 'leave') return leave();
     if (action === 'list') return listMembers();
+    if (action === 'set_grade') return setMemberGrade(payload);
     if (action === 'remove') return removeMember(payload);
     if (action === 'character_save') return characterSave(payload);
     if (action === 'character_load') return characterLoad();
@@ -952,6 +1064,7 @@
     var textKey = (options && options.text) || 'signin_with';
     var label = textKey === 'signup_with' ? 'Google 계정으로 가입하기' : 'Google 계정으로 로그인';
     var width = (options && options.width) || 320;
+    var returnTo = safeReturnTo(options && options.returnTo);
     el.innerHTML = '';
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -959,7 +1072,9 @@
     btn.style.cssText = 'width:' + width + 'px;max-width:100%;height:44px;border:1px solid #dadce0;border-radius:4px;background:#fff;color:#3c4043;font:700 14px/1 "Noto Sans KR",sans-serif;cursor:pointer;';
     btn.addEventListener('click', function () {
       var mode = textKey === 'signup_with' ? 'join' : 'login';
-      startGoogleAuth(mode, { age14: mode === 'join' }).catch(function (err) {
+      var extra = { age14: mode === 'join' };
+      if (returnTo) extra.returnTo = returnTo;
+      startGoogleAuth(mode, extra).catch(function (err) {
         if (callback) callback(null, err);
         else alert(err.message);
       });
@@ -1050,6 +1165,8 @@
     MEMBER_RANKS: MEMBER_RANKS,
     getMemberRank: getMemberRank,
     isLabDirector: isLabDirector,
+    syncSessionFromAuth: syncSessionFromAuth,
+    startGoogleAuth: startGoogleAuth,
     getKeepLogin: getKeepLogin,
     setKeepLogin: setKeepLogin,
     getIdToken: getIdToken,

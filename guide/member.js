@@ -562,14 +562,17 @@
           last_seen: new Date().toISOString()
         };
         if (opts && opts.age14) row.age14 = true;
-        /* name(구글명)만 갱신 — nickname은 절대 로그인 upsert로 건드리지 않음 */
+        /* 가입 시에만 nickname 설정. 일반 로그인 upsert는 nickname을 건드리지 않음 */
+        if (opts && opts.nickname) row.nickname = opts.nickname;
+        /* name(구글명)만 갱신 */
         if (info.googleName) row.name = info.googleName;
         return sb().from('members').upsert(row, { onConflict: 'email' }).select('email,name,nickname,joined_at,grade').maybeSingle()
           .then(function (res) {
             if (res.error) throw new Error(res.error.message);
             /* select 누락 시에도 기존 조회한 nickname 유지 */
             var saved = Object.assign({}, existing || {}, res.data || {});
-            if (existing && existing.nickname && !saved.nickname) saved.nickname = existing.nickname;
+            if (opts && opts.nickname) saved.nickname = opts.nickname;
+            else if (existing && existing.nickname && !saved.nickname) saved.nickname = existing.nickname;
             var grade = MASTER_EMAILS.indexOf(info.email) >= 0
               ? 'master'
               : normalizeGrade(saved.grade || (existing && existing.grade));
@@ -584,16 +587,23 @@
       });
   }
 
+  function validateNickname(raw) {
+    var nick = String(raw == null ? '' : raw).trim().replace(/\s+/g, '');
+    if (!nick) return { ok: false, error: '닉네임을 입력해 주세요.' };
+    if (nick.length < 2) return { ok: false, error: '닉네임은 2글자 이상이어야 합니다.' };
+    if (nick.length > 12) return { ok: false, error: '닉네임은 12글자까지입니다.' };
+    if (!/^[가-힣a-zA-Z0-9_]+$/.test(nick)) {
+      return { ok: false, error: '한글, 영문, 숫자, _ 만 사용할 수 있습니다.' };
+    }
+    return { ok: true, nick: nick };
+  }
+
   function updateNickname(payload) {
     return requireUser().then(function (user) {
       var info = userMeta(user);
-      var nick = String((payload && payload.nickname) || '').trim().replace(/\s+/g, '');
-      if (!nick) throw new Error('닉네임을 입력해 주세요.');
-      if (nick.length < 2) throw new Error('닉네임은 2글자 이상이어야 합니다.');
-      if (nick.length > 12) throw new Error('닉네임은 12글자까지입니다.');
-      if (!/^[가-힣a-zA-Z0-9_]+$/.test(nick)) {
-        throw new Error('한글, 영문, 숫자, _ 만 사용할 수 있습니다.');
-      }
+      var checked = validateNickname(payload && payload.nickname);
+      if (!checked.ok) throw new Error(checked.error);
+      var nick = checked.nick;
       var patch = {
         nickname: nick,
         last_seen: new Date().toISOString()
@@ -703,6 +713,11 @@
     if (!connected()) return Promise.reject(new Error('Supabase 키 설정을 먼저 완료해 주세요.'));
     var intent = { mode: mode || 'login', at: Date.now() };
     if (extra && extra.age14) intent.age14 = true;
+    if (intent.mode === 'join') {
+      var nickCheck = validateNickname(extra && extra.nickname);
+      if (!nickCheck.ok) return Promise.reject(new Error(nickCheck.error));
+      intent.nickname = nickCheck.nick;
+    }
     var returnTo = safeReturnTo(extra && extra.returnTo);
     if (returnTo) intent.returnTo = returnTo;
     writeAuthIntent(intent);
@@ -865,14 +880,26 @@
           });
       }
 
-      /* 회원가입: 동의(age14) 후 members upsert */
+      /* 회원가입: 동의(age14) + 닉네임 후 members upsert */
       if (!age14) {
         return sb().auth.signOut().catch(function () {}).then(function () {
           clearSession();
           throw new Error('회원가입 동의가 필요합니다. 가입 탭에서 다시 시도해 주세요.');
         });
       }
-      return upsertMember(session.user, { age14: true }).then(finishOk).catch(function (err) {
+      var joinNick = validateNickname(intent && intent.nickname);
+      if (!joinNick.ok) {
+        return sb().auth.signOut().catch(function () {}).then(function () {
+          clearSession();
+          throw new Error(joinNick.error + ' 가입 탭에서 닉네임을 입력한 뒤 다시 가입해 주세요.');
+        });
+      }
+      return upsertMember(session.user, { age14: true, nickname: joinNick.nick }).then(function (member) {
+        if (!member || !String(member.name || '').trim()) {
+          member = Object.assign({}, member || {}, { name: joinNick.nick });
+        }
+        return finishOk(member);
+      }).catch(function (err) {
         return sb().auth.signOut().catch(function () {}).then(function () {
           clearSession();
           throw new Error((err && err.message) || '회원가입에 실패했습니다. 다시 시도해 주세요.');
@@ -1526,6 +1553,7 @@
     if (action === 'join' || action === 'login') {
       return startGoogleAuth(action === 'join' ? 'join' : 'login', {
         age14: !!payload.age14,
+        nickname: payload.nickname,
         returnTo: payload.returnTo
       }).then(function () { return { ok: true, redirect: true }; });
     }
@@ -1584,6 +1612,18 @@
       var mode = textKey === 'signup_with' ? 'join' : 'login';
       var extra = { age14: mode === 'join' };
       if (returnTo) extra.returnTo = returnTo;
+      if (mode === 'join') {
+        var nickRaw = options && typeof options.getNickname === 'function'
+          ? options.getNickname()
+          : (options && options.nickname);
+        var nickOk = validateNickname(nickRaw);
+        if (!nickOk.ok) {
+          if (callback) callback(null, new Error(nickOk.error));
+          else alert(nickOk.error);
+          return;
+        }
+        extra.nickname = nickOk.nick;
+      }
       startGoogleAuth(mode, extra).catch(function (err) {
         if (callback) callback(null, err);
         else alert(err.message);
@@ -1695,6 +1735,7 @@
     renderGoogle: renderGoogle,
     startGoogleAuth: startGoogleAuth,
     finishAuthFromRedirect: finishAuthFromRedirect,
+    validateNickname: validateNickname,
     consumeNeedJoinNotice: consumeNeedJoinNotice,
     redirectToJoinSignup: redirectToJoinSignup,
     getSession: getSession,

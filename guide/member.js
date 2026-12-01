@@ -767,14 +767,22 @@
       var session = res.data && res.data.session;
       var user = session && session.user;
       if (!user) return getSession();
-      return upsertMember(user, {}).then(function (member) {
-        setSession(member);
-        return member;
-      }).catch(function () {
-        var fallback = memberFromUser(user);
-        setSession(fallback);
-        return getSession();
-      });
+      var info = userMeta(user);
+      /* Auth만 있고 members 미가입이면 사이트 로그인으로 취급하지 않음 */
+      return sb().from('members').select('email,nickname,name,grade,joined_at').eq('email', info.email).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw new Error(cur.error.message);
+          if (!cur.data) {
+            return sb().auth.signOut().catch(function () {}).then(function () {
+              clearSession();
+              return null;
+            });
+          }
+          return upsertMember(user, {}).then(function (member) {
+            setSession(member);
+            return member;
+          });
+        });
     }).catch(function () {
       return getSession();
     });
@@ -827,15 +835,45 @@
           }
         } catch (eRet) {}
       }
-      var fallback = memberFromUser(session.user);
-      return upsertMember(session.user, { age14: age14 }).then(function (member) {
+      var info = userMeta(session.user);
+      var mode = (intent && intent.mode) === 'join' ? 'join' : 'login';
+
+      function rejectNotJoined() {
+        return sb().auth.signOut().catch(function () {}).then(function () {
+          clearSession();
+          var err = new Error('가입된 계정이 없습니다. 회원가입을 먼저 해 주세요.');
+          err.code = 'NOT_JOINED';
+          throw err;
+        });
+      }
+
+      function finishOk(member) {
         setSession(member);
         return { member: member, intent: hadIntent ? intent : null };
-      }).catch(function (err) {
-        /* members 권한/RLS 실패해도 Auth 세션이 있으면 로그인 유지 */
-        setSession(fallback);
-        console.warn('[DgMember] members upsert failed:', err && err.message);
-        return { member: fallback, intent: hadIntent ? intent : null, warn: err && err.message };
+      }
+
+      /* 로그인: members 행이 있어야만 통과. (구글 OAuth는 Auth 계정을 만들 수 있으나 사이트 회원은 별도) */
+      if (mode === 'login') {
+        return sb().from('members').select('email,nickname,name,grade,joined_at').eq('email', info.email).maybeSingle()
+          .then(function (cur) {
+            if (cur.error) throw new Error(cur.error.message);
+            if (!cur.data) return rejectNotJoined();
+            return upsertMember(session.user, {}).then(finishOk);
+          });
+      }
+
+      /* 회원가입: 동의(age14) 후 members upsert */
+      if (!age14) {
+        return sb().auth.signOut().catch(function () {}).then(function () {
+          clearSession();
+          throw new Error('회원가입 동의가 필요합니다. 가입 탭에서 다시 시도해 주세요.');
+        });
+      }
+      return upsertMember(session.user, { age14: true }).then(finishOk).catch(function (err) {
+        return sb().auth.signOut().catch(function () {}).then(function () {
+          clearSession();
+          throw new Error((err && err.message) || '회원가입에 실패했습니다. 다시 시도해 주세요.');
+        });
       });
     });
   }

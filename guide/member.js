@@ -307,9 +307,11 @@
     if (grade === 'master' && MASTER_EMAILS.indexOf(email) < 0) grade = 'researcher';
     if (ASSIGNABLE_GRADES.indexOf(grade) < 0 && grade !== 'master') grade = 'researcher';
     rememberGrade(email, grade);
+    var nick = String((member && (member.nickname || member.name)) || '').trim().slice(0, 20);
     var payload = JSON.stringify({
       email: email,
-      name: String((member && member.name) || '').slice(0, 80),
+      name: nick || String((member && member.name) || '').slice(0, 80),
+      nickname: nick,
       id: member && member.id ? member.id : '',
       grade: grade,
       at: Date.now()
@@ -544,47 +546,99 @@
     return info.googleName || info.email;
   }
 
+  function memberPayloadFromRow(info, saved, existing) {
+    var row = Object.assign({}, existing || {}, saved || {});
+    var grade = MASTER_EMAILS.indexOf(info.email) >= 0
+      ? 'master'
+      : normalizeGrade(row.grade || (existing && existing.grade));
+    var label = displayNameOf(row, info.googleName || info.email);
+    return {
+      email: info.email,
+      name: label,
+      nickname: String(row.nickname || '').trim(),
+      id: info.id,
+      joined_at: row.joined_at,
+      grade: grade
+    };
+  }
+
+  function fetchMemberRow(email) {
+    return sb().from('members').select('email,name,nickname,joined_at,grade').eq('email', email).maybeSingle()
+      .then(function (res) {
+        if (res.error && /grade|column/i.test(res.error.message || '')) {
+          return sb().from('members').select('email,name,nickname,joined_at').eq('email', email).maybeSingle();
+        }
+        return res;
+      });
+  }
+
   function upsertMember(user, opts) {
     var info = userMeta(user);
-    return sb().from('members').select('name,nickname,joined_at,grade').eq('email', info.email).maybeSingle()
-      .then(function (cur) {
-        if (cur.error && /grade|column/i.test(cur.error.message || '')) {
-          return sb().from('members').select('name,nickname,joined_at').eq('email', info.email).maybeSingle();
-        }
-        return cur;
-      })
-      .then(function (cur) {
-        if (cur.error) throw new Error(cur.error.message);
-        var existing = cur.data;
-        var row = {
-          email: info.email,
-          google_sub: info.sub,
-          last_seen: new Date().toISOString()
-        };
-        if (opts && opts.age14) row.age14 = true;
-        /* 가입 시에만 nickname 설정. 일반 로그인 upsert는 nickname을 건드리지 않음 */
-        if (opts && opts.nickname) row.nickname = opts.nickname;
-        /* name(구글명)만 갱신 */
-        if (info.googleName) row.name = info.googleName;
-        return sb().from('members').upsert(row, { onConflict: 'email' }).select('email,name,nickname,joined_at,grade').maybeSingle()
-          .then(function (res) {
-            if (res.error) throw new Error(res.error.message);
-            /* select 누락 시에도 기존 조회한 nickname 유지 */
-            var saved = Object.assign({}, existing || {}, res.data || {});
-            if (opts && opts.nickname) saved.nickname = opts.nickname;
-            else if (existing && existing.nickname && !saved.nickname) saved.nickname = existing.nickname;
-            var grade = MASTER_EMAILS.indexOf(info.email) >= 0
-              ? 'master'
-              : normalizeGrade(saved.grade || (existing && existing.grade));
-            return {
-              email: info.email,
-              name: displayNameOf(saved, info.googleName || info.email),
-              id: info.id,
-              joined_at: saved.joined_at,
-              grade: grade
-            };
+    opts = opts || {};
+    return fetchMemberRow(info.email).then(function (cur) {
+      if (cur.error) throw new Error(cur.error.message);
+      var existing = cur.data;
+      var row = {
+        email: info.email,
+        google_sub: info.sub,
+        last_seen: new Date().toISOString()
+      };
+      if (opts.age14) row.age14 = true;
+      /* 가입 시에만 nickname 설정. 일반 로그인 upsert는 nickname을 건드리지 않음 */
+      if (opts.nickname) row.nickname = opts.nickname;
+      /* name 컬럼은 구글 표시명 보관용. 화면 표시는 nickname 우선 */
+      if (info.googleName) row.name = info.googleName;
+
+      function ensureNicknameSaved() {
+        if (!opts.nickname) {
+          return fetchMemberRow(info.email).then(function (finalRes) {
+            if (finalRes.error) throw new Error(finalRes.error.message);
+            var saved = finalRes.data || existing || {};
+            if (existing && existing.nickname && !saved.nickname) saved.nickname = existing.nickname;
+            return memberPayloadFromRow(info, saved, existing);
           });
-      });
+        }
+        /* upsert 후에도 nickname이 비면 update로 강제 저장 후 검증 */
+        return fetchMemberRow(info.email).then(function (finalRes) {
+          if (finalRes.error) throw new Error(finalRes.error.message);
+          var saved = finalRes.data || {};
+          if (String(saved.nickname || '') === opts.nickname) {
+            return memberPayloadFromRow(info, saved, existing);
+          }
+          return sb().from('members').update({
+            nickname: opts.nickname,
+            last_seen: row.last_seen
+          }).eq('email', info.email).select('email,name,nickname,joined_at,grade').maybeSingle()
+            .then(function (up) {
+              if (up.error) throw new Error(up.error.message);
+              if (up.data && String(up.data.nickname || '') === opts.nickname) {
+                return memberPayloadFromRow(info, up.data, existing);
+              }
+              return sb().from('members').upsert({
+                email: info.email,
+                google_sub: info.sub,
+                nickname: opts.nickname,
+                age14: !!opts.age14,
+                name: info.googleName || info.email,
+                last_seen: row.last_seen
+              }, { onConflict: 'email' }).select('email,name,nickname,joined_at,grade').maybeSingle()
+                .then(function (up2) {
+                  if (up2.error) throw new Error(up2.error.message);
+                  if (!up2.data || String(up2.data.nickname || '') !== opts.nickname) {
+                    throw new Error('닉네임을 저장하지 못했습니다. Supabase members.nickname 컬럼/권한을 확인해 주세요.');
+                  }
+                  return memberPayloadFromRow(info, up2.data, existing);
+                });
+            });
+        });
+      }
+
+      return sb().from('members').upsert(row, { onConflict: 'email' }).select('email,name,nickname,joined_at,grade').maybeSingle()
+        .then(function (res) {
+          if (res.error) throw new Error(res.error.message);
+          return ensureNicknameSaved();
+        });
+    });
   }
 
   function validateNickname(raw) {
@@ -895,9 +949,11 @@
         });
       }
       return upsertMember(session.user, { age14: true, nickname: joinNick.nick }).then(function (member) {
-        if (!member || !String(member.name || '').trim()) {
-          member = Object.assign({}, member || {}, { name: joinNick.nick });
-        }
+        /* 화면/세션에는 반드시 가입 시 입력한 사이트 닉네임 사용 (구글 표시명으로 덮지 않음) */
+        member = Object.assign({}, member || {}, {
+          name: joinNick.nick,
+          nickname: joinNick.nick
+        });
         return finishOk(member);
       }).catch(function (err) {
         return sb().auth.signOut().catch(function () {}).then(function () {

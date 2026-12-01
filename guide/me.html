@@ -247,7 +247,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=76"></script>
+  <script src="member.js?v=77"></script>
   <script>
     (function () {
       var statusEl = document.getElementById('status');
@@ -308,7 +308,7 @@
         DgMember.call({ action: 'nickname_update', nickname: next }).then(function (res) {
           var name = (res && res.nickname) || next;
           var s = DgMember.getSession() || {};
-          DgMember.setSession({ email: s.email, name: name, id: s.id, grade: s.grade });
+          DgMember.setSession({ email: s.email, name: name, nickname: name, id: s.id, grade: s.grade });
           say('닉네임을 저장했습니다.');
           return loadProfile();
         }).catch(function (err) {

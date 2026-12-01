@@ -159,6 +159,55 @@
       opacity: 0.65;
       cursor: default;
     }
+    .member-tools {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(140px, 0.7fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      margin: 0 0 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(228, 195, 106, 0.06);
+    }
+    .member-tools input,
+    .member-tools select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #16120c;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 10px 12px;
+    }
+    .member-tools input::placeholder { color: #8a7340; font-weight: 700; }
+    .member-tools button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .member-tools button:hover { color: var(--gold); border-color: rgba(228, 195, 106, 0.55); }
+    .member-tools button.primary {
+      background: linear-gradient(180deg, #6b3f24, #3d2416);
+      color: #fff;
+      border-color: transparent;
+    }
+    .filter-meta {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .filter-meta b { color: var(--gold); }
     #admin-shell[hidden] { display: none !important; }
     @media (max-width: 900px) {
       .admin-layout { grid-template-columns: 1fr; }
@@ -166,6 +215,9 @@
       .admin-nav button { width: auto; flex: 1 1 160px; }
       .stats { grid-template-columns: 1fr 1fr; }
       .stats.member-stats { grid-template-columns: 1fr; }
+      .member-tools {
+        grid-template-columns: 1fr;
+      }
     }
     @media (max-width: 1100px) {
       .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -199,7 +251,16 @@
                 <p class="value" id="stat-members">—</p>
               </div>
             </div>
-            <p class="note">회원 명단 · 삭제</p>
+            <p class="note">이메일·닉네임으로 검색하고, 목록에서 등급을 바로 변경할 수 있습니다.</p>
+            <div class="member-tools" id="member-tools" hidden>
+              <input id="member-q" type="search" placeholder="이메일 또는 닉네임 검색" autocomplete="off">
+              <select id="member-grade-filter" aria-label="등급 필터">
+                <option value="">전체 등급</option>
+              </select>
+              <button type="button" class="primary" id="member-search-btn">검색</button>
+              <button type="button" id="member-reset-btn">초기화</button>
+            </div>
+            <p class="filter-meta" id="member-filter-meta" hidden></p>
             <div class="scroll" id="list"></div>
           </section>
 
@@ -242,7 +303,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
-  <script src="member.js?v=72"></script>
+  <script src="member.js?v=73"></script>
   <script src="/count.js?v=6"></script>
   <script>
   (function () {
@@ -259,6 +320,13 @@
     var trafficLoaded = false;
     var gradeSupported = true;
     var loginPainted = false;
+    var allMembers = [];
+    var memberTools = document.getElementById('member-tools');
+    var memberQ = document.getElementById('member-q');
+    var memberGradeFilter = document.getElementById('member-grade-filter');
+    var memberFilterMeta = document.getElementById('member-filter-meta');
+    var memberSearchBtn = document.getElementById('member-search-btn');
+    var memberResetBtn = document.getElementById('member-reset-btn');
 
     var USAGE_TOOLS = [
       { key: 'guide', label: '홈' },
@@ -393,7 +461,63 @@
       });
     }
 
-    function draw(members) {
+    function fillGradeFilterOptions() {
+      if (!memberGradeFilter) return;
+      var keep = memberGradeFilter.value || '';
+      var ranks = (window.DgMember && DgMember.MEMBER_RANKS) || {};
+      var grades = (DgMember.ASSIGNABLE_GRADES || ['researcher', 'junior', 'associate', 'principal', 'chief']).slice();
+      memberGradeFilter.innerHTML = '';
+      var all = document.createElement('option');
+      all.value = '';
+      all.textContent = '전체 등급';
+      memberGradeFilter.appendChild(all);
+      grades.forEach(function (id) {
+        var opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = (ranks[id] && ranks[id].label) || id;
+        memberGradeFilter.appendChild(opt);
+      });
+      var masterOpt = document.createElement('option');
+      masterOpt.value = 'master';
+      masterOpt.textContent = (ranks.master && ranks.master.label) || '연구소장';
+      memberGradeFilter.appendChild(masterOpt);
+      memberGradeFilter.value = keep;
+    }
+
+    function filteredMembers() {
+      var q = String((memberQ && memberQ.value) || '').trim().toLowerCase().replace(/\s+/g, '');
+      var grade = String((memberGradeFilter && memberGradeFilter.value) || '');
+      return (allMembers || []).filter(function (m) {
+        if (grade && String(m.grade || '') !== grade) return false;
+        if (!q) return true;
+        var email = String(m.email || '').toLowerCase();
+        var nick = String(m.nickname || '').toLowerCase().replace(/\s+/g, '');
+        var gname = String(m.name || '').toLowerCase().replace(/\s+/g, '');
+        return email.indexOf(q) >= 0 || nick.indexOf(q) >= 0 || gname.indexOf(q) >= 0;
+      });
+    }
+
+    function updateFilterMeta(shown) {
+      if (!memberFilterMeta) return;
+      var total = allMembers.length;
+      var q = String((memberQ && memberQ.value) || '').trim();
+      var grade = String((memberGradeFilter && memberGradeFilter.value) || '');
+      memberFilterMeta.hidden = false;
+      if (!q && !grade) {
+        memberFilterMeta.innerHTML = '전체 <b>' + fmt(total) + '</b>명';
+        return;
+      }
+      memberFilterMeta.innerHTML = '검색 결과 <b>' + fmt(shown) + '</b>명 / 전체 ' + fmt(total) + '명';
+    }
+
+    function applyMemberFilter() {
+      var rows = filteredMembers();
+      updateFilterMeta(rows.length);
+      draw(rows, { filtered: true });
+    }
+
+    function draw(members, opts) {
+      opts = opts || {};
       list.textContent = '';
       var table = document.createElement('table');
       var head = document.createElement('tr');
@@ -407,7 +531,9 @@
         var empty = document.createElement('tr');
         var cell = document.createElement('td');
         cell.colSpan = 8;
-        cell.textContent = '가입한 회원이 없습니다.';
+        cell.textContent = opts.filtered
+          ? '검색 결과가 없습니다. 이메일·닉네임·등급 조건을 바꿔 보세요.'
+          : '가입한 회원이 없습니다.';
         empty.appendChild(cell);
         table.appendChild(empty);
       }
@@ -438,6 +564,7 @@
         } else {
           var sel = document.createElement('select');
           sel.className = 'grade-sel';
+          sel.title = '등급 변경';
           var grades = (DgMember.ASSIGNABLE_GRADES || ['researcher', 'junior', 'associate', 'principal', 'chief']);
           var ranks = DgMember.MEMBER_RANKS || {};
           grades.forEach(function (id) {
@@ -455,13 +582,24 @@
           }
           sel.addEventListener('change', function () {
             var next = sel.value;
-            var prev = member.grade === 'master' ? 'researcher' : (grades.indexOf(member.grade) >= 0 ? member.grade : 'researcher');
+            var prev = grades.indexOf(member.grade) >= 0 ? member.grade : 'researcher';
+            var label = (ranks[next] && ranks[next].label) || next;
+            if (!window.confirm((member.nickname || member.name || member.email) + ' 등급을 "' + label + '" 으로 변경할까요?')) {
+              sel.value = prev;
+              return;
+            }
             sel.disabled = true;
             DgMember.call({ action: 'set_grade', email: member.email, grade: next }).then(function (res) {
               member.grade = res.grade;
               member.grade_label = res.grade_label;
-              say(member.email + ' → ' + (res.grade_label || next));
+              var cached = allMembers.filter(function (m) { return m.email === member.email; })[0];
+              if (cached) {
+                cached.grade = res.grade;
+                cached.grade_label = res.grade_label;
+              }
+              say((member.nickname || member.email) + ' → ' + (res.grade_label || next));
               sel.disabled = false;
+              applyMemberFilter();
             }).catch(function (err) {
               sel.value = prev;
               sel.disabled = !gradeSupported;
@@ -506,6 +644,34 @@
       list.appendChild(table);
     }
 
+    if (memberSearchBtn) {
+      memberSearchBtn.addEventListener('click', function () { applyMemberFilter(); });
+    }
+    if (memberResetBtn) {
+      memberResetBtn.addEventListener('click', function () {
+        if (memberQ) memberQ.value = '';
+        if (memberGradeFilter) memberGradeFilter.value = '';
+        applyMemberFilter();
+        if (memberQ) memberQ.focus();
+      });
+    }
+    if (memberQ) {
+      memberQ.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyMemberFilter();
+        }
+      });
+      memberQ.addEventListener('input', function () {
+        /* 입력 중에도 바로 필터 (짧은 디바운스) */
+        if (memberQ._timer) clearTimeout(memberQ._timer);
+        memberQ._timer = setTimeout(applyMemberFilter, 180);
+      });
+    }
+    if (memberGradeFilter) {
+      memberGradeFilter.addEventListener('change', applyMemberFilter);
+    }
+
     function showGate(msg) {
       if (adminShell) adminShell.hidden = true;
       if (authGate) authGate.hidden = false;
@@ -535,12 +701,14 @@
       showPanel('members');
       if (list) list.innerHTML = '<p class="note" style="padding:16px">회원 명단을 불러오는 중…</p>';
       return DgMember.call({ action: 'list' }).then(function (data) {
-        var members = data.members || [];
+        allMembers = data.members || [];
         gradeSupported = data.gradeSupported !== false;
-        document.getElementById('stat-members').textContent = fmt(members.length);
-        say('회원 ' + members.length + '명' + (data.source === 'rpc' ? '' : ''));
+        document.getElementById('stat-members').textContent = fmt(allMembers.length);
+        say('회원 ' + allMembers.length + '명');
+        if (memberTools) memberTools.hidden = false;
+        fillGradeFilterOptions();
         try {
-          draw(members);
+          applyMemberFilter();
         } catch (drawErr) {
           if (list) {
             list.innerHTML = '<p class="note" style="padding:16px;color:#f0b4a0">명단 표시 오류: ' +
@@ -548,7 +716,7 @@
           }
           throw drawErr;
         }
-        if (!members.length && list) {
+        if (!allMembers.length && list) {
           list.innerHTML = '<p class="note" style="padding:16px">표시할 회원이 없습니다. DB에 회원이 있는데도 비면 guide/supabase-admin.sql 실행 여부를 확인해 주세요.</p>';
         }
       }).catch(function (err) {

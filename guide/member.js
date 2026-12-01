@@ -1537,18 +1537,48 @@
   }
 
   function leave() {
+    /* 이용약관 §5 · 개인정보처리방침: 탈퇴 시 회원 정보·내 캐릭터 삭제.
+       방침상 탈퇴 요청 처리에 맞춰 본인 글·댓글도 가능한 범위에서 삭제. */
     return requireUser().then(function (user) {
-      return sb().from('characters').delete().eq('user_id', user.id).then(function () {
-        return sb().from('members').delete().eq('email', user.email);
-      }).then(function (res) {
-        /* members 본인 삭제 정책이 없으면 로컬만 정리 */
-        if (res.error && !/policy|permission|RLS/i.test(res.error.message || '')) {
-          throw new Error(res.error.message);
-        }
-        clearSession();
-        clearCharacterCache();
-        return { ok: true };
-      });
+      var info = userMeta(user);
+      var email = info.email;
+      function ignoreRls(res) {
+        if (!res || !res.error) return res;
+        if (/policy|permission|RLS|row-level/i.test(res.error.message || '')) return { data: null, error: null };
+        throw new Error(res.error.message);
+      }
+      return Promise.resolve()
+        .then(function () {
+          return sb().from('comments').delete().eq('author_id', user.id).then(ignoreRls);
+        })
+        .then(function () {
+          if (!email) return null;
+          return sb().from('comments').delete().eq('author_email', email).then(ignoreRls);
+        })
+        .then(function () {
+          return sb().from('posts').delete().eq('author_id', user.id).then(ignoreRls);
+        })
+        .then(function () {
+          if (!email) return null;
+          return sb().from('posts').delete().eq('author_email', email).then(ignoreRls);
+        })
+        .then(function () {
+          return sb().from('characters').delete().eq('user_id', user.id).then(ignoreRls);
+        })
+        .then(function () {
+          return sb().from('members').delete().eq('email', email).then(function (res) {
+            if (res.error && !/policy|permission|RLS|row-level/i.test(res.error.message || '')) {
+              throw new Error(res.error.message);
+            }
+            return res;
+          });
+        })
+        .then(function () {
+          clearSession();
+          clearCharacterCache();
+          try { localStorage.removeItem(DPS_KEY); } catch (eDps) {}
+          return { ok: true };
+        });
     });
   }
 

@@ -147,7 +147,32 @@
       background: rgba(0, 0, 0, 0.28);
       color: var(--ink);
     }
+    .btn.danger {
+      background: linear-gradient(180deg, #6b2a24, #3d1612);
+      border-color: rgba(240, 160, 140, 0.45);
+      color: #ffd8ce;
+    }
     .btn.full { grid-column: 1 / -1; }
+    .leave-note {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.65;
+    }
+    .leave-note a { color: var(--gold); font-weight: 900; text-decoration: none; }
+    .leave-note a:hover { text-decoration: underline; }
+    .leave-check {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 0 0 12px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .leave-check input { margin-top: 3px; }
     .login-need {
       border: 1px solid var(--line);
       border-radius: 16px;
@@ -242,17 +267,36 @@
           <button type="button" class="btn ghost full" id="btn-logout">로그아웃</button>
         </div>
       </section>
+
+      <section class="card" aria-labelledby="leave-title">
+        <h2 id="leave-title">회원 탈퇴</h2>
+        <p class="leave-note">
+          탈퇴는 <a href="terms.html" target="_blank" rel="noopener">이용약관</a> 제5조와
+          <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 따라 처리됩니다.
+          탈퇴하면 회원 정보와 내 캐릭터가 삭제되며, 방침상 탈퇴 요청 처리 범위에서 본인이 작성한 게시글·댓글도 삭제됩니다.
+          이 작업은 되돌릴 수 없습니다.
+        </p>
+        <label class="leave-check">
+          <input id="leave-agree" type="checkbox">
+          <span>이용약관·개인정보처리방침에 따른 탈퇴 및 개인정보 파기에 동의합니다.</span>
+        </label>
+        <div class="actions">
+          <button type="button" class="btn danger full" id="btn-leave">회원 탈퇴</button>
+        </div>
+      </section>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=77"></script>
+  <script src="member.js?v=78"></script>
   <script>
     (function () {
       var statusEl = document.getElementById('status');
       var gate = document.getElementById('gate');
       var panel = document.getElementById('panel');
+      var leaveAgree = document.getElementById('leave-agree');
+      var btnLeave = document.getElementById('btn-leave');
 
       function say(text) { statusEl.textContent = text || ''; }
 
@@ -332,6 +376,32 @@
       document.getElementById('btn-logout').addEventListener('click', function () {
         DgMember.clearSession();
         location.href = '/';
+      });
+      btnLeave.addEventListener('click', function () {
+        if (!leaveAgree.checked) {
+          say('탈퇴를 진행하려면 이용약관·개인정보처리방침에 따른 파기 동의가 필요합니다.');
+          return;
+        }
+        var ok = window.confirm(
+          '정말 탈퇴하시겠습니까?\n\n' +
+          '· 이용약관·개인정보처리방침에 따라 회원 정보와 내 캐릭터가 삭제됩니다.\n' +
+          '· 본인이 작성한 게시글·댓글도 삭제될 수 있습니다.\n' +
+          '· 탈퇴 후에는 같은 Google 계정으로 다시 회원가입해야 이용할 수 있습니다.'
+        );
+        if (!ok) return;
+        btnLeave.disabled = true;
+        leaveAgree.disabled = true;
+        say('회원 탈퇴를 처리하는 중…');
+        DgMember.call({ action: 'leave' }).then(function () {
+          say('탈퇴가 완료되었습니다. 이용약관·개인정보처리방침에 따라 회원 정보를 파기했습니다.');
+          setTimeout(function () {
+            location.href = '/';
+          }, 900);
+        }).catch(function (err) {
+          btnLeave.disabled = false;
+          leaveAgree.disabled = false;
+          say(err.message || '탈퇴에 실패했습니다. 다시 시도해 주세요.');
+        });
       });
 
       if (!window.DgMember || !DgMember.connected()) {

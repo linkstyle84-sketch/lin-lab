@@ -242,7 +242,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
-  <script src="member.js?v=71"></script>
+  <script src="member.js?v=72"></script>
   <script src="/count.js?v=6"></script>
   <script>
   (function () {
@@ -530,27 +530,46 @@
 
     function load() {
       say('명단을 불러오는 중입니다.');
+      hideGate();
+      adminShell.hidden = false;
+      showPanel('members');
+      if (list) list.innerHTML = '<p class="note" style="padding:16px">회원 명단을 불러오는 중…</p>';
       return DgMember.call({ action: 'list' }).then(function (data) {
         var members = data.members || [];
         gradeSupported = data.gradeSupported !== false;
-        hideGate();
-        adminShell.hidden = false;
-        var hash = (location.hash || '').replace(/^#/, '');
-        showPanel(hash === 'traffic' ? 'traffic' : 'members');
         document.getElementById('stat-members').textContent = fmt(members.length);
-        say('회원 ' + members.length + '명');
-        draw(members);
+        say('회원 ' + members.length + '명' + (data.source === 'rpc' ? '' : ''));
+        try {
+          draw(members);
+        } catch (drawErr) {
+          if (list) {
+            list.innerHTML = '<p class="note" style="padding:16px;color:#f0b4a0">명단 표시 오류: ' +
+              ((drawErr && drawErr.message) || String(drawErr)) + '</p>';
+          }
+          throw drawErr;
+        }
+        if (!members.length && list) {
+          list.innerHTML = '<p class="note" style="padding:16px">표시할 회원이 없습니다. DB에 회원이 있는데도 비면 guide/supabase-admin.sql 실행 여부를 확인해 주세요.</p>';
+        }
       }).catch(function (err) {
         var msg = (err && err.message) || String(err);
         if (/로그인|JWT|session|Auth|인증|expired|missing/i.test(msg)) {
           showGate('세션이 만료되었습니다. 아래 버튼으로 다시 로그인해 주세요.');
           return;
         }
-        /* 목록 권한 문제여도 게이트는 유지해 빈 화면을 만들지 않음 */
-        adminShell.hidden = true;
-        showGate(msg + (/policy|permission|RLS|row-level|권한|function|rpc|schema cache/i.test(msg)
-          ? ' → Supabase SQL Editor에서 guide/supabase-admin.sql 을 실행한 뒤 새로고침해 주세요.'
-          : ''));
+        adminShell.hidden = false;
+        hideGate();
+        showPanel('members');
+        document.getElementById('stat-members').textContent = '—';
+        if (list) {
+          list.innerHTML = '<p class="note" style="padding:16px;color:#f0b4a0;line-height:1.6">' +
+            msg +
+            (/supabase-admin|rpc|function|policy|permission|RLS|권한|schema cache/i.test(msg)
+              ? ''
+              : '<br>Supabase SQL Editor에서 <b>guide/supabase-admin.sql</b> 을 실행한 뒤 새로고침해 주세요.') +
+            '</p>';
+        }
+        say(msg);
       });
     }
 

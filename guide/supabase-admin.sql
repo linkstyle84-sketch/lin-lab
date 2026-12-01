@@ -1,29 +1,50 @@
--- 연구소장 회원관리용 RPC (SQL Editor에서 한 번 실행)
+-- 연구소장 회원관리용 RPC (SQL Editor에서 한 번 실행 / 재실행 OK)
 -- 호출자 이메일이 linkstyle84@gmail.com 일 때만 동작
 
+-- grade 컬럼 없으면 추가
+alter table public.members
+  add column if not exists grade text default 'researcher';
+
+alter table public.members
+  add column if not exists nickname text;
+
+-- 기존 jsonb 함수가 있으면 교체: 행 집합으로 반환 (JS에서 배열로 받음)
+drop function if exists public.admin_list_members();
+
 create or replace function public.admin_list_members()
-returns jsonb
+returns table (
+  google_sub text,
+  email text,
+  name text,
+  nickname text,
+  age14 boolean,
+  joined_at timestamptz,
+  last_seen timestamptz,
+  grade text
+)
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
   caller text := lower(coalesce(auth.jwt() ->> 'email', ''));
-  payload jsonb;
 begin
   if caller <> 'linkstyle84@gmail.com' then
     raise exception '연구소장만 볼 수 있습니다.';
   end if;
 
-  select coalesce(jsonb_agg(row_to_json(m)::jsonb), '[]'::jsonb)
-    into payload
-  from (
-    select google_sub, email, name, nickname, age14, joined_at, last_seen, grade
-    from public.members
-    order by joined_at desc nulls last
-  ) m;
-
-  return payload;
+  return query
+  select
+    m.google_sub::text,
+    m.email::text,
+    m.name::text,
+    m.nickname::text,
+    coalesce(m.age14, false),
+    m.joined_at,
+    m.last_seen,
+    coalesce(nullif(trim(m.grade), ''), 'researcher')::text
+  from public.members m
+  order by m.joined_at desc nulls last;
 end;
 $$;
 
@@ -100,3 +121,38 @@ revoke all on function public.admin_remove_member(text) from public;
 grant execute on function public.admin_list_members() to authenticated;
 grant execute on function public.admin_set_member_grade(text, text) to authenticated;
 grant execute on function public.admin_remove_member(text) to authenticated;
+
+-- 연구소장이 members 전체를 직접 select 할 수 있게 (RPC 백업)
+do $$
+begin
+  create policy "members_director_select"
+    on public.members
+    for select
+    to authenticated
+    using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'linkstyle84@gmail.com');
+exception
+  when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  create policy "members_director_update"
+    on public.members
+    for update
+    to authenticated
+    using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'linkstyle84@gmail.com')
+    with check (lower(coalesce(auth.jwt() ->> 'email', '')) = 'linkstyle84@gmail.com');
+exception
+  when duplicate_object then null;
+end $$;
+
+do $$
+begin
+  create policy "members_director_delete"
+    on public.members
+    for delete
+    to authenticated
+    using (lower(coalesce(auth.jwt() ->> 'email', '')) = 'linkstyle84@gmail.com');
+exception
+  when duplicate_object then null;
+end $$;

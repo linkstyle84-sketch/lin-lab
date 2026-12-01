@@ -1267,6 +1267,19 @@
     });
   }
 
+  function normalizeRpcMemberRows(data) {
+    if (!data) return [];
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return []; }
+    }
+    if (Array.isArray(data)) return data;
+    if (data && typeof data === 'object') {
+      if (Array.isArray(data.members)) return data.members;
+      if (Array.isArray(data.data)) return data.data;
+    }
+    return [];
+  }
+
   function listMembers() {
     return requireUser().then(function (user) {
       if (!isLabDirector(user)) {
@@ -1283,23 +1296,34 @@
                 .order('joined_at', { ascending: false })
                 .then(function (res2) {
                   if (res2.error) throw new Error(res2.error.message);
-                  return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []) };
+                  return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []), source: 'table' };
                 });
             }
             if (res.error) throw new Error(res.error.message);
-            return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []) };
+            return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []), source: 'table' };
           });
       }
       return sb().rpc('admin_list_members').then(function (res) {
-        if (res.error) return fromTable();
-        var rows = res.data;
-        if (typeof rows === 'string') {
-          try { rows = JSON.parse(rows); } catch (e) { rows = []; }
+        if (res.error) {
+          return fromTable().then(function (fallback) {
+            if (fallback.members && fallback.members.length) return fallback;
+            throw new Error(
+              (res.error && res.error.message ? res.error.message + ' · ' : '') +
+              '회원 목록을 불러오지 못했습니다. Supabase SQL Editor에서 guide/supabase-admin.sql 을 실행한 뒤 새로고침해 주세요.'
+            );
+          });
         }
-        if (!Array.isArray(rows)) rows = [];
-        return { ok: true, gradeSupported: true, members: mapMemberRows(rows) };
-      }).catch(function () {
-        return fromTable();
+        var rows = normalizeRpcMemberRows(res.data);
+        return { ok: true, gradeSupported: true, members: mapMemberRows(rows), source: 'rpc' };
+      }).catch(function (err) {
+        if (err && /supabase-admin\.sql|목록을 불러오지/.test(err.message || '')) throw err;
+        return fromTable().then(function (fallback) {
+          if (fallback.members && fallback.members.length) return fallback;
+          throw new Error(
+            ((err && err.message) ? err.message + ' · ' : '') +
+            '회원 목록이 비어 있거나 권한이 없습니다. guide/supabase-admin.sql 을 실행해 주세요.'
+          );
+        });
       });
     });
   }

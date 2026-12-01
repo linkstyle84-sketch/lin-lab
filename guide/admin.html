@@ -19,23 +19,23 @@
     h2 { margin:0 0 12px; font-size:20px; font-weight:900; color:var(--gold); }
     .lead { margin:0 0 14px; color:var(--muted); font-size:14px; font-weight:700; line-height:1.65; }
     .status { margin:0 0 14px; color:var(--gold); font-weight:800; min-height:1.4em; }
-    #google { min-height:44px; margin:0 0 16px; }
-    .auth-gate {
-      max-width: 520px;
-      margin: 8px 0 18px;
-      padding: 18px 16px 16px;
+    #auth-gate {
+      max-width: 560px;
+      margin: 12px 0 20px;
+      padding: 20px 18px 18px;
       border: 1px solid var(--line);
       border-radius: 14px;
-      background: rgba(228, 195, 106, 0.08);
+      background: rgba(228, 195, 106, 0.1);
     }
-    .auth-gate-msg {
+    #auth-gate[hidden] { display: none !important; }
+    #auth-gate .auth-gate-msg {
       margin: 0 0 14px;
       color: var(--ink);
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
       line-height: 1.55;
     }
-    .auth-gate-btn { min-height: 44px; }
+    #google-btn { min-height: 44px; }
     .admin-layout {
       display: grid;
       grid-template-columns: 220px minmax(0, 1fr);
@@ -173,8 +173,11 @@
   <div class="wrap">
     <p class="top-links"><a href="/">처음으로</a></p>
     <h1>관리</h1>
-    <div id="google"></div>
-    <p class="status" id="status" role="status"></p>
+    <p class="status" id="admin-status" role="status">로그인 상태를 확인하는 중…</p>
+    <div id="auth-gate">
+      <p class="auth-gate-msg" id="auth-gate-msg">회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.</p>
+      <div id="google-btn"></div>
+    </div>
 
     <div id="admin-shell" hidden>
       <div class="admin-layout">
@@ -226,18 +229,23 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
-  <script src="member.js?v=70"></script>
+  <script src="member.js?v=71"></script>
   <script src="/count.js?v=5"></script>
   <script>
-    var status = document.getElementById('status');
+  (function () {
+    /* 주의: 전역 변수명 status 금지 — window.status 와 충돌하면 안내 문구가 안 보임 */
+    var statusEl = document.getElementById('admin-status');
     var list = document.getElementById('list');
-    var googleBox = document.getElementById('google');
+    var authGate = document.getElementById('auth-gate');
+    var authGateMsg = document.getElementById('auth-gate-msg');
+    var googleBtn = document.getElementById('google-btn');
     var adminShell = document.getElementById('admin-shell');
     var usageList = document.getElementById('usage-list');
     var panelMembers = document.getElementById('panel-members');
     var panelTraffic = document.getElementById('panel-traffic');
     var trafficLoaded = false;
     var gradeSupported = true;
+    var loginPainted = false;
 
     var USAGE_TOOLS = [
       { key: 'guide', label: '홈' },
@@ -265,7 +273,9 @@
       { key: 'board-feedback', label: '게시판 · 불편사항 접수' }
     ];
 
-    function say(text) { status.textContent = text || ''; }
+    function say(text) {
+      if (statusEl) statusEl.textContent = text || '';
+    }
     function fmt(n) {
       if (n == null || !isFinite(n)) return '—';
       return String(Math.max(0, Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -473,65 +483,70 @@
       list.appendChild(table);
     }
 
+    function showGate(msg) {
+      if (adminShell) adminShell.hidden = true;
+      if (authGate) authGate.hidden = false;
+      var text = msg || '회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.';
+      if (authGateMsg) authGateMsg.textContent = text;
+      say(text);
+      paintLoginButton();
+    }
+
+    function hideGate() {
+      if (authGate) authGate.hidden = true;
+    }
+
+    function paintLoginButton() {
+      if (!googleBtn || !window.DgMember || !DgMember.renderGoogle) return;
+      if (loginPainted && googleBtn.querySelector('button')) return;
+      loginPainted = true;
+      DgMember.renderGoogle(googleBtn, function (_t, err) {
+        if (err) say(err.message || String(err));
+      }, { returnTo: '/guide/admin.html#members' });
+    }
+
     function load() {
       say('명단을 불러오는 중입니다.');
-      if (googleBox) googleBox.innerHTML = '';
-      adminShell.hidden = false;
-      var hash = (location.hash || '').replace(/^#/, '');
-      showPanel(hash === 'traffic' ? 'traffic' : 'members');
       return DgMember.call({ action: 'list' }).then(function (data) {
         var members = data.members || [];
         gradeSupported = data.gradeSupported !== false;
+        hideGate();
+        adminShell.hidden = false;
+        var hash = (location.hash || '').replace(/^#/, '');
+        showPanel(hash === 'traffic' ? 'traffic' : 'members');
         document.getElementById('stat-members').textContent = fmt(members.length);
         say('회원 ' + members.length + '명');
         draw(members);
       }).catch(function (err) {
         var msg = (err && err.message) || String(err);
         if (/로그인|JWT|session|Auth|인증|expired|missing/i.test(msg)) {
-          adminShell.hidden = true;
-          askDirectorLogin('세션이 만료되었습니다. 다시 로그인해 주세요.');
+          showGate('세션이 만료되었습니다. 아래 버튼으로 다시 로그인해 주세요.');
           return;
         }
-        adminShell.hidden = false;
-        if (googleBox) googleBox.innerHTML = '';
-        say(msg + (/policy|permission|RLS|row-level|권한|function|rpc|schema cache/i.test(msg)
+        /* 목록 권한 문제여도 게이트는 유지해 빈 화면을 만들지 않음 */
+        adminShell.hidden = true;
+        showGate(msg + (/policy|permission|RLS|row-level|권한|function|rpc|schema cache/i.test(msg)
           ? ' → Supabase SQL Editor에서 guide/supabase-admin.sql 을 실행한 뒤 새로고침해 주세요.'
           : ''));
       });
     }
 
-    function askDirectorLogin(msg) {
-      if (adminShell) adminShell.hidden = true;
-      var text = msg || '연구소장 구글 계정으로 로그인해 주세요.';
-      say(text);
-      if (!googleBox) return;
-      googleBox.innerHTML = '';
-      var gate = document.createElement('div');
-      gate.className = 'auth-gate';
-      gate.innerHTML = '<p class="auth-gate-msg"></p><div class="auth-gate-btn"></div>';
-      gate.querySelector('.auth-gate-msg').textContent = text;
-      googleBox.appendChild(gate);
-      DgMember.renderGoogle(gate.querySelector('.auth-gate-btn'), function (_t, err) {
-        if (err) say(err.message || String(err));
-      }, { returnTo: '/guide/admin.html#members' });
-    }
-
     function enterIfDirector(memberOrSession) {
       var s = memberOrSession || DgMember.getSession();
       if (!s) {
-        askDirectorLogin('연구소장 구글 계정으로 로그인해 주세요.');
+        showGate('연구소장 구글 계정으로 로그인해 주세요.');
         return Promise.resolve();
       }
       if (!DgMember.isLabDirector(s)) {
-        askDirectorLogin('이 계정은 연구소장이 아닙니다. 연구소장 계정으로 다시 로그인해 주세요.');
+        showGate('이 계정은 연구소장이 아닙니다. 연구소장 계정으로 다시 로그인해 주세요.');
         return Promise.resolve();
       }
       var authReady = DgMember.waitForAuthSession
-        ? DgMember.waitForAuthSession(15)
+        ? DgMember.waitForAuthSession(20)
         : DgMember.hasAuthSession();
       return authReady.then(function (ok) {
         if (!ok) {
-          askDirectorLogin('회원관리에는 구글 인증 세션이 필요합니다. 아래 버튼으로 다시 로그인해 주세요.');
+          showGate('회원관리에는 구글 인증 세션이 필요합니다. 아래 버튼으로 다시 로그인해 주세요.');
           return;
         }
         return load();
@@ -539,8 +554,9 @@
     }
 
     function bootAdmin() {
+      paintLoginButton();
       if (!window.DgMember || !DgMember.connected()) {
-        say('Supabase 설정을 확인해 주세요.');
+        showGate('Supabase 설정을 확인해 주세요.');
         return;
       }
       say('로그인 상태를 확인하는 중…');
@@ -550,24 +566,38 @@
           return enterIfDirector(result.member);
         }
         var link = DgMember.ensureLinkedSession
-          ? DgMember.ensureLinkedSession({ wait: 15, keepLocal: true })
-          : (DgMember.waitForAuthSession ? DgMember.waitForAuthSession(15) : DgMember.hasAuthSession())
+          ? DgMember.ensureLinkedSession({ wait: 20, keepLocal: true })
+          : (DgMember.waitForAuthSession ? DgMember.waitForAuthSession(20) : DgMember.hasAuthSession())
             .then(function (ok) {
               return ok ? DgMember.syncSessionFromAuth() : null;
             });
         return link.then(function (synced) {
           if (!synced) {
-            askDirectorLogin('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
+            showGate('회원관리용 구글 로그인이 필요합니다. 아래 버튼으로 로그인해 주세요.');
             return null;
           }
           return enterIfDirector(synced);
         });
       }).catch(function (err) {
-        askDirectorLogin((err && err.message) || '로그인을 확인해 주세요.');
+        showGate((err && err.message) || '로그인을 확인해 주세요.');
       });
     }
 
+    /* 3초 안에도 목록이 안 뜨면 로그인 게이트를 무조건 보이게 */
+    setTimeout(function () {
+      if (adminShell && !adminShell.hidden) return;
+      if (authGate && authGate.hidden) authGate.hidden = false;
+      if (googleBtn && !googleBtn.querySelector('button')) {
+        loginPainted = false;
+        paintLoginButton();
+      }
+      if (statusEl && !String(statusEl.textContent || '').trim()) {
+        say('회원관리용 구글 로그인이 필요합니다.');
+      }
+    }, 3000);
+
     bootAdmin();
+  })();
   </script>
 </body>
 </html>

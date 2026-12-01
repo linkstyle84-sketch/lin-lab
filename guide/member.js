@@ -839,6 +839,9 @@
       var mode = (intent && intent.mode) === 'join' ? 'join' : 'login';
 
       function rejectNotJoined() {
+        try {
+          sessionStorage.setItem('dg-auth-need-join', '가입된 계정이 없습니다. 회원가입을 먼저 해 주세요.');
+        } catch (eStore) {}
         return sb().auth.signOut().catch(function () {}).then(function () {
           clearSession();
           var err = new Error('가입된 계정이 없습니다. 회원가입을 먼저 해 주세요.');
@@ -1658,6 +1661,32 @@
     installDpsClickGate();
   }
 
+  function consumeNeedJoinNotice() {
+    var msg = '';
+    try {
+      msg = sessionStorage.getItem('dg-auth-need-join') || '';
+      if (msg) sessionStorage.removeItem('dg-auth-need-join');
+    } catch (e) {}
+    return msg;
+  }
+
+  function redirectToJoinSignup(message) {
+    try {
+      sessionStorage.setItem(
+        'dg-auth-need-join',
+        message || '가입된 계정이 없습니다. 회원가입을 먼저 해 주세요.'
+      );
+    } catch (e) {}
+    var target = '/guide/join.html#join';
+    try {
+      if (/\/guide\/join\.html/i.test(location.pathname || '')) {
+        location.hash = 'join';
+        return;
+      }
+    } catch (e2) {}
+    location.replace(target);
+  }
+
   window.DgMember = {
     connected: connected,
     call: call,
@@ -1666,6 +1695,8 @@
     renderGoogle: renderGoogle,
     startGoogleAuth: startGoogleAuth,
     finishAuthFromRedirect: finishAuthFromRedirect,
+    consumeNeedJoinNotice: consumeNeedJoinNotice,
+    redirectToJoinSignup: redirectToJoinSignup,
     getSession: getSession,
     setSession: setSession,
     clearSession: clearSession,

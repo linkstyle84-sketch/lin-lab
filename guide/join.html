@@ -158,7 +158,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=74"></script>
+  <script src="member.js?v=75"></script>
   <script>
   (function () {
     var tabLogin = document.getElementById('tab-login');
@@ -173,8 +173,16 @@
     var mode = 'login';
     var joinPainted = false;
     var loginPainted = false;
+    var joinNotice = '';
 
     function say(text) { if (statusEl) statusEl.textContent = text || ''; }
+
+    function goJoinWithNotice(msg) {
+      joinNotice = msg || '가입된 계정이 없습니다. 회원가입을 먼저 해 주세요.';
+      say(joinNotice);
+      if (location.hash !== '#join') location.hash = 'join';
+      else show('join');
+    }
 
     function agreed() {
       return checks.every(function (box) { return box.checked; });
@@ -214,9 +222,13 @@
     }
 
     function notice() {
+      if (joinNotice) {
+        say(joinNotice);
+        return;
+      }
       if (!window.DgMember || !DgMember.connected()) {
         say('member-config.js에 Supabase anon/publishable 키를 넣으면 가입·로그인이 됩니다.');
-      } else if (/member-config|회원 저장/.test(status.textContent || '')) {
+      } else if (statusEl && /member-config|회원 저장/.test(statusEl.textContent || '')) {
         say('');
       }
     }
@@ -305,16 +317,26 @@
         }
       }
       if ((result && result.member) || DgMember.getSession()) leave.hidden = false;
+      var pending = DgMember.consumeNeedJoinNotice ? DgMember.consumeNeedJoinNotice() : '';
+      if (pending) {
+        goJoinWithNotice(pending);
+        paintButtons();
+        return;
+      }
       say('');
       paintButtons();
       applyHash();
     }).catch(function (err) {
-      say(err.message || '로그인에 실패했습니다. 다시 시도해 주세요.');
-      if (err && (err.code === 'NOT_JOINED' || /회원가입을 먼저/.test(err.message || ''))) {
-        location.hash = 'join';
+      var msg = (err && err.message) || '로그인에 실패했습니다. 다시 시도해 주세요.';
+      var needJoin = err && (err.code === 'NOT_JOINED' || /회원가입을 먼저/.test(msg));
+      if (DgMember.consumeNeedJoinNotice) DgMember.consumeNeedJoinNotice();
+      if (needJoin) {
+        goJoinWithNotice(msg);
+      } else {
+        say(msg);
+        applyHash();
       }
       paintButtons();
-      applyHash();
     });
     window.addEventListener('hashchange', applyHash);
   })();

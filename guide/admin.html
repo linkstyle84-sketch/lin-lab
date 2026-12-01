@@ -303,7 +303,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
-  <script src="member.js?v=74"></script>
+  <script src="member.js?v=75"></script>
   <script src="/count.js?v=6"></script>
   <script>
   (function () {
@@ -789,6 +789,14 @@
           return enterIfDirector(synced);
         });
       }).catch(function (err) {
+        if (err && (err.code === 'NOT_JOINED' || /회원가입을 먼저/.test((err && err.message) || ''))) {
+          if (DgMember.redirectToJoinSignup) {
+            DgMember.redirectToJoinSignup(err.message);
+            return;
+          }
+          location.replace('/guide/join.html#join');
+          return;
+        }
         showGate((err && err.message) || '로그인을 확인해 주세요.');
       });
     }

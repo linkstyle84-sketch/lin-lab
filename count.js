@@ -25,12 +25,27 @@
   function seoulMonth() {
     return seoulYmd().slice(0, 7);
   }
+  function seoulLastMonth() {
+    var parts = seoulYmd().split('-').map(Number);
+    var y = parts[0];
+    var m = parts[1] - 1;
+    if (m < 1) {
+      m = 12;
+      y -= 1;
+    }
+    return y + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function seoulYear() {
+    return seoulYmd().slice(0, 4);
+  }
   function periodKeySet(base) {
     return {
       total: base,
       day: base + '-d-' + seoulYmd(),
       week: base + '-w-' + seoulWeekStart(),
-      month: base + '-m-' + seoulMonth()
+      month: base + '-m-' + seoulMonth(),
+      lastMonth: base + '-m-' + seoulLastMonth(),
+      year: base + '-y-' + seoulYear()
     };
   }
   function hit(key, once) {
@@ -58,14 +73,15 @@
       });
     }).catch(function () { return null; });
   }
-  /* 총·일·주·월 카운터를 함께 증가 (홈/도구 방문용) */
+  /* 총·일·주·월·연 카운터를 함께 증가 (홈/도구 방문용). 지난 달은 조회만 */
   function hitSite(base, once) {
     var keys = periodKeySet(base);
     return Promise.all([
       hit(keys.total, once),
       hit(keys.day, false),
       hit(keys.week, false),
-      hit(keys.month, false)
+      hit(keys.month, false),
+      hit(keys.year, false)
     ]).then(function (vals) {
       return vals[0];
     });
@@ -76,13 +92,17 @@
       read(keys.total),
       read(keys.day),
       read(keys.week),
-      read(keys.month)
+      read(keys.month),
+      read(keys.lastMonth),
+      read(keys.year)
     ]).then(function (vals) {
       return {
         total: vals[0] == null ? 0 : vals[0],
         day: vals[1] == null ? 0 : vals[1],
         week: vals[2] == null ? 0 : vals[2],
         month: vals[3] == null ? 0 : vals[3],
+        lastMonth: vals[4] == null ? 0 : vals[4],
+        year: vals[5] == null ? 0 : vals[5],
         keys: keys
       };
     });
@@ -96,7 +116,9 @@
           total: p.total || 0,
           day: p.day || 0,
           week: p.week || 0,
-          month: p.month || 0
+          month: p.month || 0,
+          lastMonth: p.lastMonth || 0,
+          year: p.year || 0
         };
       });
     }));

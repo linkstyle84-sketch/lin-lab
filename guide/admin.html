@@ -92,7 +92,7 @@
     .panel[hidden] { display: none !important; }
     .stats {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 12px;
       margin: 0 0 12px;
     }
@@ -164,8 +164,11 @@
       .admin-layout { grid-template-columns: 1fr; }
       .admin-nav { position: static; flex-direction: row; flex-wrap: wrap; }
       .admin-nav button { width: auto; flex: 1 1 160px; }
-      .stats { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
       .stats.member-stats { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -218,8 +221,18 @@
                 <p class="value" id="stat-month">—</p>
                 <p class="sub">이번 달 · 주요 도구 합산</p>
               </div>
+              <div class="stat-card">
+                <p class="label">지난 달 사용량</p>
+                <p class="value" id="stat-last-month">—</p>
+                <p class="sub">직전 달 · 주요 도구 합산</p>
+              </div>
+              <div class="stat-card">
+                <p class="label">연간 누적 사용량</p>
+                <p class="value" id="stat-year">—</p>
+                <p class="sub">올해 · 주요 도구 합산</p>
+              </div>
             </div>
-            <p class="note">사용량은 페이지 로드 기준입니다. 일·주·월·도구별 숫자는 집계 시작 이후부터 쌓입니다.</p>
+            <p class="note">사용량은 페이지 로드 기준입니다. 지난 달은 해당 월에 쌓인 값이며, 연간은 집계 추가 이후부터 쌓입니다.</p>
             <div class="scroll" id="usage-list"></div>
           </section>
         </div>
@@ -230,7 +243,7 @@
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
   <script src="member.js?v=71"></script>
-  <script src="/count.js?v=5"></script>
+  <script src="/count.js?v=6"></script>
   <script>
   (function () {
     /* 주의: 전역 변수명 status 금지 — window.status 와 충돌하면 안내 문구가 안 보임 */
@@ -303,7 +316,7 @@
       usageList.textContent = '';
       var table = document.createElement('table');
       var head = document.createElement('tr');
-      ['도구', '오늘', '이번 주', '이번 달', '누적'].forEach(function (label) {
+      ['도구', '오늘', '이번 주', '이번 달', '지난 달', '연간', '누적'].forEach(function (label) {
         var th = document.createElement('th');
         th.textContent = label;
         head.appendChild(th);
@@ -311,7 +324,7 @@
       table.appendChild(head);
       rows.forEach(function (row) {
         var tr = document.createElement('tr');
-        [row.label, fmt(row.day), fmt(row.week), fmt(row.month), fmt(row.total)].forEach(function (text, i) {
+        [row.label, fmt(row.day), fmt(row.week), fmt(row.month), fmt(row.lastMonth), fmt(row.year), fmt(row.total)].forEach(function (text, i) {
           var td = document.createElement('td');
           td.textContent = text;
           if (i > 0) td.className = 'nowrap';
@@ -327,8 +340,10 @@
         document.getElementById('stat-day').textContent = '—';
         document.getElementById('stat-week').textContent = '—';
         document.getElementById('stat-month').textContent = '—';
+        document.getElementById('stat-last-month').textContent = '—';
+        document.getElementById('stat-year').textContent = '—';
         paintUsageTable(USAGE_TOOLS.map(function (t) {
-          return { label: t.label, day: 0, week: 0, month: 0, total: 0 };
+          return { label: t.label, day: 0, week: 0, month: 0, lastMonth: 0, year: 0, total: 0 };
         }));
         return Promise.resolve();
       }
@@ -343,6 +358,8 @@
             day: p.day || 0,
             week: p.week || 0,
             month: p.month || 0,
+            lastMonth: p.lastMonth || 0,
+            year: p.year || 0,
             total: p.total || 0
           };
         });
@@ -351,22 +368,28 @@
           'db-spell': 1, 'db-doll': 1, 'speed-knight': 1, 'speed-elf': 1, 'speed-mage': 1,
           'stat-str': 1, 'stat-dex': 1, 'stat-int': 1, board: 1
         };
-        var day = 0, week = 0, month = 0;
+        var day = 0, week = 0, month = 0, lastMonth = 0, year = 0;
         rows.forEach(function (row, i) {
           var key = USAGE_TOOLS[i].key;
           if (!summaryKeys[key]) return;
           day += row.day;
           week += row.week;
           month += row.month;
+          lastMonth += row.lastMonth;
+          year += row.year;
         });
         document.getElementById('stat-day').textContent = fmt(day);
         document.getElementById('stat-week').textContent = fmt(week);
         document.getElementById('stat-month').textContent = fmt(month);
+        document.getElementById('stat-last-month').textContent = fmt(lastMonth);
+        document.getElementById('stat-year').textContent = fmt(year);
         paintUsageTable(rows);
       }).catch(function () {
         document.getElementById('stat-day').textContent = '—';
         document.getElementById('stat-week').textContent = '—';
         document.getElementById('stat-month').textContent = '—';
+        document.getElementById('stat-last-month').textContent = '—';
+        document.getElementById('stat-year').textContent = '—';
       });
     }
 

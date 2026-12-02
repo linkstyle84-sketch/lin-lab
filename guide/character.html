@@ -1921,7 +1921,8 @@
         line('레벨당 MP', mpGain.min + '~' + mpGain.max +
           ' <span class="muted">(평균 ' + mpGain.avg + ')</span>' + wisMpNote) +
         line('최대MP', String(displayMp)) +
-        line('MP 회복(틱)', String(mpTick)) +
+        line('MP 회복(틱)', String(mpTick) +
+          ' <span class="muted">(대기 16초 / 이동 32초 / 전투 64초)</span>') +
         line('마법 방어력(MR)', mr + '%')
       );
       html += block('CHA ' + cha + ' 상세',

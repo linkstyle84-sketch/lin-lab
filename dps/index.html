@@ -2092,9 +2092,9 @@ function renderDollPick() {
     const bits = [];
     if (b.dmg) bits.push(`추타 +${b.dmg}`);
     if (b.acc) bits.push(`명중 +${b.acc}`);
-    if (b.meleeDmg) bits.push(`근추 +${b.meleeDmg}`);
+    if (b.meleeDmg) bits.push(`근댐 +${b.meleeDmg}`);
     if (b.meleeAcc) bits.push(`근명 +${b.meleeAcc}`);
-    if (b.rangedDmg) bits.push(`원추 +${b.rangedDmg}`);
+    if (b.rangedDmg) bits.push(`원댐 +${b.rangedDmg}`);
     if (b.rangedAcc) bits.push(`원명 +${b.rangedAcc}`);
     if (b.sp) bits.push(`SP +${b.sp}`);
     sum.innerHTML = bits.length ? paintNums(bits.join(' · ')) : '';

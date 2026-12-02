@@ -1088,7 +1088,7 @@
   <script src="member.js"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261203"></script>
-  <script src="db-buffs.js"></script>
+  <script src="db-buffs.js?v=20261203"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1522,7 +1522,7 @@
       setField('mpMax', avgMp);
       setField('magicBonus', calcMagicBonus(intStat));
       setField('magicLevel', calcMagicLevel(level));
-      setField('weight', calcMaxWeight(str, con) + doll.weight);
+      setField('weight', calcMaxWeight(str, con) + doll.weight + buffWeightBonus());
       /* lcinfo.io/classes — 클래스별 레벨 ER + 버프 ER */
       setField('er', levelErBonus() + buffErBonus());
       sheet._hpAvg = avgHp;
@@ -1549,6 +1549,16 @@
       buffsForClass(selectedCls).forEach(function (b) {
         if (!on[b.id]) return;
         var v = Number(b.er);
+        if (Number.isFinite(v) && v > 0) sum += v;
+      });
+      return sum;
+    }
+    function buffWeightBonus() {
+      var on = ensureBuffs();
+      var sum = 0;
+      buffsForClass(selectedCls).forEach(function (b) {
+        if (!on[b.id]) return;
+        var v = Number(b.weight);
         if (Number.isFinite(v) && v > 0) sum += v;
       });
       return sum;
@@ -2359,7 +2369,7 @@
       return scope === 'common';
     }
     var BUFF_SORT_ORDER = [
-      '보안서비스', '구독', '청명한기운', '빛나는여정의증표', '전강',
+      '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
       '홀리웨폰', '인챈트웨폰', '블레스웨폰',
       '바운스어택', '브레스오브파이어', '브레스오브어스', '버서커스',

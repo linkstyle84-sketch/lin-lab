@@ -37,7 +37,7 @@
       font-weight: 900;
       color: var(--gold);
     }
-    .quest-card ol {
+    .quest-card ol, .quest-card ul {
       margin: 0;
       padding-left: 20px;
       color: var(--ink);
@@ -71,7 +71,15 @@
       line-height: 1.6;
     }
     .ext a { color: var(--gold); font-weight: 800; }
-    th:first-child, td:first-child { text-align: left; }
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3) { text-align: left; }
+    h2.table-title {
+      margin: 4px 0 10px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
@@ -87,25 +95,48 @@
       <img src="class-icons/thief.png" alt="도적">
       <div>
         <h1>도적 퀘스트 가이드</h1>
-        <p class="note" style="margin:0">트리아 시즌 도적 레벨 퀘스트 요약. 15레벨 비급(듀얼 대거)은 쌍단검에 필수입니다.</p>
+        <p class="note" style="margin:0">트리아 시즌 도적 레벨 퀘스트. 15레벨 비급 (듀얼 대거)는 쌍단검에 필수입니다.</p>
       </div>
     </div>
 
-    <p class="ext">공식 가이드북·업데이트 공지와 커뮤니티 공략을 참고해 정리했습니다.
-      <a href="https://lineageclassic.plaync.com/ko-kr/guidebook/list" target="_blank" rel="noopener">공식 가이드북</a> ·
-      <a href="https://lineageclassic.plaync.com/ko-kr/board/update/view?articleId=6b0f51702f6f863e479f6ced" target="_blank" rel="noopener">12/2 업데이트 공지</a>
+    <p class="ext">공식 업데이트·가이드북 체계와 커뮤니티 공략을 참고해 정리했습니다.
+      <a href="https://lineageclassic.plaync.com/ko-kr/guidebook/view?title=%EB%A0%88%EB%B2%A8%20%ED%80%98%EC%8A%A4%ED%8A%B8" target="_blank" rel="noopener">공식 가이드북 · 레벨 퀘스트</a> ·
+      <a href="https://lineageclassic.plaync.com/ko-kr/board/update/view?articleId=6b0f51702f6f863e479f6ced" target="_blank" rel="noopener">12/2 업데이트 공지</a> ·
+      <a href="quest-class.html">다른 클래스 퀘스트</a>
     </p>
 
+    <h2 class="table-title">도적 레벨 퀘스트</h2>
+    <p class="note">15 · 30 · 45 · 50 순서로 진행합니다. 이전 단계를 끝내야 다음 퀘스트를 받을 수 있습니다.</p>
     <div class="scroll" style="margin-bottom:18px">
       <table>
         <thead>
-          <tr><th>레벨</th><th>시작</th><th>보상</th></tr>
+          <tr><th>레벨</th><th>시작 위치</th><th>시작 NPC</th><th>보상</th></tr>
         </thead>
         <tbody>
-          <tr><td>15</td><td>트리아 여관 · 켈반</td><td>비급 (듀얼 대거)</td></tr>
-          <tr><td>30</td><td>트리아 지역</td><td>가죽 파우치</td></tr>
-          <tr><td>45</td><td>트리아 지역</td><td>방랑자의 단검</td></tr>
-          <tr><td>50</td><td>트리아 지역</td><td>밤바람 장화</td></tr>
+          <tr>
+            <td>15</td>
+            <td>트리아 마을 여관</td>
+            <td>켈반</td>
+            <td>비급 (듀얼 대거)</td>
+          </tr>
+          <tr>
+            <td>30</td>
+            <td>트리아 지역</td>
+            <td>—</td>
+            <td>가죽 파우치</td>
+          </tr>
+          <tr>
+            <td>45</td>
+            <td>트리아 지역</td>
+            <td>—</td>
+            <td>방랑자의 단검</td>
+          </tr>
+          <tr>
+            <td>50</td>
+            <td>트리아 지역</td>
+            <td>—</td>
+            <td>밤바람 장화</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -127,11 +158,21 @@
     </div>
 
     <div class="quest-card">
+      <h2>30 · 45 · 50 요약</h2>
+      <ul>
+        <li><b>30</b> — 보상 <b>가죽 파우치</b> (도적 전용 보조 장비 슬롯).</li>
+        <li><b>45</b> — 보상 <b>방랑자의 단검</b> (작/큰 9/6, 근거리 대미지 +1, 재질 은, 무게 45).</li>
+        <li><b>50</b> — 보상 <b>밤바람 장화</b>.</li>
+        <li>30·45·50 시작 NPC·재료 동선은 추가 확인되는 대로 보강합니다.</li>
+      </ul>
+    </div>
+
+    <div class="quest-card">
       <h2>체크 포인트</h2>
       <ol>
-        <li>비급 (듀얼 대거)는 이 퀘스트로만 얻을 수 있습니다.</li>
+        <li>비급 (듀얼 대거)는 이 퀘스트로만 얻을 수 있어, 쌍단검을 쓰려면 15레벨에 반드시 진행합니다.</li>
         <li>유령 해적은 푸른 빛으로 일반 해적과 구분됩니다.</li>
-        <li>30·45·50 보상(가죽 파우치 / 방랑자의 단검 / 밤바람 장화)은 상단 표 참고. 세부 동선은 추가 정리 예정입니다.</li>
+        <li>다른 클래스(군주·기사·요정·마법사) 레벨 퀘스트는 <a href="quest-class.html" style="color:var(--gold)">클래스별 퀘스트</a>에서 확인하세요.</li>
       </ol>
     </div>
 

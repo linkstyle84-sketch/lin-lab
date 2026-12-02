@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="speed.css">
-  <link rel="stylesheet" href="items.css?v=33">
+  <link rel="stylesheet" href="items.css?v=34">
   <link rel="stylesheet" href="topnav.css?v=1">
 </head>
 <body class="gear-db spell-db pop-db">
@@ -32,12 +32,13 @@
       </nav>
     </div>
     <h1>마법</h1>
-    <div class="cats cats5">
+    <div class="cats cats6">
   <button type="button" class="on" data-cls="">ALL</button>
   <button type="button" data-cls="군주"><img src="class-icons/lord.png" alt="">군주</button>
   <button type="button" data-cls="기사"><img src="class-icons/knight.png" alt="">기사</button>
   <button type="button" data-cls="요정"><img src="class-icons/elf.png" alt="">요정</button>
   <button type="button" data-cls="마법사"><img src="class-icons/mage.png" alt="">마법사</button>
+  <button type="button" data-cls="도적"><img src="class-icons/thief.png" alt="">도적</button>
     </div>
     <div class="find-row">
       <input class="find" type="search" placeholder="마법명, 효과, 마법서 검색" aria-label="검색">
@@ -77,7 +78,7 @@
       if (ip && !ip.hidden) ip.hidden = true; else closePop();
     });
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    var CLS = { 군주: 'lord', 기사: 'knight', 요정: 'elf', 마법사: 'mage' };
+    var CLS = { 군주: 'lord', 기사: 'knight', 요정: 'elf', 마법사: 'mage', 도적: 'thief' };
     var rows = document.getElementById('rows');
     var input = document.querySelector('.find');
     var count = document.getElementById('count');

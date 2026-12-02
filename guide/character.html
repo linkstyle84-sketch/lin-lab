@@ -2302,7 +2302,7 @@
       return '<div class="tip-row">' +
         (d.i ? '<img src="dolls/' + d.i + '" alt="">' : '') +
         '<div class="tip-body"><div class="tip-title">' + escapeHtml(d.n) +
-        (d.stage ? ' (' + d.stage + '단계)' : '') + '</div>' +
+        (Number(d.stage) === 0 ? ' (이벤트)' : (d.stage ? ' (' + d.stage + '단계)' : '')) + '</div>' +
         (d.fx ? '<div class="tip-sub">' + escapeHtml(d.fx) + '</div>' : '') +
         '</div></div>';
     }

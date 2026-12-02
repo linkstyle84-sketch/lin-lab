@@ -2039,6 +2039,7 @@ function dollBonusFrom(hit) {
     name: hit.n,
     fx: hit.fx || '',
     icon: hit.i || '',
+    ac: Number(hit.ac) || 0,
     dmg: Number(hit.dmg) || 0,
     acc: Number(hit.acc) || 0,
     meleeDmg: Number(hit.meleeDmg) || 0,
@@ -2046,6 +2047,10 @@ function dollBonusFrom(hit) {
     rangedDmg: Number(hit.rangedDmg) || 0,
     rangedAcc: Number(hit.rangedAcc) || 0,
     sp: Number(hit.sp) || 0,
+    hp: Number(hit.hp) || 0,
+    mp: Number(hit.mp) || 0,
+    dr: Number(hit.dr) || 0,
+    weight: Number(hit.weight) || 0,
   };
 }
 
@@ -2090,6 +2095,7 @@ function renderDollPick() {
   if (sum) {
     const b = dollBonusFrom(d);
     const bits = [];
+    if (b.ac) bits.push(`AC -${b.ac}`);
     if (b.dmg) bits.push(`추타 +${b.dmg}`);
     if (b.acc) bits.push(`명중 +${b.acc}`);
     if (b.meleeDmg) bits.push(`근댐 +${b.meleeDmg}`);
@@ -2097,6 +2103,10 @@ function renderDollPick() {
     if (b.rangedDmg) bits.push(`원댐 +${b.rangedDmg}`);
     if (b.rangedAcc) bits.push(`원명 +${b.rangedAcc}`);
     if (b.sp) bits.push(`SP +${b.sp}`);
+    if (b.hp) bits.push(`HP +${b.hp}`);
+    if (b.mp) bits.push(`MP +${b.mp}`);
+    if (b.dr) bits.push(`리덕 +${b.dr}`);
+    if (b.weight) bits.push(`무게 +${b.weight}`);
     sum.innerHTML = bits.length ? paintNums(bits.join(' · ')) : '';
   }
 }
@@ -2106,7 +2116,7 @@ function renderDollPickList() {
   if (!box) return;
   const list = typeof DBDOLLS !== 'undefined' ? (DBDOLLS || []) : [];
   const cur = currentDollId();
-  const stages = [1, 2, 3];
+  const stages = [0, 1, 2, 3];
   box.innerHTML = stages.map((stage) => {
     const dolls = list.filter((d) => Number(d.stage) === stage);
     if (!dolls.length) return '';
@@ -2115,7 +2125,8 @@ function renderDollPickList() {
       const src = dollIconSrc(d);
       return `<button type="button" class="buff-pick-ico${on ? ' on' : ''}" data-doll-pick="${esc(d.id)}" aria-pressed="${on ? 'true' : 'false'}"><img alt="" src="${src}"><span>${esc(d.n)}</span><span class="fx">${esc(d.fx || '')}</span></button>`;
     }).join('');
-    return `<h3 class="doll-stage-h">${stage}단계</h3><div class="buff-pick-grid">${items}</div>`;
+    const title = stage === 0 ? '이벤트' : `${stage}단계`;
+    return `<h3 class="doll-stage-h">${title}</h3><div class="buff-pick-grid">${items}</div>`;
   }).join('');
 }
 

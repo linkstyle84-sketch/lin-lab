@@ -464,13 +464,18 @@
         if (dolls[di].id === id) {
           var d = dolls[di];
           return {
+            ac: Number(d.ac) || 0,
             dmg: Number(d.dmg) || 0,
             acc: Number(d.acc) || 0,
             meleeDmg: Number(d.meleeDmg) || 0,
             meleeAcc: Number(d.meleeAcc) || 0,
             rangedDmg: Number(d.rangedDmg) || 0,
             rangedAcc: Number(d.rangedAcc) || 0,
-            sp: Number(d.sp) || 0
+            sp: Number(d.sp) || 0,
+            hp: Number(d.hp) || 0,
+            mp: Number(d.mp) || 0,
+            dr: Number(d.dr) || 0,
+            weight: Number(d.weight) || 0
           };
         }
       }

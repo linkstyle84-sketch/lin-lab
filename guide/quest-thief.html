@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>도적 퀘스트 가이드 | 도건 린클 연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="speed.css">
+  <link rel="stylesheet" href="topnav.css?v=1">
+  <style>
+    .quest-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0 0 18px;
+    }
+    .quest-hero img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: rgba(228, 195, 106, 0.08);
+      border: 1px solid var(--line);
+    }
+    .quest-card {
+      margin: 0 0 18px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(228, 195, 106, 0.06);
+    }
+    .quest-card h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+    .quest-card ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.7;
+    }
+    .quest-card li { margin: 0 0 6px; }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .meta span {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .meta b { color: var(--ink); font-weight: 900; }
+    .ext {
+      margin: 0 0 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .ext a { color: var(--gold); font-weight: 800; }
+    th:first-child, td:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="site-topnav" aria-label="바로가기">
+      <a href="/">홈</a><span class="sep">·</span>
+      <a href="quest-class.html">클래스별 퀘스트</a><span class="sep">·</span>
+      <a href="items-weapon.html">아이템DB</a><span class="sep">·</span>
+      <a href="monsters.html">몬스터DB</a><span class="sep">·</span>
+      <a href="/dps/">무기DPS측정기</a>
+    </nav>
+    <div class="quest-hero">
+      <img src="class-icons/thief.png" alt="도적">
+      <div>
+        <h1>도적 퀘스트 가이드</h1>
+        <p class="note" style="margin:0">트리아 시즌 도적 레벨 퀘스트 요약. 15레벨 비급(듀얼 대거)은 쌍단검에 필수입니다.</p>
+      </div>
+    </div>
+
+    <p class="ext">공식 가이드북·업데이트 공지와 커뮤니티 공략을 참고해 정리했습니다.
+      <a href="https://lineageclassic.plaync.com/ko-kr/guidebook/list" target="_blank" rel="noopener">공식 가이드북</a> ·
+      <a href="https://lineageclassic.plaync.com/ko-kr/board/update/view?articleId=6b0f51702f6f863e479f6ced" target="_blank" rel="noopener">12/2 업데이트 공지</a>
+    </p>
+
+    <div class="scroll" style="margin-bottom:18px">
+      <table>
+        <thead>
+          <tr><th>레벨</th><th>시작</th><th>보상</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>15</td><td>트리아 여관 · 켈반</td><td>비급 (듀얼 대거)</td></tr>
+          <tr><td>30</td><td>트리아 지역</td><td>가죽 파우치</td></tr>
+          <tr><td>45</td><td>트리아 지역</td><td>방랑자의 단검</td></tr>
+          <tr><td>50</td><td>트리아 지역</td><td>밤바람 장화</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quest-card">
+      <h2>15레벨 · 듀얼 대거 (필수)</h2>
+      <div class="meta">
+        <span>조건 <b>도적 15레벨</b></span>
+        <span>시작 NPC <b>켈반</b></span>
+        <span>보상 <b>비급 (듀얼 대거)</b></span>
+      </div>
+      <ol>
+        <li><b>켈반</b> — 트리아 마을 여관 북편. 대화 후 대장간 뒤 <b>로닉</b>으로 안내받습니다.</li>
+        <li><b>로닉</b> — 대장간 뒤편. 해적 토벌 의뢰를 받고 연금술사 메릴 근처 <b>보보나</b>로 갑니다. (대장간은 말하는 두루마리로 이동 가능)</li>
+        <li><b>보보나</b> — 유물 수집가 텔레포트 후 동북쪽. <b>해적의 두건</b>을 요구합니다.</li>
+        <li>마을 동남~동쪽 필드(오크·아울베어 지역)에서 해적 시리즈를 잡고 두건을 가져온 뒤, 다시 <b>푸른 두건</b>(유령 해적 칼잡이·푸른 빛)을 가져갑니다.</li>
+        <li><b>로닉 → 켈반</b> 순으로 보고하면 비급을 받습니다. 사용 시 듀얼 대거 패시브가 적용되어 단검 2개 착용이 가능합니다.</li>
+      </ol>
+    </div>
+
+    <div class="quest-card">
+      <h2>체크 포인트</h2>
+      <ol>
+        <li>비급 (듀얼 대거)는 이 퀘스트로만 얻을 수 있습니다.</li>
+        <li>유령 해적은 푸른 빛으로 일반 해적과 구분됩니다.</li>
+        <li>30·45·50 보상(가죽 파우치 / 방랑자의 단검 / 밤바람 장화)은 상단 표 참고. 세부 동선은 추가 정리 예정입니다.</li>
+      </ol>
+    </div>
+
+    <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
+  </div>
+  <script src="/count.js?v=6"></script>
+  <script>if (window.LinCount && LinCount.hitSite) LinCount.hitSite('quest-thief', false);</script>
+</body>
+</html>

@@ -1087,7 +1087,7 @@
   <script src="member-config.js"></script>
   <script src="member.js"></script>
   <script src="db-stack.js"></script>
-  <script src="db-gear.js"></script>
+  <script src="db-gear.js?v=20261203"></script>
   <script src="db-buffs.js"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
@@ -2189,6 +2189,7 @@
       if (isThiefPreview(sheet.cls)) sheet.level = 1;
       setClass(sheet.cls || '요정', false);
       pruneBuffsForClass();
+      pruneGearForClass();
       document.getElementById('alignment').value = sheet.alignment || '뉴트럴';
       FIELDS.forEach(function (id) {
         var el = document.getElementById(id);
@@ -2719,6 +2720,16 @@
       if (!it || !it.k || !it.k.length) return true;
       return it.k.indexOf(selectedCls) !== -1;
     }
+    function pruneGearForClass() {
+      var gear = (sheet && sheet.gear) || {};
+      var src = window.DBGEAR || {};
+      Object.keys(gear).forEach(function (key) {
+        var g = gear[key];
+        if (key === 'doll' || !g || typeof g !== 'object') return;
+        var it = g.id != null ? src[g.id] : null;
+        if (it && it.n === g.name && !canWearItem(it)) gear[key] = '';
+      });
+    }
     function itemEnchantMax(item) {
       if (editKey === 'doll') return 0;
       var max = item && item.max != null ? Number(item.max) : 15;
@@ -2835,16 +2846,31 @@
       SLOTS.forEach(function (slot) { paintOneSlot(slot, gearEl); });
     }
 
+    function hasCatFilter(key) {
+      return key === 'weapon' || key === 'shield';
+    }
+    function pickCatsForSlot(key) {
+      var src = window.DBGEAR || {};
+      var cats = catsForSlot(key).filter(function (cat) {
+        return Object.keys(src).some(function (id) {
+          var it = src[id];
+          return it && it.c === cat && canWearItem(it) && !(key === 'weapon' && /화살/.test(it.n));
+        });
+      });
+      return ['전체'].concat(cats);
+    }
     function paintWeaponCats() {
       if (!weaponCatsEl) return;
-      if (editKey !== 'weapon') {
+      var cats = hasCatFilter(editKey) ? pickCatsForSlot(editKey) : [];
+      if (cats.length <= 2) {
         weaponCatsEl.hidden = true;
         weaponCatsEl.innerHTML = '';
         return;
       }
+      if (cats.indexOf(weaponCat) === -1) weaponCat = '전체';
       weaponCatsEl.hidden = false;
       weaponCatsEl.innerHTML = '';
-      WEAPON_CATS.forEach(function (cat) {
+      cats.forEach(function (cat) {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'weapon-cat';
@@ -2893,7 +2919,7 @@
           var it = src[id];
           if (!it || !it.n) return;
           if (cats.length && cats.indexOf(it.c) === -1) return;
-          if (key === 'weapon' && weaponCat !== '전체' && it.c !== weaponCat) return;
+          if (hasCatFilter(key) && weaponCat !== '전체' && it.c !== weaponCat) return;
           if (key === 'weapon' && /화살/.test(it.n)) return;
           if (!canWearItem(it)) return;
           if (q && it.n.toLowerCase().indexOf(q) === -1) return;
@@ -3069,7 +3095,7 @@
           max: current.max != null ? Number(current.max) : 15,
           opt: current.opt || ''
         };
-        if (key === 'weapon' && current.cat && WEAPON_CATS.indexOf(current.cat) !== -1) {
+        if (hasCatFilter(key) && current.cat && catsForSlot(key).indexOf(current.cat) !== -1) {
           weaponCat = current.cat;
         }
       }

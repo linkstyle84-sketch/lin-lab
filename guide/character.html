@@ -1087,7 +1087,7 @@
   <script src="member-config.js"></script>
   <script src="member.js"></script>
   <script src="db-stack.js"></script>
-  <script src="db-gear.js?v=20261203"></script>
+  <script src="db-gear.js?v=20261203b"></script>
   <script src="db-buffs.js?v=20261203"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
@@ -1633,7 +1633,42 @@
       if (w) return w;
       w = db.weapons['0 ' + name];
       if (w && w.ne) return w;
-      return null;
+      return itemWeaponSpec(name);
+    }
+    /* DBCOMBAT에 없는 무기(신규 단검 등)는 아이템DB 크기·옵션으로 대체 */
+    function itemWeaponSpec(name) {
+      var hit = null;
+      [window.DBITEMS || {}, window.DBGEAR || {}].some(function (src) {
+        return Object.keys(src).some(function (id) {
+          var it = src[id];
+          if (it && it.n === name && Array.isArray(it.s) && it.s.length >= 2) { hit = it; return true; }
+          return false;
+        });
+      });
+      if (!hit) return null;
+      var opts = Array.isArray(hit.o) ? hit.o : String(hit.o || '').split(/\s*,\s*/);
+      var f = 0;
+      var a = 0;
+      opts.forEach(function (o) {
+        var m = String(o).match(/근거리 대미지 \+(\d+)/);
+        if (m) f += Number(m[1]);
+        m = String(o).match(/근거리 명중 \+(\d+)/);
+        if (m) a += Number(m[1]);
+      });
+      return {
+        n: name, t: hit.c || '', s: Number(hit.s[0]) || 0, l: Number(hit.s[1]) || 0,
+        a: a, f: f, u: 0, spell: 0, sp: 0, dx: 0, m: hit.m || '', ne: /불가/.test(String(hit.e || ''))
+      };
+    }
+    function offhandDagger() {
+      if (selectedCls !== '도적') return null;
+      var raw = sheet && sheet.gear && sheet.gear.shield;
+      if (!raw || typeof raw !== 'object') return null;
+      var def = raw.id != null ? (window.DBGEAR || {})[raw.id] : null;
+      if (!(def && def.kind === 'weapon') && raw.cat !== '단검') return null;
+      var name = gearLabel(raw);
+      var enchant = Number(raw.enchant) || 0;
+      return { name: name, enchant: enchant, weapon: lookupWeaponCombat(name, enchant) };
     }
     function buffCombatBonus() {
       var on = ensureBuffs();
@@ -1777,9 +1812,10 @@
       var mr = mrByWis(wis);
       var weight = num('weight');
       var levelDmgLabel = (selectedCls === '요정') ? '레벨 원거리대미지' : '레벨 근거리대미지';
+      var weaponWord = offhandDagger() ? ' 주무기 상세' : ' 무기 상세';
       var weaponTitle = atk.weaponName
-        ? ((atk.enchant > 0 ? ('+' + atk.enchant + ' ') : '') + atk.weaponName + ' 무기 상세')
-        : '무기 상세';
+        ? ((atk.enchant > 0 ? ('+' + atk.enchant + ' ') : '') + atk.weaponName + weaponWord)
+        : weaponWord.trim();
       var undeadLine = '—';
       if (atk.weapon && atk.undeadBase > 0) {
         undeadLine = '1~' + atk.undeadBase + (atk.encStep ? ('+' + atk.encStep) : '') +
@@ -1816,6 +1852,33 @@
           )
           : '<div class="sub">무기 미장착</div>'
       );
+      var off = offhandDagger();
+      if (off) {
+        var ow = off.weapon;
+        var offTitle = (off.enchant > 0 ? ('+' + off.enchant + ' ') : '') + off.name + ' 보조무기 상세 (쌍단검)';
+        var offUndead = '없음';
+        if (ow) {
+          var om = ow.m || '';
+          var ou = (om === '은' || om === '미스릴' || om === '오리하루콘')
+            ? ((Number(ow.u) || 0) > 0 ? Number(ow.u) : 10)
+            : (Number(ow.u) || 0);
+          var oStep = ow.ne ? 0 : Math.max(0, off.enchant);
+          if (ou > 0) offUndead = '1~' + ou + (oStep ? ('+' + oStep) : '') + ' (언댐 범위 1~' + (ou + oStep) + ')';
+        }
+        var offOpt = [];
+        if (ow && ow.f) offOpt.push('근거리 대미지' + signed(ow.f));
+        if (ow && ow.a) offOpt.push('명중' + signed(ow.a));
+        html += block(offTitle,
+          ow
+            ? (
+              line('작몹 대미지', ow.s + ' <span class="muted">(대미지 범위 1~' + ow.s + ')</span>') +
+              line('큰몹 대미지', ow.l + ' <span class="muted">(대미지 범위 1~' + ow.l + ')</span>') +
+              line('옵션', offOpt.length ? offOpt.join(', ') : '없음') +
+              line('언데드 대미지', offUndead)
+            )
+            : '<div class="sub">무기 수치 정보 없음</div>'
+        );
+      }
       var meleeWeapon = !!(atk.weapon && !atk.isBow);
       var rangedWeapon = !!(atk.weapon && atk.isBow);
       html += block('STR ' + str + ' 상세',

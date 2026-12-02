@@ -449,6 +449,11 @@
         }
       }
     }
+    out.dollId = (function () {
+      var raw = s.gear && s.gear.doll;
+      if (!raw) return null;
+      return typeof raw === 'string' ? raw : (raw.id || null);
+    })();
     out.dollBonus = (function () {
       var raw = s.gear && s.gear.doll;
       if (!raw) return null;
@@ -514,7 +519,7 @@
       selectedElf: source.selectedElf, selectedKnight: source.selectedKnight,
       seq: source.seq, sortKey: source.sortKey, sortDir: source.sortDir,
       selectedId: source.selectedId, materials: source.materials || {},
-      dollBonus: source.dollBonus || null
+      dollBonus: source.dollBonus || null, dollId: source.dollId || null
     };
   }
 

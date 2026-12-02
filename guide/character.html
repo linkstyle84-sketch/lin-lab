@@ -1274,6 +1274,10 @@
     function classLcId() {
       return CLASS_LC[selectedCls] || 'elf';
     }
+    /* 도적 WIS·MP 성장 = 군주 */
+    function wisLcId() {
+      return selectedCls === '도적' ? 'prince' : classLcId();
+    }
     function statFloor(id) {
       var base = classBase();
       return Number(base[id]) || 1;
@@ -1335,7 +1339,7 @@
     }
     /* lcinfo.io/classes — WIS → 레벨당 MP 성장 */
     function mpGainPerLevel(wis) {
-      var id = classLcId();
+      var id = wisLcId();
       var o = 0;
       var min = 0;
       var max = 0;
@@ -1361,7 +1365,7 @@
       return { min: Math.floor(min), max: Math.ceil(max), avg: o };
     }
     function baseMpAt1() {
-      var id = classLcId();
+      var id = wisLcId();
       return id === 'prince' ? 2 : id === 'knight' ? 1 : id === 'elf' ? 4 : 6;
     }
     function calcMpRange(level, wis) {
@@ -1909,7 +1913,13 @@
           ' <span class="muted">(대기 3초 / 이동 6초 / 전투 12초)</span>') +
         line('최대 소지 무게(STR+CON)', String(weight))
       );
+      var mpGain = mpGainPerLevel(wis);
+      var wisMpNote = (selectedCls === '도적' || selectedCls === '군주')
+        ? ' <span class="muted">(군주·도적 동일)</span>'
+        : '';
       html += block('WIS ' + wis + ' 상세',
+        line('레벨당 MP', mpGain.min + '~' + mpGain.max +
+          ' <span class="muted">(평균 ' + mpGain.avg + ')</span>' + wisMpNote) +
         line('최대MP', String(displayMp)) +
         line('MP 회복(틱)', String(mpTick)) +
         line('마법 방어력(MR)', mr + '%')

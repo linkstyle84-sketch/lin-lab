@@ -1154,14 +1154,14 @@
     var LEVEL_MIN = 1;
     var LEVEL_MAX = 99;
     var STR_CAP_CLASSES = { '군주': 1, '기사': 1, '도적': 1 };
-    /* 도적: 레벨 1 고정 프리뷰 (실측 데이터 전) */
+    /* 도적: CON·레벨당 HP는 요정과 동일. (구 프리뷰 잠금 해제) */
     function isThiefPreview(cls) {
-      return (cls || selectedCls) === '도적';
+      return false;
     }
     function thiefLevelCap() {
       return isThiefPreview() ? 1 : LEVEL_MAX;
     }
-    /* lcinfo.io/classes 클래스 id (도적은 사이트 미제공 → 요정 성장 사용) */
+    /* lcinfo.io/classes 클래스 id (도적 CON·HP 성장 = 요정) */
     var CLASS_LC = {
       '군주': 'prince',
       '기사': 'knight',
@@ -1824,7 +1824,13 @@
         line('마법 보너스', '<span class="muted">준비중</span>') +
         line('SP', '<span class="muted">준비중</span>')
       );
+      var hpGain = hpGainPerLevel(con);
+      var conHpNote = (selectedCls === '도적' || selectedCls === '요정')
+        ? ' <span class="muted">(요정·도적 동일)</span>'
+        : '';
       html += block('CON ' + con + ' 상세',
+        line('레벨당 HP', hpGain.min + '~' + hpGain.max +
+          ' <span class="muted">(평균 ' + hpGain.avg + ')</span>' + conHpNote) +
         line('최대HP', String(displayHp)) +
         line('HP 회복(틱)', hpTick.min + '~' + hpTick.max +
           ' <span class="muted">(대기 3초 / 이동 6초 / 전투 12초)</span>') +

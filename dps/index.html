@@ -507,6 +507,9 @@ body.class-elf .knight-only { display: none; }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .hero-id { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .weapon-art { width: 64px; height: 64px; object-fit: none; image-rendering: auto; flex: none; background: #101010; border: 1px solid var(--line-dim); box-sizing: content-box; }
+.hero-arts { display: flex; gap: 6px; flex: none; }
+.hero-arts .weapon-art { width: 52px; height: 52px; }
+.dual-slot-label { color: var(--gold); font-weight: 900; margin-right: 4px; }
 .kicker { color: var(--text); font-size: 14px; letter-spacing: 0; }
 .hero h3 { margin: 4px 0; font-size: 26px; font-weight: 400; color: var(--gold); }
 .hero h3 .num { font-size: 26px; }
@@ -2576,9 +2579,6 @@ const DETAIL_VIEWS = {
 function weaponFactLine(result) {
   if (!result || result.empty || result.missing || !result.parts) return '';
   const opt = weaponOption(result.name);
-  if (result.dual) {
-    return result.dual.label + ' · 추가타 ' + (result.dual.p * 100).toFixed(0) + '%';
-  }
   const mats = state.materials || {};
   const mat = Object.prototype.hasOwnProperty.call(mats, result.name)
     ? (mats[result.name] || '미입력')
@@ -2600,10 +2600,9 @@ function detailView() {
   return DETAIL_VIEWS[state.detailKey] || DETAIL_VIEWS.dpsSmall;
 }
 
-function buildLines(result) {
-  if (!result || result.empty) return ['무기를 고르면 계산이 여기에 나옵니다.'];
-  if (result.missing) return [`${result.enchant} ${result.name} 이 무기DB에 없습니다.`];
-  const view = detailView();
+function weaponCalcLines(result, view, heading) {
+  if (!result || result.empty) return [heading, '무기를 고르면 계산이 여기에 나옵니다.'];
+  if (result.missing) return [heading, `+${result.enchant} ${result.name} 이 무기DB에 없습니다.`];
   const p = result.parts;
   const statName = knightLike(state.cls) || result.type !== '활' ? 'STR' : 'DEX';
   const weaponDice = view.large ? p.weaponDiceLarge : p.weaponDice;
@@ -2624,15 +2623,18 @@ function buildLines(result) {
   if (p.levelDmg) dmgBits.push(`레벨 ${fmtNum(p.levelDmg)}`);
   if (p.statDmg) dmgBits.push(`${statName} ${fmtNum(p.statDmg)}`);
   if (p.dr) dmgBits.push(`리덕 -${fmtNum(p.dr)}`);
-  const lines = [undeadBlocked
+  const lines = [heading];
+  lines.push(undeadBlocked
     ? `${view.hit} 1타 — (언데드 추타 없음)`
-    : `${view.hit} 1타 ${fmtNum(avg)} = ${dmgBits.join(' + ')}`];
+    : `${view.hit} 1타 ${fmtNum(avg)} = ${dmgBits.join(' + ')}`);
   const accBits = [`무기 ${fmtNum(p.weaponAcc)}`];
   if (p.encStep) accBits.push(`강화 +${fmtNum(p.encStep)}`);
   if (p.buffAcc) accBits.push(`버프 ${fmtNum(p.buffAcc)}`);
   if (p.levelAcc) accBits.push(`레벨 ${fmtNum(p.levelAcc)}`);
   if (p.statAcc) accBits.push(`${statName} ${fmtNum(p.statAcc)}`);
   lines.push(`명중 ${fmtNum(result.acc)} = ${accBits.join(' + ')}`);
+  const facts = weaponFactLine(result);
+  if (facts) lines.push(facts);
   if (result.weaponNote) lines.push(result.weaponNote);
   if (result.pierceApplied) {
     lines.push(`관통 적용: 입력 AC ${fmtNum(result.acInput)} → 계산 AC ${fmtNum(result.acUsed)} (+${fmtNum(result.pierceApplied)})`);
@@ -2641,17 +2643,55 @@ function buildLines(result) {
   }
   if (result.hitNote) lines.push('명중률 데이터 없음');
   else if (result.erApplied) lines.push(`명중률 ${result.hitRate.toFixed(1)}% = 테이블 ${result.tableHit.toFixed(1)}% − ER ${fmtNum(state.er)}`);
-  else lines.push(`명중률 ${result.hitRate.toFixed(1)}%`);
+  else if (result.hitRate != null) lines.push(`명중률 ${result.hitRate.toFixed(1)}%`);
+  const soloDps = (result.aps != null && result.hitRate != null && !undeadBlocked)
+    ? dpsOf(avg, result.hitRate, result.aps)
+    : Number(result[state.detailKey] ?? result.dpsSmall);
   if (undeadBlocked) lines.push(`${view.label} 없음`);
   else if (result.apsNote === '활만' || result.apsNote === '근거리만') lines.push(`공속 ${result.apsNote}. 이 무기는 이 클래스 DPS에 넣지 않습니다.`);
   else if (result.aps == null || result.hitRate == null) lines.push('이 변신에는 이 무기 공속이 없습니다.');
-  else lines.push(`${view.label} ${fmtNum(avg)} × 명중률 ${result.hitRate.toFixed(1)}% × 공속 ${fmtAps(result.aps)} = 최종 DPS ${Number(result[state.detailKey] ?? result.dpsSmall).toFixed(1)}`);
-  if (result.dual) {
-    const off = result.dual.off;
-    const pPct = (result.dual.p * 100).toFixed(0);
-    lines.push(`쌍단검: 주무기 매 스윙 + 보조 ${pPct}% (같은 공속 프레임). 보조 +${off.enchant} ${off.name}`);
-    lines.push(`기대 DPS = 주 DPS + ${pPct}% × 보조 DPS`);
+  else lines.push(`단독 DPS ${fmtNum(avg)} × 명중률 ${result.hitRate.toFixed(1)}% × 공속 ${fmtAps(result.aps)} = ${soloDps.toFixed(1)}`);
+  return lines;
+}
+
+function buildLines(result) {
+  if (!result || result.empty) return ['무기를 고르면 계산이 여기에 나옵니다.'];
+  if (result.missing) return [`${result.enchant} ${result.name} 이 무기DB에 없습니다.`];
+  const view = detailView();
+  if (!result.dual) {
+    const lines = weaponCalcLines(result, view, `+${result.enchant} ${result.name}`);
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].startsWith('단독 DPS ')) {
+        lines[i] = lines[i].replace('단독 DPS ', view.label + ' ').replace(/ = ([0-9.]+)$/, ' = 최종 DPS $1');
+      }
+    }
+    return lines.slice(1);
   }
+
+  const off = result.dual.off;
+  const pPct = (result.dual.p * 100).toFixed(0);
+  const mainKey = state.detailKey || 'dpsSmall';
+  const mainDps = dpsOf(result[view.avg], result.hitRate, result.aps);
+  const offDps = off && !off.missing ? dpsOf(off[view.avg], off.hitRate, off.aps != null ? off.aps : result.aps) : 0;
+  const combined = Number(result[mainKey] ?? result.dpsSmall);
+
+  const lines = [
+    '【쌍단검 추가타 메커니즘】',
+    '주무기 스윙마다 항상 1타. 추가타가 발동하면 같은 공속 프레임 안에서 보조무기도 1타(총 2타). 미발동이면 주무기만 1타.',
+    `현재 추가타 확률 ${pPct}% (레벨 ${state.level}). 기대 DPS = 주무기 DPS + ${pPct}% × 보조무기 DPS.`,
+    '',
+    ...weaponCalcLines(result, view, `■ 주무기 +${result.enchant} ${result.name}`).map((line, idx) => {
+      if (idx > 0 && line.startsWith('단독 DPS ')) return line.replace('단독 DPS ', '주무기 DPS ').replace(/ = ([0-9.]+)$/, ' = $1');
+      return line;
+    }),
+    '',
+    ...weaponCalcLines(off, view, `■ 보조무기 +${off.enchant} ${off.name}`).map((line, idx) => {
+      if (idx > 0 && line.startsWith('단독 DPS ')) return line.replace('단독 DPS ', '보조무기 DPS(발동 시) ').replace(/ = ([0-9.]+)$/, ' = $1');
+      return line;
+    }),
+    '',
+    `■ 합산 ${view.label} = 주 ${mainDps.toFixed(1)} + ${pPct}% × 보 ${Number(offDps).toFixed(1)} = ${combined.toFixed(1)}`,
+  ];
   return lines;
 }
 
@@ -2702,11 +2742,23 @@ function heroHtml(view) {
   const scoreText = result && !result.missing && !result.empty && undeadSort && !hasUndead(result)
     ? '-'
     : (score == null ? '—' : Number(score).toFixed(1));
-  const title = !picked ? '무기 없음' : result.missing ? '무기 없음' : `+${result.enchant} ${result.name}`;
+  const dual = !!(result && result.dual && result.dual.off);
+  const off = dual ? result.dual.off : null;
+  const title = !picked
+    ? '무기 없음'
+    : result.missing
+      ? '무기 없음'
+      : dual
+        ? `주 +${result.enchant} ${result.name}  ·  보 +${off.enchant} ${off.name}`
+        : `+${result.enchant} ${result.name}`;
   const meta = !result || result.empty || result.missing
     ? '무기를 고르면 계산이 여기에 나옵니다.'
-    : `${result.type} · ${result.transform || '변신 없음'} · 공속 ${result.apsNote || (result.aps == null ? '—' : fmtAps(result.aps))}`;
-  const facts = weaponFactLine(result);
+    : dual
+      ? `쌍단검 · 추가타 ${(result.dual.p * 100).toFixed(0)}% · ${result.transform || '변신 없음'} · 공속 ${result.apsNote || (result.aps == null ? '—' : fmtAps(result.aps))}`
+      : `${result.type} · ${result.transform || '변신 없음'} · 공속 ${result.apsNote || (result.aps == null ? '—' : fmtAps(result.aps))}`;
+  const facts = dual
+    ? `주: ${weaponFactLine(result)} / 보: ${weaponFactLine(off)}`
+    : weaponFactLine(result);
   const chips = SORTS.map(([key, name]) => {
     let val = '—';
     if (result && !result.missing && !result.empty) {
@@ -2716,15 +2768,19 @@ function heroHtml(view) {
     const on = key === (DETAIL_VIEWS[state.detailKey] ? state.detailKey : 'dpsSmall');
     return `<button type="button" class="chip${on ? ' on' : ''}" data-detail-key="${key}" aria-pressed="${on ? 'true' : 'false'}"><span>${name}</span><b>${val}</b></button>`;
   }).join('');
-  const art = result && !result.missing && result.name && typeof WEAPON_IMG !== 'undefined' ? WEAPON_IMG[result.name] : '';
-  const weaponImg = art ? `<img class="weapon-art" alt="" src="${art}">` : '';
+  const mainArt = result && !result.missing && result.name && typeof WEAPON_IMG !== 'undefined' ? WEAPON_IMG[result.name] : '';
+  const offArt = dual && off && off.name && typeof WEAPON_IMG !== 'undefined' ? WEAPON_IMG[off.name] : '';
+  const weaponImg = dual
+    ? `<div class="hero-arts">${mainArt ? `<img class="weapon-art" alt="주무기" src="${mainArt}">` : '<span class="weapon-art"></span>'}${offArt ? `<img class="weapon-art" alt="보조무기" src="${offArt}">` : '<span class="weapon-art"></span>'}</div>`
+    : (mainArt ? `<img class="weapon-art" alt="" src="${mainArt}">` : '');
+  const kicker = dual ? `쌍단검 · ${esc(label)}` : `선택 무기 · ${esc(label)}`;
   return `
     <section class="hero">
       <div class="hero-top">
         <div class="hero-id">
           ${weaponImg}
           <div>
-            <div class="kicker">선택 무기 · ${esc(label)}</div>
+            <div class="kicker">${kicker}</div>
             <h3>${paintNums(title)}</h3>
             <div class="meta">${paintNums(meta)}</div>
             ${facts ? `<div class="meta">${paintNums(facts)}</div>` : ''}
@@ -2736,7 +2792,7 @@ function heroHtml(view) {
         </div>
       </div>
       <div class="chips">${chips}</div>
-      <ul class="lines">${buildLines(result).map((line) => `<li>${paintNums(line)}</li>`).join('')}</ul>
+      <ul class="lines">${buildLines(result).map((line) => `<li>${line ? paintNums(line) : '&nbsp;'}</li>`).join('')}</ul>
     </section>
   `;
 }

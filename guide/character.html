@@ -1103,7 +1103,7 @@
       ring2: ['반지'],
       gloves: ['장갑'],
       belt: ['벨트'],
-      shield: ['방패'],
+      shield: ['방패', '가더', '파우치'],
       weapon: ['단검', '한손검', '양손검', '창', '둔기', '활', '지팡이'],
       boots: ['부츠'],
       doll: []
@@ -1122,7 +1122,7 @@
       { key: 'belt', label: '벨트', l: 59.58, t: 38.25, w: 15.20, h: 11.52 },
       { key: 'ring2', label: '반지(우)', l: 71.44, t: 52.66, w: 15.20, h: 11.52 },
       { key: 'gloves', label: '장갑', l: 44.08, t: 44.36, w: 15.20, h: 11.52 },
-      { key: 'shield', label: '방패', l: 74.93, t: 41.37, w: 15.20, h: 11.52 },
+      { key: 'shield', label: '방패·보조', l: 74.93, t: 41.37, w: 15.20, h: 11.52 },
       { key: 'boots', label: '신발', l: 74.78, t: 76.27, w: 15.20, h: 11.52 }
     ];
     var ELIXIR_ROWS = [
@@ -2849,8 +2849,14 @@
       });
     }
 
+    function catsForSlot(key) {
+      var cats = (SLOT_CATS[key] || []).slice();
+      /* 도적 쌍단검: 방패 슬롯에 보조 단검 */
+      if (key === 'shield' && selectedCls === '도적' && cats.indexOf('단검') === -1) cats.push('단검');
+      return cats;
+    }
     function itemListForSlot(key, query) {
-      var cats = SLOT_CATS[key] || [];
+      var cats = catsForSlot(key);
       var q = String(query || '').trim().toLowerCase();
       var out = [];
       if (key === 'doll') {

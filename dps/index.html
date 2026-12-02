@@ -318,11 +318,18 @@ main { min-width: 0; }
 .thief-dual button { border: 0; border-radius: 0; background: #141414; padding: 8px 0; color: var(--muted); font-weight: 800; }
 .thief-dual button + button { border-left: 1px solid var(--line-dim); }
 .thief-dual button.on { background: #3a3016; color: var(--gold-2); }
-.dual-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.dual-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.dual-tag { flex: none; font-size: 11px; font-weight: 900; color: var(--gold); width: 16px; }
-.dual-line .wpick { flex: 1; min-width: 0; }
-.dual-line select.cell { width: auto; min-width: 58px; }
+.dual-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; }
+.dual-line {
+  display: grid;
+  grid-template-columns: 18px 68px minmax(140px, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dual-tag { font-size: 11px; font-weight: 900; color: var(--gold); text-align: center; }
+.dual-line .wpick { min-width: 0; width: 100%; }
+.dual-line select.cell,
+.dual-line .no-enchant { width: 68px; min-width: 68px; box-sizing: border-box; }
 .tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 0; background: #141414; padding: 6px 0; color: var(--muted); }
 .crest { width: 34px; height: 34px; object-fit: contain; image-rendering: auto; flex: none; pointer-events: none; }
 .tabs button + button { border-left: 1px solid var(--line-dim); }
@@ -2971,17 +2978,19 @@ function renderTable(view) {
       if (!row.name) return `<span class="num">${esc(text)}</span>`;
       return `<button type="button" class="dps-cell num" data-detail="${row.id}" data-detail-key="${key}">${esc(text)}</button>`;
     };
+    const dualGear = (function () {
+      if (!dualActive()) {
+        return `<td class="left">${enchantCell}</td><td class="left grow">${weaponMenu(row.name, { slot: 'main' })}</td>`;
+      }
+      const offOpt = weaponOption(row.offName);
+      const offEnchants = (offOpt && offOpt.enchants ? offOpt.enchants : [6, 7, 8, 9, 10, 11]).map((n) => ({ value: String(n), label: '+' + n }));
+      const offLocked = noEnchantWeapon(row.offName);
+      const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? 9), offEnchants);
+      return `<td class="left grow" colspan="2"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main', onlyType: '단검' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', onlyType: '단검' })}</div></div></td>`;
+    })();
     return `<tr data-id="${row.id}" class="${state.selectedId === row.id ? 'pick' : ''}">
       <td>${rank}</td>
-      <td class="left">${enchantCell}</td>
-      <td class="left grow">${(function () {
-        if (!dualActive()) return weaponMenu(row.name, { slot: 'main' });
-        const offOpt = weaponOption(row.offName);
-        const offEnchants = (offOpt && offOpt.enchants ? offOpt.enchants : [6, 7, 8, 9, 10, 11]).map((n) => ({ value: String(n), label: '+' + n }));
-        const offLocked = noEnchantWeapon(row.offName);
-        const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? 9), offEnchants);
-        return '<div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>' + weaponMenu(row.name, { slot: 'main', onlyType: '단검' }) + '</div><div class="dual-line"><span class="dual-tag">보</span>' + offEnc + weaponMenu(row.offName || '', { slot: 'off', onlyType: '단검' }) + '</div></div>';
-      })()}</td>
+      ${dualGear}
       <td class="left grow">${transformMenu(row.transform)}</td>
       <td class="stat-band" colspan="6"><div class="stat-grid"><span class="num ${apsClass}">${esc(apsText)}</span><span class="num">${esc(hitText)}</span>${dpsCell('dpsSmall')}${dpsCell('dpsLarge')}${dpsCell('dpsUndeadSmall')}${dpsCell('dpsUndeadLarge')}</div></td>
       <td><button type="button" class="ghost small" data-detail="${row.id}">상세보기</button></td>

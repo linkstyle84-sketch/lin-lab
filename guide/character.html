@@ -1122,7 +1122,7 @@
       { key: 'belt', label: '벨트', l: 59.58, t: 38.25, w: 15.20, h: 11.52 },
       { key: 'ring2', label: '반지(우)', l: 71.44, t: 52.66, w: 15.20, h: 11.52 },
       { key: 'gloves', label: '장갑', l: 44.08, t: 44.36, w: 15.20, h: 11.52 },
-      { key: 'shield', label: '방패·보조', l: 74.93, t: 41.37, w: 15.20, h: 11.52 },
+      { key: 'shield', label: '보조선택', l: 74.93, t: 41.37, w: 15.20, h: 11.52 },
       { key: 'boots', label: '신발', l: 74.78, t: 76.27, w: 15.20, h: 11.52 }
     ];
     var ELIXIR_ROWS = [
@@ -2797,9 +2797,13 @@
       if (!label) {
         var guide = document.createElement('span');
         guide.className = 'guide';
-        guide.appendChild(document.createTextNode(slot.label));
-        guide.appendChild(document.createElement('br'));
-        guide.appendChild(document.createTextNode('선택'));
+        if (/선택$/.test(slot.label)) {
+          guide.appendChild(document.createTextNode(slot.label));
+        } else {
+          guide.appendChild(document.createTextNode(slot.label));
+          guide.appendChild(document.createElement('br'));
+          guide.appendChild(document.createTextNode('선택'));
+        }
         btn.appendChild(guide);
       }
       if (icon) {
@@ -2851,8 +2855,10 @@
 
     function catsForSlot(key) {
       var cats = (SLOT_CATS[key] || []).slice();
-      /* 도적 쌍단검: 방패 슬롯에 보조 단검 */
-      if (key === 'shield' && selectedCls === '도적' && cats.indexOf('단검') === -1) cats.push('단검');
+      /* 도적: 보조선택에 단검(쌍단검 보조) 포함 */
+      if (key === 'shield' && selectedCls === '도적') {
+        if (cats.indexOf('단검') === -1) cats.push('단검');
+      }
       return cats;
     }
     function itemListForSlot(key, query) {
@@ -3061,7 +3067,8 @@
           weaponCat = current.cat;
         }
       }
-      document.getElementById('modal-title').textContent = label + ' 선택 · ' + (selectedCls || '');
+      document.getElementById('modal-title').textContent =
+        (/선택$/.test(label) ? label : (label + ' 선택')) + ' · ' + (selectedCls || '');
       document.getElementById('modal-search').value = '';
       pickEnchant = current && typeof current === 'object' ? (Number(current.enchant) || 0) : 0;
       if (key === 'weapon' && !pickEnchant) pickEnchant = Number(sheet.weaponEnchant) || 0;

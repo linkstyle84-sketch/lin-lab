@@ -562,8 +562,12 @@ button.dps-cell:hover { color: var(--gold-2); }
   border: 1px solid var(--line);
 }
 span.cmp-thumb { display: block; }
+.cmp-thumbs { display: flex; gap: 4px; flex: none; align-items: center; }
+.cmp-thumbs .cmp-thumb { width: 48px; height: 48px; }
 .cmp-rank { font-size: 26px; color: var(--gold-2); text-align: center; }
-.cmp-label { font-size: 20px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-label { font-size: 20px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; min-width: 0; }
+.cmp-label:has(.cmp-dual-line) { white-space: normal; }
+.cmp-label .cmp-dual-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-label .num { font-size: 20px; }
 .cmp-line .bar-track { height: 26px; }
 .cmp-score { font-size: 26px; text-align: right; min-width: 72px; }
@@ -2722,6 +2726,23 @@ function weaponThumb(name) {
   return weaponIcon(name, 'cmp-thumb');
 }
 
+function compareWeaponLabel(result) {
+  if (!result || result.missing || result.empty) return '무기 없음';
+  if (result.dual && result.dual.off) {
+    const off = result.dual.off;
+    return `<span class="cmp-dual-line">${paintNums(`주 +${result.enchant} ${result.name}`)}</span><span class="cmp-dual-line">${paintNums(`보 +${off.enchant} ${off.name}`)}</span>`;
+  }
+  return paintNums(`+${result.enchant} ${result.name}`);
+}
+
+function compareWeaponThumb(result) {
+  if (!result || result.missing || result.empty) return weaponThumb('');
+  if (result.dual && result.dual.off) {
+    return `<span class="cmp-thumbs">${weaponThumb(result.name)}${weaponThumb(result.dual.off.name)}</span>`;
+  }
+  return weaponThumb(result.name);
+}
+
 function barHtml(label, value, max) {
   if (value == null) {
     return `<div class="bar-row"><span class="bar-name">${esc(label)}</span><div class="bar-track"><div class="bar-fill" style="width:0%"></div></div><span class="bar-val num">-</span></div>`;
@@ -2836,8 +2857,11 @@ function compareHtml(view) {
   const gains = mode === 'all' ? {} : gainLines(rows, mode);
   const body = rows.map((row, index) => {
     const result = row.item.result;
-    const name = paintNums(`+${result.enchant} ${result.name}`);
-    const thumb = weaponThumb(result.name);
+    const name = compareWeaponLabel(result);
+    const thumb = compareWeaponThumb(result);
+    const ariaName = result.dual && result.dual.off
+      ? `주 +${result.enchant} ${result.name} / 보 +${result.dual.off.enchant} ${result.dual.off.name}`
+      : `+${result.enchant} ${result.name}`;
     if (mode === 'all') {
       const gauges = GAUGES.map(([key, label]) => barHtml(label, gaugeValue(result, key), maxes[key])).join('');
       return `<div class="cmp-weapon"><div class="cmp-head"><span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span><span class="cmp-total">총점 <b class="num">${row.total.toFixed(1)}</b></span></div><div class="cmp-bars">${gauges}</div></div>`;
@@ -2846,7 +2870,7 @@ function compareHtml(view) {
     const shown = val == null ? '-' : val.toFixed(1);
     const width = val == null || singleMax <= 0 ? 0 : Math.max(0, Math.min(100, (val / singleMax) * 100));
     const id = String(row.item.row.id);
-    const check = `<input type="checkbox" class="cmp-check" data-cmp-check="${esc(id)}" aria-label="${esc(result.name)} 추타 비교"${compareChecks.has(id) ? ' checked' : ''}>`;
+    const check = `<input type="checkbox" class="cmp-check" data-cmp-check="${esc(id)}" aria-label="${esc(ariaName)} 추타 비교"${compareChecks.has(id) ? ' checked' : ''}>`;
     const gain = `<span class="cmp-gain">${(gains[index] || []).map((line) => `<span>${paintNums(line)}</span>`).join('')}</span>`;
     return `<div class="cmp-line cmp-pick">${check}<span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span>${gain}<div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div><span class="cmp-score num">${shown}</span></div>`;
   }).join('');

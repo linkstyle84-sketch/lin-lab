@@ -1628,7 +1628,7 @@
     function buffCombatBonus() {
       var on = ensureBuffs();
       var list = buffsForClass(selectedCls);
-      var out = { dmg: 0, acc: 0, meleeDmg: 0, meleeAcc: 0, rangedDmg: 0, rangedAcc: 0, sp: 0, maxDice: false };
+      var out = { dmg: 0, acc: 0, meleeDmg: 0, meleeAcc: 0, rangedDmg: 0, rangedAcc: 0, sp: 0, undead: 0, maxDice: false };
       list.forEach(function (b) {
         if (!on[b.id]) return;
         if (b.maxDice) out.maxDice = true;
@@ -1643,6 +1643,7 @@
           out.acc += acc;
         }
         out.sp += sp;
+        out.undead += Number(b.undead) || 0;
       });
       var doll = dollBonus();
       out.dmg += doll.dmg + doll.rangedDmg;
@@ -1708,6 +1709,7 @@
         else if (mat === '은' || mat === '미스릴' || mat === '오리하루콘') undeadBase = (Number(w.u) || 0) > 0 ? Number(w.u) : 10;
         else undeadBase = Number(w.u) || 0;
       }
+      undeadBase += Number(buffs.undead) || 0;
       var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : encStep) : 0;
       var atkMin = w ? Math.max(0, 1 + totalExtra) : null;
       var atkMax = w ? Math.max(0, small + totalExtra) : null;
@@ -2350,7 +2352,7 @@
       return scope === 'common';
     }
     var BUFF_SORT_ORDER = [
-      '보안서비스', '구독', '청명한기운', '전강',
+      '보안서비스', '구독', '청명한기운', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
       '홀리웨폰', '인챈트웨폰', '블레스웨폰',
       '바운스어택', '브레스오브파이어', '브레스오브어스', '버서커스',

@@ -1551,39 +1551,13 @@ function calcRow(db, profile, row) {
     });
     if (!off.missing && !off.empty && off.type === '단검' && off.parts) {
       const p = dualProcRate(profile.level);
-      // 실측: 주/보 무기명중+강화명중을 합산해 발동·미발동 모든 타에 동일 적용
-      const mainGearAcc = parts.weaponAcc + parts.encStep;
-      const offGearAcc = off.parts.weaponAcc + off.parts.encStep;
-      const sharedAcc = parts.buffAcc + parts.levelAcc + parts.statAcc;
-      const combinedAcc = mainGearAcc + offGearAcc + sharedAcc;
-      const dualTableHit = lookupHit(db, acUsed, combinedAcc);
-      let dualHitRate = null;
-      let dualHitNote = '';
-      if (dualTableHit == null) dualHitNote = '데이터 없음';
-      else dualHitRate = dualTableHit;
+      // 기본 공격은 주무기 명중, 추가타는 보조무기 명중만 적용 (주·보 명중 합산 안 함)
       const dualAps = aps;
-      result.acc = combinedAcc;
-      result.hitRate = dualHitRate;
-      result.hitNote = dualHitNote;
-      result.tableHit = dualTableHit;
-      result.parts.offWeaponAcc = off.parts.weaponAcc;
-      result.parts.offEncStep = off.parts.encStep;
-      result.parts.mainGearAcc = mainGearAcc;
-      result.parts.offGearAcc = offGearAcc;
-      result.dpsSmall = dpsOf(avgHit, dualHitRate, dualAps);
-      result.dpsLarge = dpsOf(avgLarge, dualHitRate, dualAps);
-      result.dpsUndeadSmall = dpsOf(avgUndeadSmall, dualHitRate, dualAps);
-      result.dpsUndeadLarge = dpsOf(avgUndeadLarge, dualHitRate, dualAps);
-      const offDpsSmall = dpsOf(off.avgHit, dualHitRate, dualAps);
-      const offDpsLarge = dpsOf(off.avgLarge, dualHitRate, dualAps);
-      const offDpsUndeadSmall = dpsOf(off.avgUndeadSmall, dualHitRate, dualAps);
-      const offDpsUndeadLarge = dpsOf(off.avgUndeadLarge, dualHitRate, dualAps);
-      off.acc = combinedAcc;
-      off.hitRate = dualHitRate;
-      off.hitNote = dualHitNote;
-      off.tableHit = dualTableHit;
-      off.parts.mainGearAcc = mainGearAcc;
-      off.parts.offGearAcc = offGearAcc;
+      const offDpsSmall = dpsOf(off.avgHit, off.hitRate, dualAps);
+      const offDpsLarge = dpsOf(off.avgLarge, off.hitRate, dualAps);
+      const offDpsUndeadSmall = dpsOf(off.avgUndeadSmall, off.hitRate, dualAps);
+      const offDpsUndeadLarge = dpsOf(off.avgUndeadLarge, off.hitRate, dualAps);
+      off.aps = dualAps;
       off.dpsSmall = offDpsSmall;
       off.dpsLarge = offDpsLarge;
       off.dpsUndeadSmall = offDpsUndeadSmall;
@@ -1592,9 +1566,6 @@ function calcRow(db, profile, row) {
         p,
         off,
         label: `주 +${enchant} ${name} / 보 +${off.enchant} ${off.name}`,
-        combinedAcc,
-        mainGearAcc,
-        offGearAcc,
       };
       result.dpsSmall = round1(result.dpsSmall + p * offDpsSmall);
       result.dpsLarge = round1(result.dpsLarge + p * offDpsLarge);
@@ -2690,13 +2661,8 @@ function weaponCalcLines(result, view, heading) {
     ? `${view.hit} 1타 — (언데드 추타 없음)`
     : `${view.hit} 1타 ${fmtNum(avg)} = ${dmgBits.join(' + ')}`);
   const accBits = [];
-  if (p.mainGearAcc != null && p.offGearAcc != null) {
-    accBits.push(`주무기·강화 ${fmtNum(p.mainGearAcc)}`);
-    accBits.push(`보무기·강화 ${fmtNum(p.offGearAcc)}`);
-  } else {
-    accBits.push(`무기 ${fmtNum(p.weaponAcc)}`);
-    if (p.encStep) accBits.push(`강화 +${fmtNum(p.encStep)}`);
-  }
+  accBits.push(`무기 ${fmtNum(p.weaponAcc)}`);
+  if (p.encStep) accBits.push(`강화 +${fmtNum(p.encStep)}`);
   if (p.buffAcc) accBits.push(`버프 ${fmtNum(p.buffAcc)}`);
   if (p.levelAcc) accBits.push(`레벨 ${fmtNum(p.levelAcc)}`);
   if (p.statAcc) accBits.push(`${statName} ${fmtNum(p.statAcc)}`);
@@ -2743,14 +2709,11 @@ function buildLines(result) {
   const offDps = off && !off.missing ? dpsOf(off[view.avg], off.hitRate, off.aps != null ? off.aps : result.aps) : 0;
   const combined = Number(result[mainKey] ?? result.dpsSmall);
 
-  const gearAcc = result.dual.combinedAcc != null
-    ? `주·보 무기명중+강화 합산 ${fmtNum(result.dual.mainGearAcc)}+${fmtNum(result.dual.offGearAcc)}=${fmtNum(result.dual.mainGearAcc + result.dual.offGearAcc)} (발동/미발동 모든 타 동일)`
-    : '';
   const lines = [
     '【쌍단검 추가타·명중 메커니즘】',
     '주무기 스윙마다 항상 1타. 추가타가 발동하면 같은 공속 프레임 안에서 보조무기도 1타(총 2타). 미발동이면 주무기만 1타.',
-    '명중은 주/보 무기옵션·강화 명중을 합산해, 추가타 발동 여부와 관계없이 모든 1타에 동일 적용한다.',
-    gearAcc,
+    '명중은 주·보 무기를 합산하지 않는다. 기본 공격은 주무기 명중, 추가타는 보조무기 명중으로 따로 판정한다. (버프·레벨·스탯 명중은 양쪽 공통)',
+    `명중 주무기 ${fmtNum(result.acc)} → ${result.hitRate == null ? '—' : result.hitRate + '%'} / 보조무기 ${fmtNum(off.acc)} → ${off.hitRate == null ? '—' : off.hitRate + '%'}`,
     `현재 추가타 확률 ${pPct}% (레벨 ${state.level}). 기대 DPS = 주무기 DPS + ${pPct}% × 보조무기 DPS.`,
     '',
     ...weaponCalcLines(result, view, `■ 주무기 +${result.enchant} ${result.name}`).map((line, idx) => {

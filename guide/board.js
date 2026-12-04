@@ -1574,7 +1574,36 @@
     var deepId = qs('id');
     var draftName = qs('draft');
     show('list');
-    if (deepId) {
+    var editDraft = !!deepId && /^[a-z0-9-]+$/.test(draftName);
+    if (editDraft) {
+      /* ?id=글&draft=초안: 작성자 본인이면 기존 글 수정 창에 초안 본문을 채움 (수정 완료는 직접) */
+      loadList({ keepUrl: true, silent: true });
+      Promise.all([
+        fetch('drafts/' + draftName + '.json', { cache: 'no-store' }).then(function (res) {
+          if (!res.ok) throw new Error('draft');
+          return res.json();
+        }),
+        fetchPostRemote(deepId)
+      ]).then(function (out) {
+        var draft = out[0];
+        var post = out[1] && (out[1].post || out[1]);
+        if (!draft || !draft.title || !post || !post.id) throw new Error('draft');
+        if (!isOwner(post)) {
+          openPost(deepId, { history: 'replace' });
+          say(session() ? '이 글의 작성자만 초안으로 수정할 수 있습니다.' : '로그인 후 다시 열면 수정 창에 초안이 채워집니다.');
+          return;
+        }
+        var merged = {};
+        for (var k in post) merged[k] = post[k];
+        merged.title = draft.title;
+        merged.body = draft.body || '';
+        openCompose(merged);
+        say('수정 초안을 불러왔습니다. 확인 후 수정 완료를 눌러 주세요.');
+      }).catch(function () {
+        openPost(deepId, { history: 'replace' });
+        say('수정 초안을 불러오지 못했습니다.');
+      });
+    } else if (deepId) {
       loadList({ keepUrl: true, silent: true });
       openPost(deepId, { history: 'replace' });
     } else {

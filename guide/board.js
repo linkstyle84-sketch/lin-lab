@@ -482,6 +482,17 @@
     function openCompose(post) {
       editingId = post && post.id ? post.id : '';
       var parsed = parsePrefixFromTitle(post ? post.title : '');
+      if (prefixInput && parsed.prefix) {
+        var hasPrefix = Array.prototype.some.call(prefixInput.options, function (o) {
+          return o.value === parsed.prefix;
+        });
+        if (!hasPrefix) {
+          var opt = document.createElement('option');
+          opt.value = parsed.prefix;
+          opt.textContent = parsed.prefix;
+          prefixInput.appendChild(opt);
+        }
+      }
       if (prefixInput) prefixInput.value = parsed.prefix || '';
       titleInput.value = parsed.title || '';
       images = [];
@@ -750,6 +761,7 @@
       }
       var viewBody = hydrateBodyImages(post.body || '', post.images || []);
       detailBody.innerHTML = renderBody(viewBody);
+      if (window.DgBoardWidgets) DgBoardWidgets.mount(detailBody);
       detailImages.innerHTML = '';
       /* hydrate 후에도 본문에 이미지가 없으면 하단 갤러리로 표시 */
       var bodyHasImg = /<img\b/i.test(viewBody);

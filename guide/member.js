@@ -380,9 +380,22 @@
     return true;
   }
 
+  /* 측정기 탭: 요정 / 기사 / 군주 / 도적 (마법사 등은 요정 탭) */
   function mapClsForDps(cls) {
-    if (cls === '기사' || cls === '군주') return '기사';
+    if (cls === '기사' || cls === '군주' || cls === '도적') return cls;
     return '요정';
+  }
+
+  function dpsKnightLike(cls) {
+    return cls === '기사' || cls === '군주' || cls === '도적';
+  }
+
+  var DPS_ROWS_KEY = { '요정': 'rowsElf', '기사': 'rowsKnight', '군주': 'rowsLord', '도적': 'rowsThief' };
+  var DPS_SELECTED_KEY = { '요정': 'selectedElf', '기사': 'selectedKnight', '군주': 'selectedLord', '도적': 'selectedThief' };
+
+  function gearName(raw) {
+    if (!raw) return '';
+    return typeof raw === 'string' ? raw : (raw.name || raw.n || '');
   }
 
   function defaultSheet() {
@@ -412,11 +425,20 @@
       rows: [], rowsElf: null, rowsKnight: null, selectedElf: null, selectedKnight: null,
       seq: 1, sortKey: null, sortDir: null, selectedId: null, materials: {}
     };
+    var baseCls = out.cls;
     var cls = mapClsForDps(s.cls);
+    var knight = dpsKnightLike(cls);
     var weaponRaw = s.gear && s.gear.weapon;
-    var weaponName = !weaponRaw ? '' : (typeof weaponRaw === 'string' ? weaponRaw : (weaponRaw.name || weaponRaw.n || ''));
+    var weaponName = gearName(weaponRaw);
     var enchant = Number(s.weaponEnchant) || 0;
     if (!enchant && weaponRaw && typeof weaponRaw === 'object') enchant = Number(weaponRaw.enchant) || 0;
+    /* 도적 쌍단검: 내 캐릭터의 보조선택 칸에 단검이 있으면 보조무기 */
+    var offRaw = cls === '도적' && s.gear ? s.gear.shield : null;
+    var gearDb = (typeof window !== 'undefined' && window.DBGEAR) || {};
+    var offIsDagger = !!(offRaw && typeof offRaw === 'object' && (offRaw.cat === '단검' ||
+      (offRaw.id != null && gearDb[offRaw.id] && gearDb[offRaw.id].kind === 'weapon')));
+    var offName = offIsDagger ? gearName(offRaw) : '';
+    var offEnchant = offName ? (Number(offRaw.enchant) || 0) : 0;
     out.sheet = s;
     out.cls = cls;
     out.level = Number(s.level) || 1;
@@ -426,11 +448,11 @@
     out.str = Number(s.str) || 10;
     out.dex = Number(s.dex) || 10;
     out.knightStat = out.str;
-    out.stat = cls === '기사' ? out.str : out.dex;
+    out.stat = knight ? out.str : out.dex;
     out.elfStatMode = 'dex';
     if (s.buffs && typeof s.buffs === 'object') {
       out.buffs = Object.assign({}, s.buffs);
-      if (cls === '기사') out.buffsKnight = Object.assign({}, s.buffs);
+      if (knight) out.buffsKnight = Object.assign({}, s.buffs);
       else out.buffsElf = Object.assign({}, s.buffs);
       var list = (typeof window !== 'undefined' && window.DBBUFFS) ? window.DBBUFFS : [];
       for (var i = 0; i < list.length; i++) {
@@ -441,11 +463,11 @@
         if (Number.isFinite(addStr) && addStr > 0) {
           out.str += addStr;
           out.knightStat += addStr;
-          if (cls === '기사') out.stat += addStr;
+          if (knight) out.stat += addStr;
         }
         if (Number.isFinite(addDex) && addDex > 0) {
           out.dex += addDex;
-          if (cls !== '기사') out.stat += addDex;
+          if (!knight) out.stat += addDex;
         }
       }
     }
@@ -487,28 +509,38 @@
       else transformName = s.transform.id || s.transform.name || s.transform.n || '';
       if (transformName === '노변신') transformName = '';
     }
+    /* 다른 클래스 무기 목록이 섞이지 않게 해당 클래스 목록에서 시작 */
+    var rowsKey = DPS_ROWS_KEY[cls];
+    var selectedKey = DPS_SELECTED_KEY[cls];
+    var rows = Array.isArray(out[rowsKey]) ? out[rowsKey].slice()
+      : (baseCls === cls && Array.isArray(out.rows) ? out.rows.slice() : []);
     if (weaponName) {
-      var rows = Array.isArray(out.rows) ? out.rows.slice() : [];
-      var found = rows.find(function (row) { return row && row.name === weaponName; });
+      var found = rows.find(function (row) {
+        return row && row.name === weaponName && (cls !== '도적' || (row.offName || '') === offName);
+      });
       if (found) {
         found.enchant = enchant;
+        if (offName) found.offEnchant = offEnchant;
         if (transformName) found.transform = transformName;
         out.selectedId = found.id;
       } else {
         var id = (out.seq || 1) + 1;
         out.seq = id;
-        rows.unshift({ id: id, name: weaponName, enchant: enchant, transform: transformName || '' });
+        var row = { id: id, name: weaponName, enchant: enchant, transform: transformName || '' };
+        if (cls === '도적') {
+          row.offName = offName;
+          row.offEnchant = offName ? offEnchant : enchant;
+        }
+        rows.unshift(row);
         out.selectedId = id;
       }
-      out.rows = rows;
-      if (cls === '기사') {
-        out.rowsKnight = rows;
-        out.selectedKnight = out.selectedId;
-      } else {
-        out.rowsElf = rows;
-        out.selectedElf = out.selectedId;
-      }
+      if (cls === '도적') out.thiefDual = !!offName;
+    } else if (!rows.some(function (row) { return row && row.id === out.selectedId; })) {
+      out.selectedId = null;
     }
+    out.rows = rows;
+    out[rowsKey] = rows;
+    out[selectedKey] = out.selectedId;
     return out;
   }
 
@@ -521,7 +553,10 @@
       extraDmg: source.extraDmg, extraDr: source.extraDr, buffs: source.buffs,
       buffsElf: source.buffsElf, buffsKnight: source.buffsKnight, buffsElfMelee: source.buffsElfMelee,
       rows: source.rows, rowsElf: source.rowsElf, rowsKnight: source.rowsKnight,
+      rowsLord: source.rowsLord, rowsThief: source.rowsThief,
       selectedElf: source.selectedElf, selectedKnight: source.selectedKnight,
+      selectedLord: source.selectedLord, selectedThief: source.selectedThief,
+      thiefDual: source.thiefDual, combatMode: source.combatMode,
       seq: source.seq, sortKey: source.sortKey, sortDir: source.sortDir,
       selectedId: source.selectedId, materials: source.materials || {},
       dollBonus: source.dollBonus || null, dollId: source.dollId || null

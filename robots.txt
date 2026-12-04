@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /guide/admin.html
+
+Sitemap: https://dggamelab.com/sitemap.xml

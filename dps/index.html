@@ -2573,8 +2573,16 @@ function noEnchantWeapon(name) {
 }
 
 function computedRows() {
+  /* 저장된 강화값이 무기에 없으면 셀렉트가 보여 주는 첫 항목으로 맞춤 */
+  const fitEnchant = (name, value) => {
+    const opt = weaponOption(name);
+    if (!opt || !opt.enchants || !opt.enchants.length) return value;
+    return opt.enchants.includes(Number(value)) ? Number(value) : opt.enchants[0];
+  };
   for (const row of state.rows) {
     if (row.name && noEnchantWeapon(row.name)) row.enchant = 0;
+    else if (row.name) row.enchant = fitEnchant(row.name, row.enchant);
+    if (row.offName) row.offEnchant = noEnchantWeapon(row.offName) ? 0 : fitEnchant(row.offName, row.offEnchant ?? row.enchant);
   }
   const p = profile();
   return state.rows.map((row) => ({ row, result: calcRow(DB, p, row) }));

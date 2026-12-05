@@ -1393,7 +1393,6 @@ function hitDamage(parts, dice, extra) {
       parts.encStep +
       parts.encTier +
       parts.spell +
-      parts.sp +
       parts.buffDmg +
       parts.levelDmg +
       parts.statDmg +
@@ -1435,11 +1434,6 @@ function calcRow(db, profile, row) {
   const level = pair(db.levels, cls, profile.level);
   let levelDmg = cls === '기사' ? (isBow ? 0 : level.dmg) : isBow ? level.dmg : 0;
   if (profile.cls === '군주') levelDmg = 0;
-  let sp = 0;
-  if (weapon.sp) {
-    const boosted = pair(db.stats, statCls, Number(stat.found ? statValueUsed : statValue) + weapon.sp);
-    if (stat.found && boosted.found) sp = Math.max(0, boosted.dmg - stat.dmg);
-  }
   const maxDice = !isBow && sums.maxDice;
   const arrowLarge = arrow.diceLarge ?? arrow.dice;
   const diceSmall = maxDice ? weapon.small + arrow.dice : (weapon.small + arrow.dice + 1) / 2;
@@ -1457,7 +1451,6 @@ function calcRow(db, profile, row) {
     encStep,
     encTier,
     spell: weapon.spell,
-    sp: sp + (sums.buffSp || 0),
     buffDmg: sums.buffDmg - (isBow ? 0 : sums.rangedDmg) + (isBow ? 0 : sums.meleeDmg),
     levelDmg,
     statDmg: stat.dmg,
@@ -2652,7 +2645,6 @@ function weaponCalcLines(result, view, heading, dualPart) {
   if (p.encStep) dmgBits.push(`강화 +${fmtNum(p.encStep)}`);
   if (p.encTier) dmgBits.push(`${p.encTier === 5 ? '11강' : '10강'} 추타 +${fmtNum(p.encTier)}`);
   if (p.spell) dmgBits.push(`발동 ${fmtNum(p.spell)}`);
-  if (p.sp) dmgBits.push(`SP ${fmtNum(p.sp)}`);
   if (p.buffDmg) dmgBits.push(`버프 ${fmtNum(p.buffDmg)}`);
   if (p.levelDmg) dmgBits.push(`레벨 ${fmtNum(p.levelDmg)}`);
   if (p.statDmg) dmgBits.push(`${statName} ${fmtNum(p.statDmg)}`);
@@ -3147,7 +3139,7 @@ function refresh() {
   document.getElementById('levelBonus').innerHTML = pair(levelDmgLabel, `렙명중 ${fmtPlus(levelG.levelAcc)}`);
   document.getElementById('statBonus').innerHTML = pair(`${statName}추타 ${fmtPlus(statG.statDmg)}`, `${statName}명중 ${fmtPlus(statG.statAcc)}`);
   document.getElementById('baseSummary').innerHTML = paintNums(`추타 ${fmtNum(levelG.levelDmg + statG.statDmg + extra)} · 명중 ${fmtNum(levelG.levelAcc + statG.statAcc)}`);
-  document.getElementById('atkSummary').innerHTML = paintNums(`추타 ${fmtNum(sums.buffDmg - extra + sums.meleeDmg + (sums.buffSp || 0))} · 명중 ${fmtNum(sums.buffAcc + sums.meleeAcc)}`);
+  document.getElementById('atkSummary').innerHTML = paintNums(`추타 ${fmtNum(sums.buffDmg - extra + sums.meleeDmg)} · 명중 ${fmtNum(sums.buffAcc + sums.meleeAcc)}`);
   renderArrows();
   renderMaterials();
   renderDollPick();

@@ -54,6 +54,7 @@
 .mon-ico-lg { margin-right: 0; border: 1px solid var(--line); }
 .more { color: var(--muted); font-size: 0.88em; }
 .undead { color: #c9a0ff; }
+.damage { color: #ff9a6b; }
 td.drops { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; color: var(--muted); }
 td.npc { white-space: nowrap; }
 td.mats { text-align: right; white-space: nowrap; }

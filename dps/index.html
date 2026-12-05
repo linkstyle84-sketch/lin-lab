@@ -1789,11 +1789,6 @@ function applyElfStatTransform() {
   }
 }
 
-function applyLevelTransform() {
-  const name = transformForLevel(state.cls, state.level);
-  for (const row of state.rows) row.transform = name;
-}
-
 function rowsKey(cls) {
   if (cls === '기사') return 'rowsKnight';
   if (cls === '군주') return 'rowsLord';
@@ -3301,7 +3296,6 @@ function commitControl(id, raw) {
   if (value == null) return;
   state[key] = value;
   if (key === 'stat') rememberStat();
-  if (key === 'level') applyLevelTransform();
   writeControls();
   const field = document.getElementById(id);
   if (field) field.value = value;

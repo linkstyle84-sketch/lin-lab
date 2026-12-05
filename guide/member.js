@@ -447,6 +447,28 @@
     out.er = Number(s.er) || 0;
     out.str = Number(s.str) || 10;
     out.dex = Number(s.dex) || 10;
+    (function () {
+      var gear = s.gear || {};
+      Object.keys(gear).forEach(function (key) {
+        if (key === 'doll') return;
+        var g = gear[key];
+        if (!g) return;
+        var opt = typeof g === 'object' ? (g.opt || g.o || '') : '';
+        if (Array.isArray(opt)) opt = opt.join(', ');
+        if (!opt) {
+          var name = gearName(g);
+          var def = typeof g === 'object' && g.id != null ? gearDb[g.id] : null;
+          if (!def) {
+            for (var id in gearDb) { if (gearDb[id] && gearDb[id].n === name) { def = gearDb[id]; break; } }
+          }
+          opt = def ? String(def.o || '') : '';
+        }
+        var m = String(opt).match(/(?:^|,)\s*STR\s*([+-]\d+)/);
+        if (m) out.str += Number(m[1]) || 0;
+        m = String(opt).match(/(?:^|,)\s*DEX\s*([+-]\d+)/);
+        if (m) out.dex += Number(m[1]) || 0;
+      });
+    })();
     out.knightStat = out.str;
     out.stat = knight ? out.str : out.dex;
     out.elfStatMode = 'dex';

@@ -1086,7 +1086,7 @@
   <div class="icon-tip" id="icon-tip" aria-hidden="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=79"></script>
+  <script src="member.js?v=80"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261204a"></script>
   <script src="db-buffs.js?v=20261203"></script>
@@ -1446,6 +1446,44 @@
       }
       return '';
     }
+    function gearOptTexts() {
+      var gear = (sheet && sheet.gear) || {};
+      var src = window.DBGEAR || {};
+      var out = [];
+      Object.keys(gear).forEach(function (key) {
+        if (key === 'doll') return;
+        var g = gear[key];
+        if (!g) return;
+        var name = gearLabel(g);
+        var def = (typeof g === 'object' && g.id != null) ? src[g.id] : null;
+        var opt = typeof g === 'object' ? (g.opt || g.o || '') : '';
+        if (Array.isArray(opt)) opt = opt.join(', ');
+        if (!opt) opt = lookupGearOptByName(name);
+        out.push({ text: String(opt || ''), weapon: key === 'weapon' || !!(def && def.kind === 'weapon') });
+      });
+      return out;
+    }
+    /* 옵션 문구 "이름 +N" 합산. 무기 자체 명중·추타는 무기 계산에 이미 들어가므로 includeWeapon=false */
+    function gearOptSum(label, includeWeapon) {
+      var re = new RegExp('(?:^|,)\\s*' + label + '\\s*([+-]\\d+)', 'g');
+      var sum = 0;
+      gearOptTexts().forEach(function (g) {
+        if (g.weapon && !includeWeapon) return;
+        var m;
+        re.lastIndex = 0;
+        while ((m = re.exec(g.text))) sum += Number(m[1]) || 0;
+      });
+      return sum;
+    }
+    function gearStatBonus(id) {
+      return gearOptSum(String(id).toUpperCase(), true);
+    }
+    function statBonus(id) {
+      return buffStatBonus(id) + gearStatBonus(id);
+    }
+    function effStat(id) {
+      return num(id) + statBonus(id);
+    }
     function gearHpMpBonus() {
       var gear = (sheet && sheet.gear) || {};
       var hp = 0;
@@ -1525,9 +1563,9 @@
       setField('hpMax', avgHp);
       setField('mp', avgMp);
       setField('mpMax', avgMp);
-      setField('magicBonus', calcMagicBonus(intStat));
+      setField('magicBonus', calcMagicBonus(intStat + statBonus('int')));
       setField('magicLevel', calcMagicLevel(level));
-      setField('weight', calcMaxWeight(str, con) + doll.weight + buffWeightBonus());
+      setField('weight', calcMaxWeight(str + statBonus('str'), con + statBonus('con')) + doll.weight + buffWeightBonus() + gearOptSum('무게추가', true));
       /* lcinfo.io/classes — 클래스별 레벨 ER + 버프 ER */
       setField('er', levelErBonus() + buffErBonus());
       sheet._hpAvg = avgHp;
@@ -1575,7 +1613,7 @@
       return (Math.floor((s + c) / 2) + 1) * 150;
     }
     function dexAcBonus() {
-      var dex = num('dex') + buffStatBonus('dex');
+      var dex = effStat('dex');
       if (dex >= 23) return 3;
       if (dex >= 19) return 2;
       if (dex >= 16) return 1;
@@ -1713,8 +1751,8 @@
       var db = window.DBCOMBAT || { levels: {}, stats: {}, weapons: {} };
       var cls = combatCls();
       var level = num('level');
-      var str = num('str') + buffStatBonus('str');
-      var dex = num('dex') + buffStatBonus('dex');
+      var str = effStat('str');
+      var dex = effStat('dex');
       var weaponRaw = sheet && sheet.gear && sheet.gear.weapon;
       var weaponName = gearLabel(weaponRaw);
       var enchant = slotEnchant('weapon', weaponRaw);
@@ -1747,9 +1785,11 @@
       }
       var buffDmg = buffs.dmg - (isBow ? 0 : buffs.rangedDmg) + (isBow ? 0 : buffs.meleeDmg);
       var buffAcc = buffs.acc - (isBow ? 0 : buffs.rangedAcc) + (isBow ? 0 : buffs.meleeAcc);
-      var totalExtra = flat + encStep + encTier + weaponSpell + spDmg + buffs.sp + buffDmg + levelDmg + (statRow.dmg || 0);
+      var gearDmg = gearOptSum(isBow ? '원거리 대미지' : '근거리 대미지', false);
+      var gearAcc = gearOptSum(isBow ? '원거리 명중' : '근거리 명중', false);
+      var totalExtra = flat + encStep + encTier + weaponSpell + spDmg + buffs.sp + buffDmg + gearDmg + levelDmg + (statRow.dmg || 0);
       var weaponAcc = w ? (Number(w.a) || 0) : 0;
-      var totalAcc = weaponAcc + encStep + buffAcc + levelRow.acc + (statRow.acc || 0);
+      var totalAcc = weaponAcc + encStep + buffAcc + gearAcc + levelRow.acc + (statRow.acc || 0);
       var small = w ? (Number(w.s) || 0) : 0;
       var large = w ? (Number(w.l) || 0) : 0;
       var undeadBase = 0;
@@ -1783,6 +1823,8 @@
         totalExtra: totalExtra,
         totalAcc: totalAcc,
         buffDmg: buffDmg,
+        gearDmg: gearDmg,
+        gearAcc: gearAcc,
         small: small,
         large: large,
         weaponAcc: weaponAcc,
@@ -1800,12 +1842,12 @@
       if (!el) return;
       syncDerivedStats();
       var level = num('level');
-      var str = num('str') + buffStatBonus('str');
-      var dex = num('dex') + buffStatBonus('dex');
-      var con = num('con');
-      var intStat = num('int');
-      var wis = num('wis');
-      var cha = num('cha');
+      var str = effStat('str');
+      var dex = effStat('dex');
+      var con = effStat('con');
+      var intStat = effStat('int');
+      var wis = effStat('wis');
+      var cha = effStat('cha');
       var er = num('er');
       var atk = computeAttackBreakdown();
       var hpAvg = sheet._hpAvg || 0;
@@ -1813,8 +1855,10 @@
       var displayHp = observedValue(sheet.hpObserved, hpAvg);
       var displayMp = observedValue(sheet.mpObserved, mpAvg);
       var hpTick = hpRegenByCon(con);
-      var mpTick = mpRegenByWis(wis);
-      var mr = mrByWis(wis);
+      var gearHpTick = gearOptSum('HP회복', true);
+      hpTick = { min: hpTick.min + gearHpTick, max: hpTick.max + gearHpTick };
+      var mpTick = mpRegenByWis(wis) + gearOptSum('MP회복', true);
+      var mr = mrByWis(wis) + gearOptSum('MR', true);
       var weight = num('weight');
       var levelDmgLabel = (selectedCls === '요정') ? '레벨 원거리대미지' : '레벨 근거리대미지';
       var weaponWord = offhandDagger() ? ' 주무기 상세' : ' 무기 상세';
@@ -2187,9 +2231,7 @@
           var canDown = cur > floor;
           var canUp = row.level ? (cur < cap) : (foodLeft > 0 && cur < cap);
           var shown = cur;
-          if (!row.level && (row.id === 'str' || row.id === 'dex')) {
-            shown = cur + buffStatBonus(row.id);
-          }
+          if (!row.level) shown = cur + statBonus(row.id);
 
           var down = document.createElement('button');
           down.type = 'button';

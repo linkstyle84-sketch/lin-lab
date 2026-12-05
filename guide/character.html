@@ -2056,6 +2056,7 @@
           v = Math.trunc(v);
           setField('level', v);
           lvTop.value = String(v);
+          clampLvBonus();
           paintStatOverlays();
           paintSideRail();
         });
@@ -2073,6 +2074,7 @@
         if (cur <= LEVEL_MIN) return;
         setField('level', cur - 1);
       }
+      clampLvBonus();
       paintStatOverlays();
       paintSideRail();
     }
@@ -2095,6 +2097,44 @@
       if (!sheet.buffs || typeof sheet.buffs !== 'object') sheet.buffs = {};
       return sheet.buffs;
     }
+    /* 50레벨부터 렙업당 보너스 스탯 1 (상한 없음) */
+    function ensureLvBonus() {
+      if (!sheet) return { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      if (!sheet.lvBonus || typeof sheet.lvBonus !== 'object') {
+        sheet.lvBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      }
+      STAT_IDS.forEach(function (id) {
+        var n = Number(sheet.lvBonus[id]);
+        sheet.lvBonus[id] = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+      });
+      return sheet.lvBonus;
+    }
+    function lvBonusOf(id) {
+      return Number(ensureLvBonus()[id]) || 0;
+    }
+    function lvBonusTotal() {
+      var lv = num('level');
+      return Number.isFinite(lv) ? Math.max(0, Math.trunc(lv) - (ELIXIR_MIN_LEVEL - 1)) : 0;
+    }
+    function lvBonusUsed() {
+      var b = ensureLvBonus();
+      return STAT_IDS.reduce(function (s, id) { return s + (Number(b[id]) || 0); }, 0);
+    }
+    function lvBonusLeft() {
+      return Math.max(0, lvBonusTotal() - lvBonusUsed());
+    }
+    function clampLvBonus() {
+      var b = ensureLvBonus();
+      var over = lvBonusUsed() - lvBonusTotal();
+      for (var i = STAT_IDS.length - 1; i >= 0 && over > 0; i--) {
+        var id = STAT_IDS[i];
+        var take = Math.min(b[id], over);
+        if (take <= 0) continue;
+        b[id] -= take;
+        setField(id, num(id) - take);
+        over -= take;
+      }
+    }
     function adjustStat(id, dir) {
       if (id === 'level') {
         adjustLevel(dir);
@@ -2103,16 +2143,28 @@
       if (STAT_IDS.indexOf(id) === -1) return;
       var cur = num(id);
       var food = num('food');
+      var b = ensureLvBonus();
       var floor = statFloor(id) + elixirOf(id);
-      var cap = statCap(id) + elixirOf(id);
+      var cap = statCap(id) + elixirOf(id) + b[id];
       if (dir > 0) {
-        if (food <= 0 || cur >= cap) return;
-        setField(id, cur + 1);
-        setField('food', food - 1);
+        if (food > 0 && cur < cap) {
+          setField(id, cur + 1);
+          setField('food', food - 1);
+        } else if (lvBonusLeft() > 0) {
+          b[id] += 1;
+          setField(id, cur + 1);
+        } else {
+          return;
+        }
       } else if (dir < 0) {
-        if (cur <= floor) return;
-        setField(id, cur - 1);
-        setField('food', food + 1);
+        if (b[id] > 0) {
+          b[id] -= 1;
+          setField(id, cur - 1);
+        } else {
+          if (cur <= floor) return;
+          setField(id, cur - 1);
+          setField('food', food + 1);
+        }
       }
       paintStatOverlays();
       paintSideRail();
@@ -2150,6 +2202,7 @@
       });
       next.level = (next.cls === '도적') ? 1 : 1;
       next.elixir = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      next.lvBonus = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
       next.buffs = {};
       next.transform = '';
       next.gear = DgMember.defaultSheet().gear;
@@ -2217,6 +2270,7 @@
       paintStatsDetail();
       statOverlayEl.innerHTML = '';
       var foodLeft = num('food');
+      var bonusLeft = lvBonusLeft();
       STAT_OVERLAYS.forEach(function (row) {
         if (row.ctrl) {
           var wrap = document.createElement('div');
@@ -2227,9 +2281,9 @@
           wrap.style.height = row.h + '%';
           var cur = num(row.id);
           var floor = row.level ? LEVEL_MIN : (statFloor(row.id) + elixirOf(row.id));
-          var cap = row.level ? thiefLevelCap() : (statCap(row.id) + elixirOf(row.id));
+          var cap = row.level ? thiefLevelCap() : (statCap(row.id) + elixirOf(row.id) + lvBonusOf(row.id));
           var canDown = cur > floor;
-          var canUp = row.level ? (cur < cap) : (foodLeft > 0 && cur < cap);
+          var canUp = row.level ? (cur < cap) : ((foodLeft > 0 && cur < cap) || bonusLeft > 0);
           var shown = cur;
           if (!row.level) shown = cur + statBonus(row.id);
 
@@ -2294,6 +2348,10 @@
             var dV = num(row.id);
             el.textContent = Number.isFinite(dV) ? String(dV) : '';
           }
+        } else if (row.id === 'food') {
+          var fv = num('food');
+          el.textContent = String((Number.isFinite(fv) ? fv : 0) + bonusLeft);
+          if (lvBonusTotal() > 0) el.title = '생성 분배 ' + (Number.isFinite(fv) ? fv : 0) + ' + 50레벨 보너스 ' + bonusLeft + ' (총 ' + lvBonusTotal() + ' 중)';
         } else {
           var v = num(row.id);
           el.textContent = Number.isFinite(v) ? String(v) : '';
@@ -2309,6 +2367,10 @@
         { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
         (data && data.elixir) || {}
       );
+      sheet.lvBonus = Object.assign(
+        { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+        (data && data.lvBonus) || {}
+      );
       sheet.buffs = Object.assign({}, (data && data.buffs) || {});
       sheet.transform = (data && data.transform) || '';
       sheet.hpObserved = (data && data.hpObserved != null) ? data.hpObserved : '';
@@ -2323,6 +2385,7 @@
         if (!el) return;
         el.value = sheet[id] != null ? sheet[id] : '';
       });
+      clampLvBonus();
       paintGear();
       recomputeAc();
       paintStatOverlays();
@@ -2340,6 +2403,10 @@
       next.elixir = Object.assign(
         { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
         (sheet && sheet.elixir) || {}
+      );
+      next.lvBonus = Object.assign(
+        { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+        (sheet && sheet.lvBonus) || {}
       );
       next.buffs = Object.assign({}, (sheet && sheet.buffs) || {});
       next.transform = (sheet && sheet.transform) || '';

@@ -1596,6 +1596,24 @@
       });
       return sum;
     }
+    /* 버프 옵션 문구 합산 (예: 'HP 회복+2', 'MR+5%') — 띄어쓰기 무시 */
+    function buffNoteSum(label) {
+      var on = ensureBuffs();
+      var key = String(label).replace(/\s+/g, '');
+      var sum = 0;
+      buffsForClass(selectedCls).forEach(function (b) {
+        if (!on[b.id]) return;
+        var note = String(b.note || '');
+        if (isBuffMetaNote(note)) return;
+        note.split(/\s*,\s*/).forEach(function (part) {
+          var p = part.replace(/\s+/g, '');
+          if (p.indexOf(key) !== 0) return;
+          var m = p.slice(key.length).match(/^([+-]\d+)/);
+          if (m) sum += Number(m[1]);
+        });
+      });
+      return sum;
+    }
     function buffWeightBonus() {
       var on = ensureBuffs();
       var sum = 0;
@@ -1777,17 +1795,11 @@
       var encTier = (!w || blocked) ? 0 : (enchant >= 11 ? 5 : enchant >= 10 ? 2 : 0);
       var flat = w ? (Number(w.f) || 0) : 0;
       var weaponSpell = w ? (Number(w.spell) || 0) : 0;
-      var weaponSpStat = w ? (Number(w.sp) || 0) : 0;
-      var spDmg = 0;
-      if (weaponSpStat) {
-        var boosted = growthPair(db.stats, statCls, Number(statValue) + weaponSpStat);
-        spDmg = Math.max(0, (boosted.dmg || 0) - (statRow.dmg || 0));
-      }
       var buffDmg = buffs.dmg - (isBow ? 0 : buffs.rangedDmg) + (isBow ? 0 : buffs.meleeDmg);
       var buffAcc = buffs.acc - (isBow ? 0 : buffs.rangedAcc) + (isBow ? 0 : buffs.meleeAcc);
       var gearDmg = gearOptSum(isBow ? '원거리 대미지' : '근거리 대미지', false);
       var gearAcc = gearOptSum(isBow ? '원거리 명중' : '근거리 명중', false);
-      var totalExtra = flat + encStep + encTier + weaponSpell + spDmg + buffs.sp + buffDmg + gearDmg + levelDmg + (statRow.dmg || 0);
+      var totalExtra = flat + encStep + encTier + weaponSpell + buffDmg + gearDmg + levelDmg + (statRow.dmg || 0);
       var weaponAcc = w ? (Number(w.a) || 0) : 0;
       var totalAcc = weaponAcc + encStep + buffAcc + gearAcc + levelRow.acc + (statRow.acc || 0);
       var small = w ? (Number(w.s) || 0) : 0;
@@ -1855,10 +1867,11 @@
       var displayHp = observedValue(sheet.hpObserved, hpAvg);
       var displayMp = observedValue(sheet.mpObserved, mpAvg);
       var hpTick = hpRegenByCon(con);
-      var gearHpTick = gearOptSum('HP회복', true);
+      var gearHpTick = gearOptSum('HP회복', true) + buffNoteSum('HP회복');
       hpTick = { min: hpTick.min + gearHpTick, max: hpTick.max + gearHpTick };
-      var mpTick = mpRegenByWis(wis) + gearOptSum('MP회복', true);
-      var mr = mrByWis(wis) + gearOptSum('MR', true);
+      var mpTick = mpRegenByWis(wis) + gearOptSum('MP회복', true) + buffNoteSum('MP회복');
+      var mr = mrByWis(wis) + gearOptSum('MR', true) + buffNoteSum('MR');
+      var dmgReduce = gearOptSum('대미지 감소', true) + buffNoteSum('대미지감소');
       var weight = num('weight');
       var levelDmgLabel = (selectedCls === '요정') ? '레벨 원거리대미지' : '레벨 근거리대미지';
       var weaponWord = offhandDagger() ? ' 주무기 상세' : ' 무기 상세';
@@ -1884,7 +1897,8 @@
         line('합계 명중', signed(atk.totalAcc)) +
         line('기본 공격 대미지 범위', atk.weapon ? (atk.atkMin + '~' + atk.atkMax) : '—') +
         line('기본 공격 언데드 대미지 범위', (atk.weapon && atk.undeadMax > 0) ? (atk.undMin + '~' + atk.undMax) : '—') +
-        line('마법 공격 대미지 범위', '<span class="muted">준비중</span>')
+        line('마법 공격 대미지 범위', '<span class="muted">준비중</span>') +
+        line('대미지 감소', dmgReduce ? signed(dmgReduce) : '0')
       );
       html += block(level + '레벨 상세',
         line(levelDmgLabel, signed(atk.levelDmg)) +

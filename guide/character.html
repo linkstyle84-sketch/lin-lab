@@ -1093,7 +1093,7 @@
   <script src="member.js?v=80"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261204a"></script>
-  <script src="db-buffs.js?v=20261206d"></script>
+  <script src="db-buffs.js?v=20261207a"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1655,15 +1655,18 @@
     function mrTotal() {
       return mrByWis(effStat('wis')) + gearOptSum('MR', true) + buffNoteSum('MR') + levelMrBonus();
     }
-    function buffErBonus() {
+    function buffErParts() {
       var on = ensureBuffs();
-      var sum = 0;
+      var out = [];
       buffsForClass(selectedCls).forEach(function (b) {
         if (!on[b.id]) return;
         var v = b.lvEr ? thiefLevelSkill(5, 2) : (b.lvKind === 'solid' ? solidCarriageEr() : Number(b.er));
-        if (Number.isFinite(v) && v > 0) sum += v;
+        if (Number.isFinite(v) && v > 0) out.push([b.n || b.id, v]);
       });
-      return sum;
+      return out;
+    }
+    function buffErBonus() {
+      return buffErParts().reduce(function (a, p) { return a + p[1]; }, 0);
     }
     /* 베일·위브: 기본값 + 30~55레벨 5레벨당 step (최대 5회) */
     function thiefLevelSkill(base, step) {
@@ -2062,7 +2065,9 @@
         line(levelDmgLabel, signed(atk.levelDmg)) +
         line('레벨 명중', signed(atk.levelAcc)) +
         line('ER', String(Number.isFinite(er) ? er : 0) +
-          ' <span class="muted">(레벨 ' + levelErBonus() + ' + 버프 ' + buffErBonus() + ')</span>')
+          ' <span class="muted">(레벨 ' + levelErBonus() + buffErParts().map(function (p) {
+            return ' + ' + escapeHtml(p[0]) + ' ' + p[1];
+          }).join('') + ')</span>')
       );
       html += block(weaponTitle,
         atk.weapon

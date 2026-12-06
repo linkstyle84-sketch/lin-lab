@@ -35,7 +35,7 @@
     defaults: { move: 5.0, hp: 330, aps: 2.88, reduction: 0 },
     presets: [
       { label: '제자리 말뚝딜', move: 0 },
-      { label: '손익분기점', move: 0.87 },
+      { label: '손익분기점', move: 1.01 },
       { label: '밀집 사냥터', move: 2.0 },
       { label: '버땅 일반', move: 5.0 },
       { label: '광활한 필드', move: 8.0 }
@@ -90,7 +90,12 @@
     return m;
   }
 
-  function scenario(fix, move, spec) {
+  /* 플리커 60초 지속 후 재시전 마법 모션 1번 = 타격 1번 시간 */
+  function recastFactor(aps) {
+    return 1 + (1 / aps) / 60;
+  }
+
+  function scenario(fix, move, spec, flicker) {
     var dist = swingDist(
       weaponDist(DK.main, fix, spec.reduction),
       weaponDist(DK.sub, fix, spec.reduction),
@@ -100,7 +105,8 @@
     var expDmg = meanOf(dist);
     var swings = expectedSwings(dist, spec.hp);
     var combat = swings / spec.aps;
-    var cycle = combat + move;
+    var recast = flicker ? (combat + move) * (recastFactor(spec.aps) - 1) : 0;
+    var cycle = combat + move + recast;
     return {
       fix: fix,
       expDmg: expDmg,
@@ -108,6 +114,7 @@
       swings: swings,
       combat: combat,
       move: move,
+      recast: recast,
       cycle: cycle,
       perHour: cycle > 0 ? 3600 / cycle : 0
     };
@@ -240,9 +247,10 @@
         ['DPS', fmt(r.dps, 2)],
         ['평균 처치 타수', fmt(r.swings, 2) + '타'],
         ['전투 시간', fmt(r.combat, 2) + '초'],
-        ['이동 시간', fmt(r.move, 2) + '초'],
-        ['1마리 사이클', fmt(r.cycle, 2) + '초']
+        ['이동 시간', fmt(r.move, 2) + '초']
       ];
+      if (r.recast > 0) rows.push(['플리커 재시전', fmt(r.recast, 2) + '초']);
+      rows.push(['1마리 사이클', fmt(r.cycle, 2) + '초']);
       var html = rows.map(function (row) {
         return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
       }).join('');
@@ -274,7 +282,7 @@
     function render() {
       var spec = { hp: state.hp, aps: state.aps, reduction: state.reduction };
       var a = scenario(DK.fixKingbug, state.move, spec);
-      var b = scenario(DK.fixSuccubus, state.move * DK.moveRatio, spec);
+      var b = scenario(DK.fixSuccubus, state.move * DK.moveRatio, spec, true);
 
       var onTenth = Math.abs(state.move * 10 - Math.round(state.move * 10)) < 1e-6;
       $('js-move-val').textContent = fmt(state.move, onTenth ? 1 : 2);
@@ -300,11 +308,12 @@
           fmt(Math.abs(diff), 1) + '마리</b> 더 잡습니다 (+' + fmt(Math.abs(diff) / base * 100, 1) + '%).';
       }
 
-      /* 손익분기: 전투 시간 차이를 이동 시간 단축분(1 - 비율)이 메우는 지점 */
-      var gap = b.combat - a.combat;
+      /* 손익분기: a.combat + m = k(b.combat + m·비율), k = 재시전 배율 */
+      var k = recastFactor(spec.aps);
+      var gap = k * b.combat - a.combat;
       var foot = $('js-foot');
-      if (gap > 0) {
-        var be = gap / (1 - DK.moveRatio);
+      if (gap > 0 && 1 - k * DK.moveRatio > 0) {
+        var be = gap / (1 - k * DK.moveRatio);
         foot.textContent = '이 스펙의 손익분기점: 이동 시간 ' + fmt(be, 2) + '초 (약 ' +
           fmt(be * DK.cellsPerSec, 1) + '칸). 이보다 멀면 서큐버스, 가까우면 킹버그베어가 유리합니다.';
       } else {

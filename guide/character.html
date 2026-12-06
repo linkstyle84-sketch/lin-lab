@@ -2053,7 +2053,8 @@
       html += block(level + '레벨 상세',
         line(levelDmgLabel, signed(atk.levelDmg)) +
         line('레벨 명중', signed(atk.levelAcc)) +
-        line('ER', String(Number.isFinite(er) ? er : 0))
+        line('ER', String(Number.isFinite(er) ? er : 0) +
+          ' <span class="muted">(레벨 ' + levelErBonus() + ' + 버프 ' + buffErBonus() + ')</span>')
       );
       html += block(weaponTitle,
         atk.weapon
@@ -3549,7 +3550,8 @@
         '군주': '군주 ER: 9레벨당 +1 (lcinfo)',
         '기사': '기사 ER: 5레벨당 +1 (lcinfo)',
         '요정': '요정 ER: 6레벨당 +1 (lcinfo)',
-        '마법사': '마법사 ER: 12레벨당 +1 (lcinfo)'
+        '마법사': '마법사 ER: 12레벨당 +1 (lcinfo)',
+        '도적': '도적 ER: 4레벨당 +1'
       };
       erInput.title = tip[selectedCls] || '클래스별 레벨 ER 자동';
     }

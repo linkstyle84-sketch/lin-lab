@@ -1488,6 +1488,14 @@
         return ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(function (k) { return k + ' +' + v; }).join(', ');
       });
     }
+    /* "요정 착용 시 MR 보너스 +5" → 해당 클래스면 "MR +5", 아니면 제거 */
+    function classOptText(opt) {
+      return String(opt || '').split(',').map(function (part) {
+        var m = part.match(/^\s*(군주|기사|요정|마법사|도적)\s*착용\s*시\s*(.+?)\s*(?:보너스\s*)?([+-]\d+)\s*$/);
+        if (!m) return part;
+        return m[1] === selectedCls ? ' ' + m[2] + ' ' + m[3] : '';
+      }).filter(function (p) { return p.trim(); }).join(',');
+    }
     function gearOptTexts() {
       var gear = (sheet && sheet.gear) || {};
       var src = window.DBGEAR || {};
@@ -1501,7 +1509,7 @@
         var opt = typeof g === 'object' ? (g.opt || g.o || '') : '';
         if (Array.isArray(opt)) opt = opt.join(', ');
         if (!opt) opt = lookupGearOptByName(name);
-        out.push({ text: String(opt || ''), weapon: key === 'weapon' || !!(def && def.kind === 'weapon') });
+        out.push({ text: classOptText(opt), weapon: key === 'weapon' || !!(def && def.kind === 'weapon') });
       });
       activeSets().forEach(function (s) {
         out.push({ text: setOptText(s), weapon: false });

@@ -1446,6 +1446,41 @@
       }
       return '';
     }
+    /* 세트 효과 (아이템DB 방어구 세트). 변신 효과는 미반영 */
+    var LIZ = ['리자드맨의 갑옷', '리자드맨의 부츠', '리자드맨의 장갑'];
+    var SET_BONUS = [
+      { n: ['난쟁이족 철 투구', '난쟁이족 망토', '난쟁이족 둥근 방패'], fx: 'AC -1, 최대 HP +5' },
+      { n: ['오크족 투구', '오크족 고리 갑옷', '오크족 망토', '우럭하이 방패'], fx: 'AC -3' },
+      { n: ['가죽모자', '가죽조끼', '가죽샌달', '가죽방패'], fx: 'AC -3' },
+      { n: ['징박은 가죽모자', '징박은 가죽조끼', '징박은 가죽샌달', '징박은 가죽방패'], fx: 'AC -3' },
+      { n: ['해골투구', '뼈갑옷', '골각방패'], fx: 'AC -2, 최대 HP +10' },
+      { n: ['강철 면갑', '강철 판금 갑옷', '강철 부츠', '강철 장갑', '강철 방패'], fx: 'AC -3' },
+      { n: ['마법사 모자', '마법사 옷'], fx: 'MP회복 +1, 최대 MP +50' },
+      { n: ['데스나이트의 투구', '데스나이트의 갑옷', '데스나이트의 부츠', '데스나이트의 장갑'], fx: 'AC -4', note: '데스나이트 변신' },
+      { n: ['푸른 해적 두건', '푸른 해적 가죽갑옷', '푸른 해적 부츠', '푸른 해적 장갑'], fx: 'INT +1, AC -1, 최대 HP +10' },
+      { n: ['반왕의 투구', '반왕의 갑옷', '반왕의 부츠', '반왕의 건틀릿'], fx: 'HP회복 +7, AC -3', note: '켄 라우헬 변신' },
+      { n: ['케레니스의 서클릿', '케레니스의 로브', '케레니스의 부츠', '케레니스의 장갑'], fx: 'MP회복 +12, AC -2, 최대 MP +100', note: '케레니스 변신' },
+      { n: ['커츠의 투구', '커츠의 갑옷', '커츠의 부츠', '커츠의 장갑'], fx: 'AC -4', note: '커츠 변신' },
+      { n: ['짙푸른 해적 두건', '짙푸른 해적 가죽갑옷', '짙푸른 해적 부츠', '짙푸른 해적 장갑'], fx: 'AC -7' },
+      { n: ['리자드맨의 투구'].concat(LIZ), fx: 'SP +1, 근거리 대미지 +1, 원거리 대미지 +1, AC -2' },
+      { n: ['리자드맨의 검사 투구'].concat(LIZ), fx: '올스탯 +1, AC -2', note: '리자드맨 검사 변신' },
+      { n: ['리자드맨의 궁수 투구'].concat(LIZ), fx: '올스탯 +1, AC -2', note: '리자드맨 궁수 변신' },
+      { n: ['리자드맨의 마법사 투구'].concat(LIZ), fx: '올스탯 +1, AC -2', note: '리자드맨 마법사 변신' },
+      { n: ['항마의 반지', '항마의 목걸이', '항마의 벨트'], fx: 'MR +5' },
+      { n: ['멸마의 반지', '멸마의 목걸이', '멸마의 벨트'], fx: 'MR +10' },
+      { n: ['수호의 반지', '수호의 목걸이', '수호의 벨트'], fx: 'AC -1' }
+    ];
+    function activeSets() {
+      var names = gearNames();
+      return SET_BONUS.filter(function (s) {
+        return s.n.every(function (n) { return names.indexOf(n) !== -1; });
+      });
+    }
+    function setOptText(s) {
+      return s.fx.replace(/올스탯\s*\+(\d+)/, function (_, v) {
+        return ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(function (k) { return k + ' +' + v; }).join(', ');
+      });
+    }
     function gearOptTexts() {
       var gear = (sheet && sheet.gear) || {};
       var src = window.DBGEAR || {};
@@ -1460,6 +1495,9 @@
         if (Array.isArray(opt)) opt = opt.join(', ');
         if (!opt) opt = lookupGearOptByName(name);
         out.push({ text: String(opt || ''), weapon: key === 'weapon' || !!(def && def.kind === 'weapon') });
+      });
+      activeSets().forEach(function (s) {
+        out.push({ text: setOptText(s), weapon: false });
       });
       return out;
     }
@@ -1503,6 +1541,11 @@
           if (!opt) opt = lookupGearOptByName(name);
         }
         var p = parseMaxHpMp(opt);
+        hp += p.hp;
+        mp += p.mp;
+      });
+      activeSets().forEach(function (s) {
+        var p = parseMaxHpMp(s.fx);
         hp += p.hp;
         mp += p.mp;
       });
@@ -1970,7 +2013,12 @@
         line('기본 공격 대미지 범위', atk.weapon ? (atk.atkMin + '~' + atk.atkMax) : '—') +
         line('기본 공격 언데드 대미지 범위', (atk.weapon && atk.undeadMax > 0) ? (atk.undMin + '~' + atk.undMax) : '—') +
         line('마법 공격 대미지 범위', '<span class="muted">준비중</span>') +
-        line('대미지 감소', dmgReduce ? signed(dmgReduce) : '0')
+        line('대미지 감소', dmgReduce ? signed(dmgReduce) : '0') +
+        line('세트 효과', activeSets().length
+          ? activeSets().map(function (s) {
+            return escapeHtml(s.fx) + (s.note ? ' <span class="muted">(' + escapeHtml(s.note) + ' 미반영)</span>' : '');
+          }).join('<br>')
+          : '<span class="muted">없음</span>')
       );
       html += block(level + '레벨 상세',
         line(levelDmgLabel, signed(atk.levelDmg)) +
@@ -3307,17 +3355,19 @@
       var gear = (sheet && sheet.gear) || {};
       var names = [];
       Object.keys(gear).forEach(function (key) {
+        if (key === 'doll') return;
         var g = gear[key];
-        if (g && typeof g === 'object' && g.name) names.push(g.name);
+        var name = g ? gearLabel(g) : '';
+        if (name) names.push(name);
       });
       return names;
     }
-    /* 수호 세트(반지+목걸이+벨트) AC -1 */
     function setAcBonus() {
-      var names = gearNames();
-      var has = function (n) { return names.indexOf(n) !== -1; };
       var bonus = 0;
-      if (has('수호의 반지') && has('수호의 목걸이') && has('수호의 벨트')) bonus += 1;
+      activeSets().forEach(function (s) {
+        var m = s.fx.match(/AC\s*-(\d+)/);
+        if (m) bonus += Number(m[1]);
+      });
       return bonus;
     }
     function lookupGearAc(name) {

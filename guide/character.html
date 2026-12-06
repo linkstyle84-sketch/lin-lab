@@ -2030,6 +2030,26 @@
           }).join('<br>')
           : '<span class="muted">없음</span>')
       );
+      var acGear = (sheet && sheet.gear) || {};
+      var acOn = ensureBuffs();
+      var acLines = '';
+      SLOTS.forEach(function (s) {
+        var g = acGear[s.key];
+        var v = gearPieceAc(g, s.key);
+        if (!v) return;
+        var enc = Number(g.enchant) || 0;
+        acLines += line(escapeHtml(s.label), escapeHtml((enc ? '+' + enc + ' ' : '') + gearLabel(g)) + ' <b>-' + v + '</b>');
+      });
+      (window.DBBUFFS || []).forEach(function (b) {
+        if (!acOn[b.id] || !buffAllowedForClass(b, selectedCls)) return;
+        var v = b.lvAc ? thiefLevelSkill(2, 1) : Number(b.ac);
+        if (Number.isFinite(v) && v !== 0) acLines += line('버프', escapeHtml(b.n || b.id) + ' <b>' + (v > 0 ? '-' + v : '+' + (-v)) + '</b>');
+      });
+      if (setAcBonus()) acLines += line('세트', '<b>-' + setAcBonus() + '</b>');
+      if (dollAcBonus()) acLines += line('인형', '<b>-' + dollAcBonus() + '</b>');
+      if (dexAcBonus()) acLines += line('DEX', '<b>-' + dexAcBonus() + '</b>');
+      if (levelAcBonus()) acLines += line('레벨', '<b>-' + levelAcBonus() + '</b>');
+      html += block('AC ' + num('ac') + ' 내역 (기본 10)', acLines || line('—', '없음'));
       html += block(level + '레벨 상세',
         line(levelDmgLabel, signed(atk.levelDmg)) +
         line('레벨 명중', signed(atk.levelAcc)) +

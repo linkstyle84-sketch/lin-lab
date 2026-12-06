@@ -1089,7 +1089,7 @@
   <script src="member.js?v=80"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261204a"></script>
-  <script src="db-buffs.js?v=20261206b"></script>
+  <script src="db-buffs.js?v=20261206c"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1599,7 +1599,7 @@
       var sum = 0;
       buffsForClass(selectedCls).forEach(function (b) {
         if (!on[b.id]) return;
-        var v = b.lvEr ? thiefLevelSkill(5, 2) : Number(b.er);
+        var v = b.lvEr ? thiefLevelSkill(5, 2) : (b.lvKind === 'solid' ? solidCarriageEr() : Number(b.er));
         if (Number.isFinite(v) && v > 0) sum += v;
       });
       return sum;
@@ -1609,6 +1609,24 @@
       var lv = Math.trunc(num('level')) || 0;
       var n = lv >= 30 ? Math.min(5, Math.floor((lv - 30) / 5)) : 0;
       return base + n * step;
+    }
+    /* 솔리드 캐리지: ER+15, 50레벨 +5, 51~55레벨 레벨당 +1 (최대 +25) */
+    function solidCarriageEr() {
+      var lv = Math.trunc(num('level')) || 0;
+      return lv < 50 ? 15 : 20 + Math.min(5, lv - 50);
+    }
+    /* 리덕션 아머: 대미지 감소 +1, 50레벨 후 5레벨당 +1 */
+    function reductionArmorDr() {
+      var lv = Math.trunc(num('level')) || 0;
+      return 1 + Math.max(0, Math.floor((lv - 50) / 5));
+    }
+    function buffDrBonus() {
+      var on = ensureBuffs();
+      var sum = 0;
+      buffsForClass(selectedCls).forEach(function (b) {
+        if (on[b.id] && b.lvKind === 'reduction') sum += reductionArmorDr();
+      });
+      return sum;
     }
     /* 듀얼 대거: 15% + 5레벨당 1% (최대 23%) */
     function dualProcPct() {
@@ -1925,7 +1943,7 @@
       hpTick = { min: hpTick.min + gearHpTick, max: hpTick.max + gearHpTick };
       var mpTick = mpRegenByWis(wis) + gearOptSum('MP회복', true) + buffNoteSum('MP회복');
       var mr = mrByWis(wis) + gearOptSum('MR', true) + buffNoteSum('MR') + levelMrBonus();
-      var dmgReduce = gearOptSum('대미지 감소', true) + buffNoteSum('대미지감소');
+      var dmgReduce = gearOptSum('대미지 감소', true) + buffNoteSum('대미지감소') + buffDrBonus();
       var weight = num('weight');
       var levelDmgLabel = (selectedCls === '요정') ? '레벨 원거리대미지' : '레벨 근거리대미지';
       var weaponWord = offhandDagger() ? ' 주무기 상세' : ' 무기 상세';
@@ -2538,6 +2556,8 @@
         if (b.dual) out.push('현재 발동률 ' + dualProcPct() + '% (Lv' + lv + ')');
         if (b.lvAc) out.push('현재 AC-' + thiefLevelSkill(2, 1) + ' (Lv' + lv + ')');
         if (b.lvEr) out.push('현재 ER+' + thiefLevelSkill(5, 2) + ' (Lv' + lv + ')');
+        if (b.lvKind === 'solid') out.push('현재 ER+' + solidCarriageEr() + ' (Lv' + lv + ')');
+        if (b.lvKind === 'reduction') out.push('현재 대미지 감소+' + reductionArmorDr() + ' (Lv' + lv + ')');
         if (b.mpCost && b.dur) out.push('MP ' + b.mpCost + ' / ' + b.dur + '초');
         return out;
       }
@@ -2633,7 +2653,7 @@
       '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
       '홀리웨폰', '인챈트웨폰', '블레스웨폰',
-      '바운스어택', '브레스오브파이어', '브레스오브어스', '버서커스',
+      '바운스어택', '기사리덕션아머', '기사솔리드캐리지', '브레스오브파이어', '브레스오브어스', '버서커스',
       '글로잉오라', '브레이브오라',
       '윈드샷', '아이오브스톰', '스톰샷', '버닝웨폰', '소울오브프레임',
       '페스티벌든든한간식', '따뜻한붕어빵', '따뜻한쑥호떡', '따뜻한군고구마', '청명한팬케이크', '청명한밤파이', '청명한무화과찹쌀떡',

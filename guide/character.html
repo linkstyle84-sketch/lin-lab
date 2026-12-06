@@ -1089,7 +1089,7 @@
   <script src="member.js?v=80"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261204a"></script>
-  <script src="db-buffs.js?v=20261206"></script>
+  <script src="db-buffs.js?v=20261206b"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1591,10 +1591,51 @@
       var sum = 0;
       buffsForClass(selectedCls).forEach(function (b) {
         if (!on[b.id]) return;
-        var v = Number(b.er);
+        var v = b.lvEr ? thiefLevelSkill(5, 2) : Number(b.er);
         if (Number.isFinite(v) && v > 0) sum += v;
       });
       return sum;
+    }
+    /* 베일·위브: 기본값 + 30~55레벨 5레벨당 step (최대 5회) */
+    function thiefLevelSkill(base, step) {
+      var lv = Math.trunc(num('level')) || 0;
+      var n = lv >= 30 ? Math.min(5, Math.floor((lv - 30) / 5)) : 0;
+      return base + n * step;
+    }
+    /* 듀얼 대거: 15% + 5레벨당 1% (최대 23%) */
+    function dualProcPct() {
+      var lv = Math.trunc(num('level')) || 0;
+      return Math.min(23, 15 + Math.floor(lv / 5));
+    }
+    /* 켜 둔 MP 소모 버프 상시 유지에 필요한 64초당 MP (인형 MP 회복 차감) */
+    function buffMpNeed64() {
+      var on = ensureBuffs();
+      var need = 0;
+      buffsForClass(selectedCls).forEach(function (b) {
+        if (!on[b.id] || !b.mpCost || !b.dur) return;
+        need += b.mpCost * 64 / b.dur;
+      });
+      if (!need) return null;
+      var d = selectedDoll();
+      var full = d && d.id ? (findDoll(d.id) || d) : null;
+      var m = full && String(full.fx || '').match(/(\d+)초마다\s*MP\s*회복\s*\+(\d+)/);
+      var doll = m ? Number(m[2]) * 64 / Number(m[1]) : 0;
+      return { need: need, doll: doll, net: Math.max(0, need - doll) };
+    }
+    /* 64초 동안 엠틱 횟수: 전투 1 / 이동·전투 반반 1.5 / 이동 2 / 대기 4 */
+    function mpNeedLine(mpTick, line) {
+      var r = buffMpNeed64();
+      if (!r) return '';
+      var states = [['전투', 1], ['이동·전투 반반', 1.5], ['이동', 2], ['대기', 4]];
+      var parts = states.map(function (s) {
+        var req = Math.ceil(r.net / s[1]);
+        var ok = mpTick >= req;
+        return '<span style="color:' + (ok ? '#8fd18f' : '#ff8a7a') + '">' + s[0] + ' ' + req + '</span>';
+      });
+      var sub = '64초당 MP ' + (Math.round(r.need * 10) / 10) +
+        (r.doll ? (' − 인형 ' + (Math.round(r.doll * 10) / 10)) : '') +
+        ' = ' + (Math.round(r.net * 10) / 10);
+      return line('현 버프기준 요구 MP회복', parts.join(' · ') + ' <span class="muted">(' + sub + ')</span>');
     }
     /* 버프 옵션 문구 합산 (예: 'HP 회복+2', 'MR+5%') — 띄어쓰기 무시 */
     function buffNoteSum(label) {
@@ -1987,6 +2028,7 @@
         line('최대MP', String(displayMp)) +
         line('MP 회복(틱)', String(mpTick) +
           ' <span class="muted">(대기 16초 / 이동 32초 / 전투 64초)</span>') +
+        mpNeedLine(mpTick, line) +
         line('마법 방어력(MR)', mr + '%')
       );
       html += block('CHA ' + cha + ' 상세',
@@ -2483,7 +2525,13 @@
       if (!b) return [];
       var note = String(b.note || '').trim();
       if (note && !isBuffMetaNote(note)) {
-        return note.split(/\s*,\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var out = note.split(/\s*,\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var lv = Math.trunc(num('level')) || 0;
+        if (b.dual) out.push('현재 발동률 ' + dualProcPct() + '% (Lv' + lv + ')');
+        if (b.lvAc) out.push('현재 AC-' + thiefLevelSkill(2, 1) + ' (Lv' + lv + ')');
+        if (b.lvEr) out.push('현재 ER+' + thiefLevelSkill(5, 2) + ' (Lv' + lv + ')');
+        if (b.mpCost && b.dur) out.push('MP ' + b.mpCost + ' / ' + b.dur + '초');
+        return out;
       }
       var lines = [];
       if (b.ac) lines.push('AC -' + b.ac);
@@ -2563,6 +2611,7 @@
       if (!b || !b.i) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
+      if (scope === 'thief') return cls === '도적';
       if (cls === '기사') return scope === 'common' || scope === 'knight';
       if (cls === '요정') {
         if (scope === 'elf') return true;
@@ -2572,6 +2621,7 @@
       return scope === 'common';
     }
     var BUFF_SORT_ORDER = [
+      '듀얼대거', '플리커스텝', '디셉션', '베일', '위브',
       '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
       '홀리웨폰', '인챈트웨폰', '블레스웨폰',
@@ -3263,7 +3313,8 @@
       var bonus = 0;
       (window.DBBUFFS || []).forEach(function (b) {
         if (!on[b.id]) return;
-        var ac = Number(b.ac);
+        if (b.scope === 'thief' && selectedCls !== '도적') return;
+        var ac = b.lvAc ? thiefLevelSkill(2, 1) : Number(b.ac);
         if (Number.isFinite(ac) && ac !== 0) bonus += ac;
       });
       return bonus;

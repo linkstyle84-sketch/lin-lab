@@ -771,19 +771,130 @@ td.num.aps-bad { color: var(--danger); font-family: "LinText", sans-serif; }
 .empty { padding: 28px 8px; color: var(--muted); text-align: center; }
 footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
 
-@media (max-width: 980px) {
-  header.top { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; }
-  .home-btn { position: absolute; left: 10px; top: 10px; }
+/* 모바일: 1560px 고정폭을 풀어 폰 너비로 읽히게 함 */
+@media (max-width: 1100px) {
+  html, body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  body,
+  .stage {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .stage {
+    align-items: stretch;
+    padding: 0 0 20px;
+  }
+  .window {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0;
+    box-shadow: none;
+  }
+  .frame-edge,
+  .frame-corner { display: none !important; }
+
+  .site-topnav {
+    gap: 8px 12px;
+    padding: 10px 12px 0;
+  }
+  .site-topnav a {
+    font-size: 14px;
+    padding: 6px 2px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  header.top {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px 12px 8px;
+  }
+  .home-btn { position: absolute; left: 10px; top: 10px; width: 44px; height: 44px; }
   .brand { display: block; flex: 1 1 100%; min-width: 0; }
   header.top h1 { font-size: 18px; letter-spacing: 0; text-align: center; }
   .credit-row { justify-content: center; }
   .top-right { width: 100%; align-items: center; }
-  .top-actions { justify-content: center; }
-  .layout { grid-template-columns: 1fr; }
-  .panel.left { position: static; max-height: none; overflow: visible; }
-  .table-wrap { max-height: 70vh; }
+  .top-actions {
+    justify-content: center;
+    width: 100%;
+    gap: 8px;
+  }
+  .top-actions .ghost,
+  .top-actions button {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 0 10px 12px;
+  }
+  .panel.left {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .panel, .table-wrap { border-radius: 10px; }
+
+  .vic-row { grid-template-columns: 1fr 1fr; }
+  .checks, .arrows, .buff-mix { grid-template-columns: 1fr; }
+  .chips { grid-template-columns: 1fr 1fr; }
+  .mat-row { grid-template-columns: 1fr 96px; }
+
+  /* 결과 표: 화면 안에 두고 가로 스크롤 */
+  .table-wrap {
+    max-height: none;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  table { font-size: 14px; }
+  select.enchant { width: 64px; height: 44px; font-size: 15px; }
+  select.weapon { width: 120px; }
+  select.transform { width: 140px; }
+  .wpick-btn.xf { width: 160px; }
+  th.stat-band, td.stat-band { width: 220px; }
+
   .setup-victim { grid-template-columns: 1fr; }
   .setup-choice { grid-template-columns: 1fr; }
+  .setup-card { width: calc(100% - 16px); margin: 8px; padding: 14px; }
+  #setupLead { font-size: 18px; }
+  .setup-choice button { min-height: 72px; font-size: 16px; }
+
+  .cmp-line,
+  .cmp-line.cmp-pick {
+    grid-template-columns: 22px 40px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .cmp-score { min-width: 0; font-size: 20px; }
+  .bar-row { grid-template-columns: 72px 1fr 48px; font-size: 13px; }
+}
+
+@media (max-width: 640px) {
+  .site-topnav { padding: 8px 10px 0; }
+  header.top h1 { font-size: 16px; padding: 0 48px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .vic-row { grid-template-columns: 1fr; }
+  .stat-col,
+  .stat-col.with-side { grid-template-columns: auto minmax(0, 1fr); }
+  .dual-line {
+    grid-template-columns: 18px 56px minmax(0, 1fr);
+  }
+  .skill-btn { min-height: 44px; }
+  .top-actions .ghost,
+  .top-actions button {
+    flex: 1 1 calc(50% - 8px);
+    text-align: center;
+  }
 }
 #openSetup { color: var(--gold-2); border-color: var(--gold); }
 .setup-card { width: min(840px, 100%); padding: 18px 22px 20px; }

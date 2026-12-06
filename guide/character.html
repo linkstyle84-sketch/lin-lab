@@ -3379,19 +3379,36 @@
       }
       return null;
     }
-    function gearPieceAc(g) {
-      if (!g || typeof g !== 'object') return 0;
-      var base = g.ac;
+    function gearDef(g) {
+      var src = window.DBGEAR || {};
+      if (g.id != null && src[g.id]) return src[g.id];
+      var ids = Object.keys(src);
+      for (var i = 0; i < ids.length; i++) {
+        if (src[ids[i]] && src[ids[i]].n === g.name) return src[ids[i]];
+      }
+      return null;
+    }
+    /* 방어구만 인챈트가 AC에 더해진다. 무기·장신구 인챈트는 AC 아님 */
+    function gearPieceAc(g, key) {
+      if (!g || typeof g !== 'object' || key === 'weapon') return 0;
+      var def = gearDef(g);
+      if (def && def.kind === 'weapon') return 0;
+      var base = def && def.a != null ? def.a : g.ac;
       if (base == null && g.name) base = lookupGearAc(g.name);
-      if (base == null) return 0;
-      return (Number(base) || 0) + (Number(g.enchant) || 0);
+      var ac = Number(base) || 0;
+      if (def && def.kind === 'armor') {
+        var enc = Number(g.enchant) || 0;
+        var max = def.max != null ? Number(def.max) : enc;
+        ac += Math.max(0, Math.min(enc, max));
+      }
+      return ac;
     }
     function buffAcBonus() {
       var on = ensureBuffs();
       var bonus = 0;
       (window.DBBUFFS || []).forEach(function (b) {
         if (!on[b.id]) return;
-        if (b.scope === 'thief' && selectedCls !== '도적') return;
+        if (!buffAllowedForClass(b, selectedCls)) return;
         var ac = b.lvAc ? thiefLevelSkill(2, 1) : Number(b.ac);
         if (Number.isFinite(ac) && ac !== 0) bonus += ac;
       });
@@ -3411,17 +3428,17 @@
       return dollBonus().ac || 0;
     }
     function recomputeAc() {
-      var sum = 0;
       var gear = (sheet && sheet.gear) || {};
-      Object.keys(gear).forEach(function (key) {
-        if (key === 'doll') return;
-        sum += gearPieceAc(gear[key]);
+      var parts = [['장비', 0], ['세트', setAcBonus()], ['버프', buffAcBonus()], ['인형', dollAcBonus()], ['DEX', dexAcBonus()], ['레벨', levelAcBonus()]];
+      SLOTS.forEach(function (s) {
+        parts[0][1] += gearPieceAc(gear[s.key], s.key);
       });
-      sum += setAcBonus();
-      sum += buffAcBonus();
-      sum += dollAcBonus();
-      sum += dexAcBonus();
-      setField('ac', 10 - sum - levelAcBonus());
+      var sum = parts.reduce(function (a, p) { return a + p[1]; }, 0);
+      setField('ac', 10 - sum);
+      var el = document.getElementById('ac');
+      if (el) {
+        el.title = '기본 10' + parts.map(function (p) { return ' / ' + p[0] + ' -' + p[1]; }).join('');
+      }
     }
 
     function openSlot(key, label) {

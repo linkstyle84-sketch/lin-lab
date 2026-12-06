@@ -206,46 +206,60 @@
 }
 .dg-sim-preset.is-on small { color: #3b2b12; }
 
-.dg-sim-adv {
+.dg-sim-me {
   margin: 12px 0 0;
+  padding: 12px 14px;
   border: 1px solid rgba(228, 195, 106, 0.18);
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.18);
 }
-.dg-sim-adv summary {
-  padding: 10px 14px;
-  color: var(--gold, #e4c36a);
+.dg-sim-me-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dg-sim-me-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: var(--muted, #cbb994);
+  font-size: 12px;
+  font-weight: 700;
+}
+.dg-sim-me-title { color: var(--gold, #e4c36a); font-size: 13px; font-weight: 900; }
+.dg-sim-me-btns {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.dg-sim-me-load {
+  padding: 9px 14px;
+  border: 1px solid var(--gold, #e4c36a);
+  border-radius: 10px;
+  background: var(--gold, #e4c36a);
+  color: #1a1309;
+  font: inherit;
   font-size: 13px;
   font-weight: 900;
   cursor: pointer;
 }
-.dg-sim-adv-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 0 14px;
-}
-.dg-sim-adv-grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--muted, #cbb994);
-  font-size: 12px;
-  font-weight: 800;
-}
-.dg-sim-adv-grid input {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line, rgba(228, 195, 106, 0.28));
-  border-radius: 8px;
-  background: #14110c;
+.dg-sim-me-load:disabled { opacity: 0.6; cursor: wait; }
+.dg-sim-me-msg {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 138, 101, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 138, 101, 0.08);
   color: var(--ink, #f6edd6);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.6;
 }
+.dg-sim-me-link { color: var(--gold, #e4c36a); font-weight: 900; white-space: nowrap; }
 .dg-sim-reset {
-  margin: 10px 14px 12px;
   padding: 6px 10px;
   border: 1px solid var(--line, rgba(228, 195, 106, 0.28));
   border-radius: 8px;
@@ -342,6 +356,6 @@
   .dg-sim { padding: 14px; }
   .dg-sim-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dg-sim-presets .dg-sim-preset:last-child { grid-column: 1 / -1; }
-  .dg-sim-adv-grid { grid-template-columns: 1fr; }
+  .dg-sim-me-row { flex-direction: column; align-items: stretch; }
   .dg-sim-cards { grid-template-columns: 1fr; }
 }

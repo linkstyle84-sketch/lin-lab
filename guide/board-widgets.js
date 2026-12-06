@@ -24,15 +24,18 @@
   /* ---------- 다크나이트: 촐+용+킹버그 vs 촐+용+플+서큐 ---------- */
 
   var DK = {
-    main: { lo: 1, hi: 4, plus: 9, vlo: 1, vhi: 19 },
-    sub: { lo: 1, hi: 4, plus: 7, vlo: 1, vhi: 17 },
-    hit: 0.95,
-    dagger: 0.18,
-    fixKingbug: 26,
-    fixSuccubus: 24,
+    base: {
+      main: { lo: 1, hi: 4, plus: 9, vlo: 1, vhi: 19, fix: 24, hit: 0.95 },
+      sub: { lo: 1, hi: 4, plus: 7, vlo: 1, vhi: 17, fix: 24, hit: 0.95 },
+      dagger: 0.18,
+      aps: 2.88
+    },
+    kingbugDmg: 2,
+    hp: 330,
+    victimAc: -55,
     moveRatio: 4.58 / 5.24,
     cellsPerSec: 15 / 5.24,
-    defaults: { move: 5.0, hp: 330, aps: 2.88, reduction: 0 },
+    defaultMove: 5.0,
     presets: [
       { label: '제자리 말뚝딜', move: 0 },
       { label: '손익분기점', move: 1.01 },
@@ -42,22 +45,28 @@
     ]
   };
 
-  function weaponDist(w, fix, reduction) {
+  function weaponDist(w, extra) {
     var dist = [];
     var n = (w.hi - w.lo + 1) * (w.vhi - w.vlo + 1);
     for (var a = w.lo; a <= w.hi; a++) {
       for (var b = w.vlo; b <= w.vhi; b++) {
-        var v = Math.max(1, a + w.plus + b + fix - reduction);
+        var v = Math.max(1, a + w.plus + b + w.fix + extra);
         dist[v] = (dist[v] || 0) + 1 / n;
       }
     }
     return dist;
   }
 
-  /* 한 번 휘두를 때: 주무기는 명중 시 대미지, 듀얼대거는 주무기 명중과 무관하게 18% 발동 후 다시 명중 판정 */
-  function swingDist(main, sub, hit, dagger) {
-    var pMain = hit;
-    var pSub = dagger * hit;
+  function hitAvg(w, extra) {
+    return (w.lo + w.hi) / 2 + w.plus + (w.vlo + w.vhi) / 2 + w.fix + extra;
+  }
+
+  /* 한 번 휘두를 때: 주무기는 명중 시 대미지, 듀얼대거는 주무기 명중과 무관하게 발동 후 보조무기 명중 판정 */
+  function swingDist(build, extra) {
+    var main = weaponDist(build.main, extra);
+    var sub = build.sub ? weaponDist(build.sub, extra) : [];
+    var pMain = build.main.hit;
+    var pSub = build.sub ? build.dagger * build.sub.hit : 0;
     var out = [];
     function add(i, p) { out[i] = (out[i] || 0) + p; }
     add(0, (1 - pMain) * (1 - pSub));
@@ -95,22 +104,18 @@
     return 1 + (1 / aps) / 60;
   }
 
-  function scenario(fix, move, spec, flicker) {
-    var dist = swingDist(
-      weaponDist(DK.main, fix, spec.reduction),
-      weaponDist(DK.sub, fix, spec.reduction),
-      DK.hit,
-      DK.dagger
-    );
+  function scenario(build, extra, move, flicker) {
+    var dist = swingDist(build, extra);
     var expDmg = meanOf(dist);
-    var swings = expectedSwings(dist, spec.hp);
-    var combat = swings / spec.aps;
-    var recast = flicker ? (combat + move) * (recastFactor(spec.aps) - 1) : 0;
+    var swings = expectedSwings(dist, DK.hp);
+    var combat = swings / build.aps;
+    var recast = flicker ? (combat + move) * (recastFactor(build.aps) - 1) : 0;
     var cycle = combat + move + recast;
     return {
-      fix: fix,
+      fix: build.main.fix + extra,
+      perHit: hitAvg(build.main, extra),
       expDmg: expDmg,
-      dps: expDmg * spec.aps,
+      dps: expDmg * build.aps,
       swings: swings,
       combat: combat,
       move: move,
@@ -130,6 +135,228 @@
     return Number(n).toFixed(digits);
   }
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* ---------- 내 캐릭터 → 시뮬 스펙 (DPS 측정기 calcRow와 같은 공식) ---------- */
+
+  var enginePromise = null;
+
+  function loadEngine() {
+    if (enginePromise) return enginePromise;
+    enginePromise = fetch('/dps/index.html', { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('engine');
+        return res.text();
+      })
+      .then(function (html) {
+        var start = html.indexOf('\nconst DB = ');
+        if (start < 0) throw new Error('engine');
+        var end = html.indexOf('\n', start + 1);
+        var line = html.slice(start + '\nconst DB = '.length, end).trim().replace(/;$/, '');
+        return JSON.parse(line);
+      })
+      .catch(function (err) {
+        enginePromise = null;
+        throw err;
+      });
+    return enginePromise;
+  }
+
+  function SimError(code) { this.code = code; }
+
+  function pickSheet(store) {
+    var chars = (store && store.characters) || {};
+    var order = ['도적', store && store.activeCls, '기사', '군주'];
+    for (var i = 0; i < order.length; i++) {
+      var cls = order[i];
+      if (cls !== '도적' && cls !== '기사' && cls !== '군주') continue;
+      var p = chars[cls];
+      if (p && p.sheet) return { cls: cls, sheet: p.sheet };
+    }
+    return null;
+  }
+
+  function hasAnyCharacter(store) {
+    var chars = (store && store.characters) || {};
+    return Object.keys(chars).some(function (k) { return chars[k] && chars[k].sheet; });
+  }
+
+  function readMyStore() {
+    var M = window.DgMember;
+    if (!M || !M.getSession) return Promise.reject(new SimError('login'));
+    var session = M.getSession();
+    if (!session || !session.email) return Promise.reject(new SimError('login'));
+    var cache = M.getCharacterCache && M.getCharacterCache();
+    if (cache && cache.data && (!cache.email || cache.email === session.email)) {
+      var cached = M.normalizeCharacterStore(cache.data);
+      if (hasAnyCharacter(cached)) return Promise.resolve(cached);
+    }
+    if (!M.connected || !M.connected()) return Promise.reject(new SimError('none'));
+    return M.call({ action: 'character_load' }).then(function (data) {
+      if (!data || (!data.store && !data.character)) throw new SimError('none');
+      var store = M.normalizeCharacterStore(data.store || data.character);
+      if (!hasAnyCharacter(store)) throw new SimError('none');
+      if (M.setCharacterCache) M.setCharacterCache(session.email, store, data.updated_at);
+      return store;
+    }, function () {
+      throw new SimError('none');
+    });
+  }
+
+  function gearName(g) {
+    if (!g) return '';
+    return typeof g === 'string' ? g : (g.name || g.n || '');
+  }
+
+  function findWeapon(db, name, enchant) {
+    if (!name) return null;
+    var w = db.weapons[enchant + ' ' + name];
+    if (w) return w;
+    var plain = db.weapons['0 ' + name];
+    return plain && plain.noEnchant ? plain : null;
+  }
+
+  function pairOf(table, value, key) {
+    var row = table[String(Number(value))];
+    return row ? { dmg: row[key + 'Dmg'] || 0, acc: row[key + 'Acc'] || 0 } : { dmg: 0, acc: 0 };
+  }
+
+  function lookupHit(db, ac, acc) {
+    var row = db.hit[String(ac)];
+    if (!row) return null;
+    var keys = Object.keys(row).map(Number);
+    var lo = Math.min.apply(null, keys);
+    var hi = Math.max.apply(null, keys);
+    var v = row[String(Math.min(hi, Math.max(lo, Math.round(acc))))];
+    return v == null ? null : v / 100;
+  }
+
+  function dualProcRate(level) {
+    var lv = Number(level) || 0;
+    if (lv < 15) return 0.15;
+    return Math.min(0.23, 0.15 + Math.floor((lv - 15) / 5) * 0.01);
+  }
+
+  function materialUndead(w) {
+    var mat = w.material || '';
+    if (mat === '은' || mat === '미스릴' || mat === '오리하루콘') return w.undead > 0 ? w.undead : 10;
+    if (mat) return 0;
+    return w.undead || 0;
+  }
+
+  function buildFromSheet(db, cls, sheet) {
+    var gear = sheet.gear || {};
+    var buffsOn = sheet.buffs || {};
+
+    var mainName = gearName(gear.weapon);
+    var mainEnc = Number(sheet.weaponEnchant) || 0;
+    if (!mainEnc && gear.weapon && typeof gear.weapon === 'object') mainEnc = Number(gear.weapon.enchant) || 0;
+    var mainW = findWeapon(db, mainName, mainEnc);
+    if (!mainW || mainW.type === '활') throw new SimError('weapon');
+
+    var offW = null;
+    var offName = '';
+    var offEnc = 0;
+    if (cls === '도적' && gear.shield && typeof gear.shield === 'object' && buffsOn['듀얼대거'] !== false) {
+      offName = gearName(gear.shield);
+      offEnc = Number(gear.shield.enchant) || 0;
+      offW = findWeapon(db, offName, offEnc);
+      if (!offW || offW.type !== '단검' || mainW.type !== '단검') offW = null;
+    }
+
+    var str = Number(sheet.str) || 10;
+    Object.keys(gear).forEach(function (key) {
+      if (key === 'doll') return;
+      var g = gear[key];
+      var opt = g && typeof g === 'object' ? (g.opt || g.o || '') : '';
+      if (Array.isArray(opt)) opt = opt.join(', ');
+      var m = String(opt).match(/(?:^|,)\s*STR\s*([+-]\d+)/);
+      if (m) str += Number(m[1]) || 0;
+    });
+
+    var buffDmg = 0;
+    var buffAcc = 0;
+    var buffUndead = 0;
+    var maxDice = false;
+    db.buffs.forEach(function (b) {
+      if (!buffsOn[b.id]) return;
+      var add = Number(b.str);
+      if (isFinite(add) && add > 0) str += add;
+      if (b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged' || b.scope === 'victim') return;
+      var scopeOk = b.scope === 'common' || b.scope === 'knight' || (b.scope === 'thief' && cls === '도적');
+      if (!scopeOk) return;
+      buffDmg += Number(b.dmg) || 0;
+      buffAcc += Number(b.acc) || 0;
+      buffUndead += Number(b.undead) || 0;
+      if (b.maxDice) maxDice = true;
+    });
+
+    var level = Number(sheet.level) || 1;
+    var lv = pairOf(db.levels, level, 'knight');
+    var st = pairOf(db.stats, str, 'knight');
+    var levelDmg = cls === '군주' ? 0 : lv.dmg;
+
+    function side(w, enc) {
+      var blocked = !!w.noEnchant;
+      var encStep = blocked ? 0 : Math.max(0, enc);
+      var encTier = blocked ? 0 : enc >= 11 ? 5 : enc >= 10 ? 2 : 0;
+      var undeadBase = materialUndead(w) + buffUndead;
+      var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : enc) : 0;
+      var acc = (w.acc || 0) + encStep + buffAcc + lv.acc + st.acc;
+      var hit = lookupHit(db, DK.victimAc, acc);
+      return {
+        lo: maxDice ? w.small : 1,
+        hi: w.small,
+        plus: encStep,
+        vlo: undeadMax > 0 ? 1 : 0,
+        vhi: undeadMax,
+        fix: (w.flat || 0) + encTier + (w.spell || 0) + buffDmg + levelDmg + st.dmg,
+        hit: hit == null ? 0.95 : hit
+      };
+    }
+
+    var transform = '';
+    if (sheet.transform) {
+      transform = typeof sheet.transform === 'string'
+        ? sheet.transform
+        : (sheet.transform.id || sheet.transform.name || sheet.transform.n || '');
+      if (transform === '노변신') transform = '';
+    }
+    var apsRow = transform ? db.aps[transform] : null;
+    var aps = apsRow ? Number(apsRow['기사_' + mainW.type]) || 0 : 0;
+
+    return {
+      build: {
+        main: side(mainW, mainEnc),
+        sub: offW ? side(offW, offEnc) : null,
+        dagger: offW ? dualProcRate(level) : 0,
+        aps: aps > 0 ? aps : DK.base.aps
+      },
+      info: {
+        cls: cls,
+        level: level,
+        str: str,
+        transform: transform,
+        apsFromTransform: aps > 0,
+        mainLabel: '+' + mainEnc + ' ' + mainName,
+        subLabel: offW ? '+' + offEnc + ' ' + offName : ''
+      }
+    };
+  }
+
+  var CHAR_PAGE = '/guide/character.html';
+  var LOAD_MSG = {
+    login: '내 캐릭터는 로그인한 회원만 불러올 수 있습니다. 로그인한 뒤 <b>내 캐릭터</b> 페이지에서 캐릭터를 설정하고 <b>저장</b>해 주세요.',
+    none: '저장된 내 캐릭터가 없습니다. <b>내 캐릭터</b> 페이지에서 클래스·레벨·스탯·장비·버프를 설정하고 <b>저장</b>을 누른 뒤, 다시 이 버튼을 눌러 주세요.',
+    cls: '이 시뮬레이터는 근거리 캐릭터(도적·기사·군주) 기준입니다. <b>내 캐릭터</b> 페이지에서 도적(또는 기사·군주) 캐릭터를 저장해 주세요.',
+    weapon: '내 캐릭터에 계산할 수 있는 근거리 무기가 없습니다. <b>내 캐릭터</b> 페이지에서 무기를 장착하고 <b>저장</b>해 주세요.',
+    engine: '계산 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+  };
+
   var SIM_HTML =
     '<div class="dg-sim-head">' +
       '<span class="dg-sim-tag">INTERACTIVE</span>' +
@@ -145,15 +372,16 @@
       '<div class="dg-sim-scale"><span>0초</span><span>5초</span><span>10초</span><span>15초</span></div>' +
       '<div class="dg-sim-presets js-presets"></div>' +
     '</div>' +
-    '<details class="dg-sim-adv">' +
-      '<summary>세부 전투 스펙 조정</summary>' +
-      '<div class="dg-sim-adv-grid">' +
-        '<label>몬스터 HP<input type="number" class="js-hp" min="1" max="10000" step="1" inputmode="numeric"></label>' +
-        '<label>초당 타수<input type="number" class="js-aps" min="0.1" max="10" step="0.01" inputmode="decimal"></label>' +
-        '<label>몬스터 리덕션<input type="number" class="js-red" min="0" max="100" step="1" inputmode="numeric"></label>' +
+    '<div class="dg-sim-me">' +
+      '<div class="dg-sim-me-row">' +
+        '<div class="dg-sim-me-info js-me-info"></div>' +
+        '<div class="dg-sim-me-btns">' +
+          '<button type="button" class="dg-sim-me-load js-me-load">내 캐릭터 불러오기</button>' +
+          '<button type="button" class="dg-sim-reset js-me-reset" hidden>글 기준 스펙으로</button>' +
+        '</div>' +
       '</div>' +
-      '<button type="button" class="dg-sim-reset js-reset">기본값으로</button>' +
-    '</details>' +
+      '<div class="dg-sim-me-msg js-me-msg" hidden></div>' +
+    '</div>' +
     '<div class="dg-sim-cards">' +
       '<section class="dg-sim-card js-card-a">' +
         '<div class="dg-sim-card-head"><span class="dg-sim-no">1</span><div><b>촐+용 + 킹버그베어</b><small>추타 +2 · 플리커 없음</small></div><span class="dg-sim-badge js-badge-a"></span></div>' +
@@ -168,12 +396,7 @@
     '<p class="dg-sim-foot js-foot"></p>';
 
   widgets['dk-flicker-sim'] = function (root, state) {
-    if (state.move == null) {
-      state.move = DK.defaults.move;
-      state.hp = DK.defaults.hp;
-      state.aps = DK.defaults.aps;
-      state.reduction = DK.defaults.reduction;
-    }
+    if (state.move == null) state.move = DK.defaultMove;
 
     var box = document.createElement('div');
     box.className = 'dg-sim';
@@ -182,10 +405,10 @@
 
     function $(cls) { return box.querySelector('.' + cls); }
     var moveInput = $('js-move');
-    var hpInput = $('js-hp');
-    var apsInput = $('js-aps');
-    var redInput = $('js-red');
     var presetBox = $('js-presets');
+    var loadBtn = $('js-me-load');
+    var resetBtn = $('js-me-reset');
+    var msgBox = $('js-me-msg');
     var presetButtons = [];
 
     DK.presets.forEach(function (preset) {
@@ -207,49 +430,90 @@
     });
 
     moveInput.value = String(state.move);
-    hpInput.value = String(state.hp);
-    apsInput.value = String(state.aps);
-    redInput.value = String(state.reduction);
-
     moveInput.addEventListener('input', function () {
-      state.move = clampNum(moveInput.value, 0, 15, DK.defaults.move);
+      state.move = clampNum(moveInput.value, 0, 15, DK.defaultMove);
       render();
     });
-    function bindSpec(input, key, min, max, integer) {
-      input.addEventListener('input', function () {
-        if (input.value === '') return;
-        var v = clampNum(input.value, min, max, DK.defaults[key]);
-        state[key] = integer ? Math.round(v) : v;
-        render();
-      });
-      input.addEventListener('change', function () {
-        input.value = String(state[key]);
-      });
-    }
-    bindSpec(hpInput, 'hp', 1, 10000, true);
-    bindSpec(apsInput, 'aps', 0.1, 10, false);
-    bindSpec(redInput, 'reduction', 0, 100, true);
 
-    $('js-reset').addEventListener('click', function () {
-      state.hp = DK.defaults.hp;
-      state.aps = DK.defaults.aps;
-      state.reduction = DK.defaults.reduction;
-      hpInput.value = String(state.hp);
-      apsInput.value = String(state.aps);
-      redInput.value = String(state.reduction);
+    function showMsg(code) {
+      if (!code) {
+        msgBox.hidden = true;
+        msgBox.innerHTML = '';
+        return;
+      }
+      var link = code === 'engine' ? '' : ' <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터 페이지로 →</a>';
+      msgBox.innerHTML = LOAD_MSG[code] + link;
+      msgBox.hidden = false;
+    }
+
+    loadBtn.addEventListener('click', function () {
+      loadBtn.disabled = true;
+      loadBtn.textContent = '불러오는 중…';
+      showMsg('');
+      readMyStore()
+        .then(function (store) {
+          var picked = pickSheet(store);
+          if (!picked) throw new SimError('cls');
+          return loadEngine().then(function (db) {
+            return buildFromSheet(db, picked.cls, picked.sheet);
+          }, function () {
+            throw new SimError('engine');
+          });
+        })
+        .then(function (mine) {
+          state.mine = mine;
+          render();
+        })
+        .catch(function (err) {
+          showMsg(err && err.code ? err.code : 'engine');
+        })
+        .then(function () {
+          loadBtn.disabled = false;
+          loadBtn.textContent = '내 캐릭터 불러오기';
+        });
+    });
+
+    resetBtn.addEventListener('click', function () {
+      state.mine = null;
+      showMsg('');
       render();
     });
+
+    function paintInfo(a, b) {
+      var mine = state.mine;
+      var html;
+      if (mine) {
+        var i = mine.info;
+        var bd = mine.build;
+        html = '<b class="dg-sim-me-title">내 캐릭터</b>' +
+          '<span>' + esc(i.cls) + ' ' + i.level + '레벨 · 힘 ' + i.str + ' (버프 포함)' +
+          (i.transform ? ' · ' + esc(i.transform) : '') + '</span>' +
+          '<span>주무기 ' + esc(i.mainLabel) +
+          (i.subLabel ? ' · 보조무기 ' + esc(i.subLabel) + ' (듀얼대거 ' + fmt(bd.dagger * 100, 0) + '%)' : '') + '</span>' +
+          '<span>초당 ' + fmt(bd.aps, 2) + '타' + (i.apsFromTransform ? '' : ' (변신 정보 없음, 기본값)') +
+          ' · 명중 ' + fmt(bd.main.hit * 100, 1) + '% · 기본 고정 추타 +' + bd.main.fix +
+          ' · 1타 평균 ' + fmt(b.perHit, 1) + '</span>';
+      } else {
+        html = '<b class="dg-sim-me-title">글 기준 스펙</b>' +
+          '<span>도적 35레벨 · 힘 20 · 유산·군업 포함 풀버프</span>' +
+          '<span>주무기 4(+9) · 보조무기 4(+7) (듀얼대거 18%)</span>' +
+          '<span>초당 2.88타 · 명중 95% · 기본 고정 추타 +24 · 1타 평균 ' + fmt(b.perHit, 1) + '</span>';
+      }
+      $('js-me-info').innerHTML = html;
+      resetBtn.hidden = !mine;
+    }
 
     function paintStats(dl, r) {
       var rows = [
         ['고정 추타', '+' + r.fix],
+        ['1타 평균 대미지', fmt(r.perHit, 1)],
         ['타당 기대 대미지', fmt(r.expDmg, 2)],
         ['DPS', fmt(r.dps, 2)],
         ['평균 처치 타수', fmt(r.swings, 2) + '타'],
         ['전투 시간', fmt(r.combat, 2) + '초'],
         ['이동 시간', fmt(r.move, 2) + '초']
       ];
-      if (r.recast > 0) rows.push(['플리커 재시전', fmt(r.recast, 2) + '초']);
+      if (r.recast > 0) rows.push(['플리커 재시전 모션', fmt(r.recast, 2) + '초']);
       rows.push(['1마리 사이클', fmt(r.cycle, 2) + '초']);
       var html = rows.map(function (row) {
         return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
@@ -280,9 +544,9 @@
     }
 
     function render() {
-      var spec = { hp: state.hp, aps: state.aps, reduction: state.reduction };
-      var a = scenario(DK.fixKingbug, state.move, spec);
-      var b = scenario(DK.fixSuccubus, state.move * DK.moveRatio, spec, true);
+      var build = state.mine ? state.mine.build : DK.base;
+      var a = scenario(build, DK.kingbugDmg, state.move, false);
+      var b = scenario(build, 0, state.move * DK.moveRatio, true);
 
       var onTenth = Math.abs(state.move * 10 - Math.round(state.move * 10)) < 1e-6;
       $('js-move-val').textContent = fmt(state.move, onTenth ? 1 : 2);
@@ -292,6 +556,7 @@
         p.el.classList.toggle('is-on', Math.abs(p.move - state.move) < 0.051);
       });
 
+      paintInfo(a, b);
       paintStats($('js-stats-a'), a);
       paintStats($('js-stats-b'), b);
       paintBadge($('js-badge-a'), $('js-card-a'), a, b);
@@ -309,16 +574,19 @@
       }
 
       /* 손익분기: a.combat + m = k(b.combat + m·비율), k = 재시전 배율 */
-      var k = recastFactor(spec.aps);
+      var k = recastFactor(build.aps);
       var gap = k * b.combat - a.combat;
-      var foot = $('js-foot');
+      var text;
       if (gap > 0 && 1 - k * DK.moveRatio > 0) {
         var be = gap / (1 - k * DK.moveRatio);
-        foot.textContent = '이 스펙의 손익분기점: 이동 시간 ' + fmt(be, 2) + '초 (약 ' +
+        text = '이 스펙의 손익분기점: 이동 시간 ' + fmt(be, 2) + '초 (약 ' +
           fmt(be * DK.cellsPerSec, 1) + '칸). 이보다 멀면 서큐버스, 가까우면 킹버그베어가 유리합니다.';
       } else {
-        foot.textContent = '이 스펙에서는 전투 시간 차이가 없어 이동 거리와 상관없이 서큐버스 세팅이 유리합니다.';
+        text = '이 스펙에서는 전투 시간 차이가 없어 이동 거리와 상관없이 서큐버스 세팅이 유리합니다.';
       }
+      text += ' 몬스터는 버땅 일반(HP ' + DK.hp + ', AC ' + DK.victimAc + ') 기준이고, 플리커 재시전 모션(60초마다 타격 1번 시간)을 포함합니다.';
+      if (state.mine) text += ' 인형은 각 세팅의 킹버그베어·서큐버스로 계산하고 내 캐릭터의 인형은 제외합니다.';
+      $('js-foot').textContent = text;
     }
 
     render();

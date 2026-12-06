@@ -850,19 +850,93 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .chips { grid-template-columns: 1fr 1fr; }
   .mat-row { grid-template-columns: 1fr 96px; }
 
-  /* 결과 표: 화면 안에 두고 가로 스크롤 */
+  /* 결과 표: 칸을 찌그러뜨리지 말고 가로 스크롤 */
   .table-wrap {
     max-height: none;
     overflow-x: auto;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
+    border: 1px solid var(--line-dim);
+    background: rgba(0, 0, 0, 0.25);
   }
-  table { font-size: 14px; }
-  select.enchant { width: 64px; height: 44px; font-size: 15px; }
-  select.weapon { width: 120px; }
-  select.transform { width: 140px; }
-  .wpick-btn.xf { width: 160px; }
-  th.stat-band, td.stat-band { width: 220px; }
+  .table-wrap::before {
+    content: "표는 좌우로 밀어 보세요 →";
+    display: block;
+    padding: 8px 10px 0;
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  table {
+    width: max-content;
+    min-width: 980px;
+    max-width: none;
+    font-size: 15px;
+    table-layout: auto;
+  }
+  thead th,
+  tbody td {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  td.left.grow,
+  th.left.grow {
+    min-width: 200px;
+  }
+  select.enchant {
+    width: 72px;
+    min-width: 72px;
+    height: 48px;
+    font-size: 16px;
+  }
+  select.weapon { width: 148px; min-width: 148px; }
+  select.transform { width: 176px; min-width: 176px; }
+  .wpick-btn {
+    width: 220px;
+    min-width: 220px;
+    max-width: none;
+    flex-shrink: 0;
+    font-size: 15px;
+    padding: 8px 18px 8px 6px;
+  }
+  .wpick-btn.xf {
+    width: 230px;
+    min-width: 230px;
+  }
+  .dual-stack {
+    min-width: 280px;
+    gap: 8px;
+  }
+  .dual-line {
+    grid-template-columns: 18px 68px minmax(160px, 1fr);
+    min-width: 280px;
+  }
+  .dual-line .wpick { min-width: 160px; width: 100%; }
+  .dual-line .wpick-btn {
+    width: 100%;
+    min-width: 0;
+  }
+  th.stat-band,
+  td.stat-band {
+    width: 420px;
+    min-width: 420px;
+  }
+  .stat-grid {
+    min-width: 400px;
+    gap: 4px;
+  }
+  .stat-grid .num,
+  .stat-grid .dps-cell {
+    font-size: 15px;
+  }
+  .wpick-menu {
+    z-index: 40;
+    max-width: min(440px, calc(100vw - 16px));
+  }
+  .wpick-menu.arms {
+    width: min(440px, calc(100vw - 16px));
+  }
 
   .setup-victim { grid-template-columns: 1fr; }
   .setup-choice { grid-template-columns: 1fr; }
@@ -886,14 +960,15 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .vic-row { grid-template-columns: 1fr; }
   .stat-col,
   .stat-col.with-side { grid-template-columns: auto minmax(0, 1fr); }
-  .dual-line {
-    grid-template-columns: 18px 56px minmax(0, 1fr);
-  }
   .skill-btn { min-height: 44px; }
   .top-actions .ghost,
   .top-actions button {
     flex: 1 1 calc(50% - 8px);
     text-align: center;
+  }
+  table { min-width: 1040px; }
+  .table-wrap::before {
+    content: "무기·변신·공속 표 → 손가락으로 좌우 스크롤";
   }
 }
 #openSetup { color: var(--gold-2); border-color: var(--gold); }

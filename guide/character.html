@@ -1089,7 +1089,7 @@
   <script src="member.js?v=80"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20261204a"></script>
-  <script src="db-buffs.js?v=20261203"></script>
+  <script src="db-buffs.js?v=20261206"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1744,6 +1744,11 @@
         if (b.melee) {
           out.meleeDmg += dmg;
           out.meleeAcc += acc;
+        } else if (b.group === 'elf_ranged') {
+          out.dmg += dmg;
+          out.acc += acc;
+          out.rangedDmg += dmg;
+          out.rangedAcc += acc;
         } else {
           out.dmg += dmg;
           out.acc += acc;
@@ -1813,12 +1818,12 @@
       }
       undeadBase += Number(buffs.undead) || 0;
       var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : encStep) : 0;
-      var atkMin = w ? Math.max(0, 1 + totalExtra) : null;
+      var atkMin = w ? Math.max(0, (buffs.maxDice && !isBow ? small : 1) + totalExtra) : null;
       var atkMax = w ? Math.max(0, small + totalExtra) : null;
       var undMin = null;
       var undMax = null;
       if (w && undeadMax > 0) {
-        undMin = Math.max(0, 1 + totalExtra + 1);
+        undMin = Math.max(0, (buffs.maxDice && !isBow ? small : 1) + totalExtra + 1);
         undMax = Math.max(0, small + totalExtra + undeadMax);
       }
       return {
@@ -3259,7 +3264,7 @@
       (window.DBBUFFS || []).forEach(function (b) {
         if (!on[b.id]) return;
         var ac = Number(b.ac);
-        if (Number.isFinite(ac) && ac > 0) bonus += ac;
+        if (Number.isFinite(ac) && ac !== 0) bonus += ac;
       });
       return bonus;
     }

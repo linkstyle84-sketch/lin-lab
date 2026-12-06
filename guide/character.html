@@ -1605,7 +1605,7 @@
     /* 듀얼 대거: 15% + 5레벨당 1% (최대 23%) */
     function dualProcPct() {
       var lv = Math.trunc(num('level')) || 0;
-      return Math.min(23, 15 + Math.floor(lv / 5));
+      return Math.min(23, 15 + Math.max(0, Math.floor((lv - 15) / 5)));
     }
     /* 켜 둔 MP 소모 버프 상시 유지에 필요한 64초당 MP (인형 MP 회복 차감) */
     function buffMpNeed64() {

@@ -1237,9 +1237,8 @@ function tableCls(cls) {
 
 function dualProcRate(level) {
   const lv = Number(level) || 0;
-  if (lv < 15) return 0.18;
-  if (lv >= 40) return 0.23;
-  return Math.min(0.23, 0.18 + Math.floor((lv - 15) / 5) * 0.01);
+  if (lv < 15) return 0.15;
+  return Math.min(0.23, 0.15 + Math.floor((lv - 15) / 5) * 0.01);
 }
 
 function dualActive() {

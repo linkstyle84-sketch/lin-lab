@@ -357,10 +357,12 @@ main { min-width: 0; }
   margin: 0 0 8px;
 }
 .mode-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
   border: 1px solid var(--line-dim);
   border-radius: 2px;
-  padding: 7px 8px;
+  padding: 7px 4px;
   background: rgba(0, 0, 0, 0.35);
   color: var(--text);
   font: inherit;
@@ -1096,7 +1098,8 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       <section class="block">
         <h2>피격자</h2>
         <div class="combat-mode" role="group" aria-label="전투 구분">
-          <button type="button" class="mode-btn on" id="modeHunt" aria-pressed="true">사냥</button>
+          <button type="button" class="mode-btn" data-hunt-ac="-55" aria-pressed="false" title="버땅 일반 몬스터 AC -55">버땅:일반</button>
+          <button type="button" class="mode-btn" data-hunt-ac="-75" aria-pressed="false" title="그림자 신전 1층 몬스터 AC -75">그신1층</button>
           <button type="button" class="mode-btn" id="modePvp" aria-pressed="false">PVP</button>
         </div>
         <p class="combat-mode-tip" id="combatModeTip" hidden>PVP: 관통 무기는 상대 AC 가산을 적용합니다.</p>
@@ -2164,13 +2167,15 @@ function weaponAllowed(opt, onlyType) {
 }
 
 function syncCombatModeUi() {
-  const hunt = document.getElementById('modeHunt');
   const pvp = document.getElementById('modePvp');
-  if (!hunt || !pvp) return;
+  if (!pvp) return;
   const isPvp = state.combatMode === 'pvp';
-  hunt.classList.toggle('on', !isPvp);
+  document.querySelectorAll('[data-hunt-ac]').forEach((btn) => {
+    const on = !isPvp && Number(btn.dataset.huntAc) === Number(state.ac);
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
   pvp.classList.toggle('on', isPvp);
-  hunt.setAttribute('aria-pressed', !isPvp ? 'true' : 'false');
   pvp.setAttribute('aria-pressed', isPvp ? 'true' : 'false');
   const tip = document.getElementById('combatModeTip');
   if (tip) tip.hidden = !isPvp;
@@ -3439,15 +3444,16 @@ function bind() {
       alert('내 캐릭터를 불러왔습니다. 이후 수정값은 측정기에만 반영됩니다.');
     });
   }
-  const modeHunt = document.getElementById('modeHunt');
   const modePvp = document.getElementById('modePvp');
-  if (modeHunt) {
-    modeHunt.addEventListener('click', () => {
+  document.querySelectorAll('[data-hunt-ac]').forEach((btn) => {
+    btn.addEventListener('click', () => {
       state.combatMode = 'hunt';
+      state.ac = Number(btn.dataset.huntAc);
+      document.getElementById('ac').value = state.ac;
       syncCombatModeUi();
       refresh();
     });
-  }
+  });
   if (modePvp) {
     modePvp.addEventListener('click', () => {
       state.combatMode = 'pvp';

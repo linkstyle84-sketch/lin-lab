@@ -55,6 +55,7 @@
             <label><input type="checkbox" value="기사">기사</label>
             <label><input type="checkbox" value="요정">요정</label>
             <label><input type="checkbox" value="마법사">마법사</label>
+            <label><input type="checkbox" value="도적">도적</label>
           </div>
         </div>
         <div class="filter-group" role="group" aria-label="옵션">
@@ -117,7 +118,7 @@
     var current = 'all';
     var optChecks = document.querySelectorAll('.opt-checks input');
     var clsChecks = document.querySelectorAll('.cls-checks input');
-    var ALL_CLS = ['군주', '기사', '요정', '마법사'];
+    var ALL_CLS = ['군주', '기사', '요정', '마법사', '도적'];
     function classesOf(row) {
       var cell = row.querySelector('td.cls');
       var title = ((cell && cell.getAttribute('title')) || '').trim();

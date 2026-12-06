@@ -1583,6 +1583,7 @@
       else if (selectedCls === '기사') step = 5;
       else if (selectedCls === '요정') step = 6;
       else if (selectedCls === '마법사') step = 12;
+      else if (selectedCls === '도적') step = 4;
       else return 0;
       return Math.trunc(level / step);
     }
@@ -1916,7 +1917,8 @@
       var gearHpTick = gearOptSum('HP회복', true) + buffNoteSum('HP회복');
       hpTick = { min: hpTick.min + gearHpTick, max: hpTick.max + gearHpTick };
       var mpTick = mpRegenByWis(wis) + gearOptSum('MP회복', true) + buffNoteSum('MP회복');
-      var mr = mrByWis(wis) + gearOptSum('MR', true) + buffNoteSum('MR');
+      var mr = mrByWis(wis) + gearOptSum('MR', true) + buffNoteSum('MR') +
+        (selectedCls === '도적' ? Math.trunc((Math.trunc(level) || 0) / 4) : 0);
       var dmgReduce = gearOptSum('대미지 감소', true) + buffNoteSum('대미지감소');
       var weight = num('weight');
       var levelDmgLabel = (selectedCls === '요정') ? '레벨 원거리대미지' : '레벨 근거리대미지';
@@ -3272,7 +3274,7 @@
       var level = Math.max(0, Math.trunc(num('level')) || 0);
       if (selectedCls === '요정') return Math.trunc(level / 6);
       if (selectedCls === '기사') return Math.trunc(level / 7);
-      if (selectedCls === '군주' || selectedCls === '마법사') return Math.trunc(level / 8);
+      if (selectedCls === '군주' || selectedCls === '마법사' || selectedCls === '도적') return Math.trunc(level / 8);
       return 0;
     }
     function gearNames() {

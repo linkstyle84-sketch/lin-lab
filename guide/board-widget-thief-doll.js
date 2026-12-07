@@ -1,0 +1,659 @@
+/* 도적 마법인형 비교 시뮬 — board-widgets.js 의 DgBoardWidgets.register 사용 */
+(function () {
+  if (!window.DgBoardWidgets || !DgBoardWidgets.register) return;
+
+  var MOVE = {
+    moveRatio: 4.58 / 5.24,
+    cellsPerSec: 15 / 5.24,
+    defaultMove: 5.0
+  };
+
+  var MONSTERS = [
+    { id: 'normal', label: '버땅 일반', hp: 330, ac: -55 },
+    { id: 'abyss', label: '버땅 심연', hp: 400, ac: -70 }
+  ];
+
+  var DOLLS = [
+    { id: 'werewolf', stage: 1, name: '늑대인간', icon: 'dolls/werewolf.png', fx: '근/원 대미지 +1', dmg: 1, acc: 0, flicker: false, note: '' },
+    { id: 'crustacean', stage: 1, name: '크러스트시안', icon: 'dolls/crustacean.png', fx: '근/원 명중 +1', dmg: 0, acc: 1, flicker: false, note: '' },
+    { id: 'snowman', stage: 2, name: '눈사람', icon: 'dolls/snowman.png', fx: '근거리 대미지 +1, 명중 +1', dmg: 1, acc: 1, flicker: false, note: '' },
+    { id: 'succubus', stage: 2, name: '서큐버스', icon: 'dolls/succubus.png', fx: '64초 MP+15', dmg: 0, acc: 0, flicker: true, note: '플리커 유지' },
+    { id: 'kingbugbear', stage: 3, name: '킹 버그베어', icon: 'dolls/kingbugbear.png', fx: '근거리 대미지 +2, 명중 +2', dmg: 2, acc: 2, flicker: false, note: '' },
+    { id: 'elderblack', stage: 3, name: '흑장로', icon: 'dolls/elderblack.png', fx: '64초 MP+15 · 콜라이트닝 추타환산 +1', dmg: 1, acc: 0, flicker: true, note: '플리커 유지' }
+  ];
+
+  var POUCHES = [
+    { name: '파우치', ac: 1, max: 10, opt: '' },
+    { name: '가죽 파우치', ac: 2, max: 10, opt: '' },
+    { name: '은장 파우치', ac: 3, max: 10, opt: 'MR +3' }
+  ];
+
+  var CHAR_PAGE = '/guide/character.html';
+  var JOIN_PAGE = '/guide/join.html';
+  var enginePromise = null;
+
+  function loadEngine() {
+    if (enginePromise) return enginePromise;
+    enginePromise = fetch('/dps/index.html', { cache: 'no-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('engine');
+        return res.text();
+      })
+      .then(function (html) {
+        var start = html.indexOf('\nconst DB = ');
+        if (start < 0) throw new Error('engine');
+        var end = html.indexOf('\n', start + 1);
+        var line = html.slice(start + '\nconst DB = '.length, end).trim().replace(/;$/, '');
+        return JSON.parse(line);
+      })
+      .catch(function (err) {
+        enginePromise = null;
+        throw err;
+      });
+    return enginePromise;
+  }
+
+  function fmt(n, d) { return Number(n).toFixed(d); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function clamp(v, lo, hi, fb) {
+    var n = Number(v);
+    if (!isFinite(n)) return fb;
+    return Math.min(hi, Math.max(lo, n));
+  }
+
+  function weaponDist(w, extra) {
+    var dist = [];
+    var n = (w.hi - w.lo + 1) * (w.vhi - w.vlo + 1);
+    for (var a = w.lo; a <= w.hi; a++) {
+      for (var b = w.vlo; b <= w.vhi; b++) {
+        var v = Math.max(1, a + w.plus + b + w.fix + extra);
+        dist[v] = (dist[v] || 0) + 1 / n;
+      }
+    }
+    return dist;
+  }
+  function hitAvg(w, extra) {
+    return (w.lo + w.hi) / 2 + w.plus + (w.vlo + w.vhi) / 2 + w.fix + extra;
+  }
+  function swingDist(build, extra) {
+    var main = weaponDist(build.main, extra);
+    var sub = build.sub ? weaponDist(build.sub, extra) : [];
+    var pMain = build.main.hit;
+    var pSub = build.sub ? build.dagger * build.sub.hit : 0;
+    var out = [];
+    function add(i, p) { out[i] = (out[i] || 0) + p; }
+    add(0, (1 - pMain) * (1 - pSub));
+    main.forEach(function (p, i) { if (p) add(i, p * pMain * (1 - pSub)); });
+    sub.forEach(function (p, i) { if (p) add(i, p * pSub * (1 - pMain)); });
+    main.forEach(function (p, i) {
+      if (!p) return;
+      sub.forEach(function (q, j) { if (q) add(i + j, p * q * pMain * pSub); });
+    });
+    return out;
+  }
+  function expectedSwings(dist, hp) {
+    var p0 = dist[0] || 0;
+    var f = new Float64Array(hp + 1);
+    for (var h = 1; h <= hp; h++) {
+      var s = 1;
+      for (var x = 1; x < dist.length; x++) {
+        var p = dist[x];
+        if (p) s += p * f[h > x ? h - x : 0];
+      }
+      f[h] = s / (1 - p0);
+    }
+    return f[hp];
+  }
+  function meanOf(dist) {
+    var m = 0;
+    dist.forEach(function (p, i) { if (p) m += p * i; });
+    return m;
+  }
+  function recastFactor(aps) { return 1 + (1 / aps) / 60; }
+
+  function scenario(build, extra, move, flicker, hp) {
+    var dist = swingDist(build, extra);
+    var expDmg = meanOf(dist);
+    var swings = expectedSwings(dist, hp);
+    var combat = swings / build.aps;
+    var recast = flicker ? (combat + move) * (recastFactor(build.aps) - 1) : 0;
+    var cycle = combat + move + recast;
+    return {
+      fix: build.main.fix + extra,
+      perHit: hitAvg(build.main, extra),
+      hitPct: (build.main.hit || 0) * 100,
+      expDmg: expDmg,
+      dps: expDmg * build.aps,
+      swings: swings,
+      combat: combat,
+      move: move,
+      recast: recast,
+      cycle: cycle,
+      perHour: cycle > 0 ? 3600 / cycle : 0
+    };
+  }
+
+  function gearName(g) {
+    if (!g) return '';
+    return typeof g === 'string' ? g : (g.name || g.n || '');
+  }
+  function findWeapon(db, name, enchant) {
+    if (!name) return null;
+    var w = db.weapons[enchant + ' ' + name];
+    if (w) return w;
+    var plain = db.weapons['0 ' + name];
+    return plain && plain.noEnchant ? plain : null;
+  }
+  function pairOf(table, value, key) {
+    var row = table[String(Number(value))];
+    return row ? { dmg: row[key + 'Dmg'] || 0, acc: row[key + 'Acc'] || 0 } : { dmg: 0, acc: 0 };
+  }
+  function lookupHit(db, ac, acc) {
+    var row = db.hit[String(ac)];
+    if (!row) return null;
+    var keys = Object.keys(row).map(Number);
+    var lo = Math.min.apply(null, keys);
+    var hi = Math.max.apply(null, keys);
+    var v = row[String(Math.min(hi, Math.max(lo, Math.round(acc))))];
+    return v == null ? null : v / 100;
+  }
+  function dualProcRate(level) {
+    var lv = Number(level) || 0;
+    if (lv < 15) return 0.15;
+    return Math.min(0.23, 0.15 + Math.floor((lv - 15) / 5) * 0.01);
+  }
+  function materialUndead(w) {
+    var mat = w.material || '';
+    if (mat === '은' || mat === '미스릴' || mat === '오리하루콘') return w.undead > 0 ? w.undead : 10;
+    if (mat) return 0;
+    return w.undead || 0;
+  }
+  function isPouchName(name) {
+    return /파우치/.test(name || '');
+  }
+
+  function uniqueWeapons(db) {
+    var map = {};
+    Object.keys(db.weapons || {}).forEach(function (key) {
+      var w = db.weapons[key];
+      if (!w || w.type === '활') return;
+      if (!map[w.name]) map[w.name] = w;
+    });
+    return Object.keys(map).sort().map(function (n) { return map[n]; });
+  }
+
+  function SimError(code) { this.code = code; }
+
+  function pickSheet(store) {
+    var chars = (store && store.characters) || {};
+    var order = ['도적', store && store.activeCls, '기사', '군주'];
+    for (var i = 0; i < order.length; i++) {
+      var cls = order[i];
+      if (cls !== '도적' && cls !== '기사' && cls !== '군주') continue;
+      var p = chars[cls];
+      if (p && p.sheet) return { cls: cls, sheet: JSON.parse(JSON.stringify(p.sheet)) };
+    }
+    return null;
+  }
+  function hasAnyCharacter(store) {
+    var chars = (store && store.characters) || {};
+    return Object.keys(chars).some(function (k) { return chars[k] && chars[k].sheet; });
+  }
+  function readMyStore() {
+    var M = window.DgMember;
+    if (!M || !M.getSession) return Promise.reject(new SimError('login'));
+    var session = M.getSession();
+    if (!session || !session.email) return Promise.reject(new SimError('login'));
+    var cache = M.getCharacterCache && M.getCharacterCache();
+    if (cache && cache.data && (!cache.email || cache.email === session.email)) {
+      var cached = M.normalizeCharacterStore(cache.data);
+      if (hasAnyCharacter(cached)) return Promise.resolve(cached);
+    }
+    if (!M.connected || !M.connected()) return Promise.reject(new SimError('none'));
+    return M.call({ action: 'character_load' }).then(function (data) {
+      if (!data || (!data.store && !data.character)) throw new SimError('none');
+      var store = M.normalizeCharacterStore(data.store || data.character);
+      if (!hasAnyCharacter(store)) throw new SimError('none');
+      if (M.setCharacterCache) M.setCharacterCache(session.email, store, data.updated_at);
+      return store;
+    }, function () { throw new SimError('none'); });
+  }
+
+  function buildCombat(db, cls, sheet, victimAc, doll) {
+    var gear = sheet.gear || {};
+    var buffsOn = sheet.buffs || {};
+    var mainName = gearName(gear.weapon);
+    var mainEnc = Number(sheet.weaponEnchant) || 0;
+    if (!mainEnc && gear.weapon && typeof gear.weapon === 'object') mainEnc = Number(gear.weapon.enchant) || 0;
+    var mainW = findWeapon(db, mainName, mainEnc);
+    if (!mainW || mainW.type === '활') throw new SimError('weapon');
+
+    var offName = gearName(gear.shield);
+    var offEnc = gear.shield && typeof gear.shield === 'object' ? Number(gear.shield.enchant) || 0 : 0;
+    var offIsPouch = isPouchName(offName);
+    var offW = null;
+    if (cls === '도적' && !offIsPouch && offName && buffsOn['듀얼대거'] !== false) {
+      offW = findWeapon(db, offName, offEnc);
+      if (!offW || offW.type !== '단검' || mainW.type !== '단검') offW = null;
+    }
+
+    var str = Number(sheet.str) || 10;
+    Object.keys(gear).forEach(function (key) {
+      if (key === 'doll') return;
+      var g = gear[key];
+      var opt = g && typeof g === 'object' ? (g.opt || g.o || '') : '';
+      if (Array.isArray(opt)) opt = opt.join(', ');
+      var m = String(opt).match(/(?:^|,)\s*STR\s*([+-]\d+)/);
+      if (m) str += Number(m[1]) || 0;
+    });
+
+    var buffDmg = 0;
+    var buffAcc = 0;
+    var buffUndead = 0;
+    var maxDice = false;
+    (db.buffs || []).forEach(function (b) {
+      if (!buffsOn[b.id]) return;
+      var add = Number(b.str);
+      if (isFinite(add) && add > 0) str += add;
+      if (b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged' || b.scope === 'victim') return;
+      var scopeOk = b.scope === 'common' || b.scope === 'knight' || (b.scope === 'thief' && cls === '도적');
+      if (!scopeOk) return;
+      buffDmg += Number(b.dmg) || 0;
+      buffAcc += Number(b.acc) || 0;
+      buffUndead += Number(b.undead) || 0;
+      if (b.maxDice) maxDice = true;
+    });
+
+    var dollDmg = doll ? Number(doll.dmg) || 0 : 0;
+    var dollAcc = doll ? Number(doll.acc) || 0 : 0;
+
+    var level = Number(sheet.level) || 1;
+    var lv = pairOf(db.levels, level, 'knight');
+    var st = pairOf(db.stats, str, 'knight');
+    var levelDmg = cls === '군주' ? 0 : lv.dmg;
+
+    function side(w, enc) {
+      var blocked = !!w.noEnchant;
+      var encStep = blocked ? 0 : Math.max(0, enc);
+      var encTier = blocked ? 0 : enc >= 11 ? 5 : enc >= 10 ? 2 : 0;
+      var undeadBase = materialUndead(w) + buffUndead;
+      var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : enc) : 0;
+      var acc = (w.acc || 0) + encStep + buffAcc + dollAcc + lv.acc + st.acc;
+      var hit = lookupHit(db, victimAc, acc);
+      return {
+        lo: maxDice ? w.small : 1,
+        hi: w.small,
+        plus: encStep,
+        vlo: undeadMax > 0 ? 1 : 0,
+        vhi: undeadMax,
+        fix: (w.flat || 0) + encTier + (w.spell || 0) + buffDmg + levelDmg + st.dmg,
+        hit: hit == null ? 0.95 : hit,
+        acc: acc
+      };
+    }
+
+    var transform = '';
+    if (sheet.transform) {
+      transform = typeof sheet.transform === 'string'
+        ? sheet.transform
+        : (sheet.transform.id || sheet.transform.name || sheet.transform.n || '');
+      if (transform === '노변신') transform = '';
+    }
+    var apsRow = transform ? db.aps[transform] : null;
+    var aps = apsRow ? Number(apsRow['기사_' + mainW.type]) || 0 : 0;
+
+    return {
+      build: {
+        main: side(mainW, mainEnc),
+        sub: offW ? side(offW, offEnc) : null,
+        dagger: offW ? dualProcRate(level) : 0,
+        aps: aps > 0 ? aps : 2.88
+      },
+      info: {
+        cls: cls,
+        level: level,
+        str: str,
+        transform: transform,
+        mainLabel: '+' + mainEnc + ' ' + mainName,
+        offLabel: offName ? ('+' + offEnc + ' ' + offName + (offIsPouch ? ' (파우치)' : '')) : '없음',
+        offIsPouch: offIsPouch
+      },
+      dollDmg: dollDmg
+    };
+  }
+
+  function usableBuffs(db, cls) {
+    return (db.buffs || []).filter(function (b) {
+      if (b.scope === 'victim' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
+      return b.scope === 'common' || b.scope === 'knight' || (b.scope === 'thief' && cls === '도적') || b.id === '듀얼대거';
+    });
+  }
+
+  DgBoardWidgets.register('thief-doll-sim', function (root, state) {
+    if (!state.monster) state.monster = 'normal';
+    if (state.move == null) state.move = MOVE.defaultMove;
+    if (!state.buffs) state.buffs = null;
+    if (!state.localGear) state.localGear = null;
+
+    var box = document.createElement('div');
+    box.className = 'dg-sim dg-doll-sim';
+    box.innerHTML =
+      '<div class="dg-sim-head">' +
+        '<span class="dg-sim-tag">INTERACTIVE</span>' +
+        '<h3>도적 마법인형 비교 시뮬레이터</h3>' +
+        '<p>내 캐릭터 기준으로 버땅 일반·심연에서 쓸만한 마법인형 효율을 비교합니다. 이 화면에서 바꾼 무기·버프는 <b>저장되지 않습니다</b>.</p>' +
+      '</div>' +
+      '<div class="dg-sim-me">' +
+        '<div class="dg-sim-me-row">' +
+          '<div class="dg-sim-me-info js-info"></div>' +
+          '<div class="dg-sim-me-btns">' +
+            '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
+            '<a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입</a>' +
+            '<a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dg-sim-me-msg js-msg" hidden></div>' +
+      '</div>' +
+      '<div class="dg-doll-controls">' +
+        '<div class="dg-doll-row">' +
+          '<span class="dg-sim-label">피격자</span>' +
+          '<div class="dg-doll-seg js-mon"></div>' +
+        '</div>' +
+        '<div class="dg-sim-label-row">' +
+          '<label class="dg-sim-label">다음 몬스터까지 이동 시간 <small>(촐+용 기준)</small></label>' +
+          '<span class="dg-sim-value"><b class="js-move-val"></b>초</span>' +
+        '</div>' +
+        '<input type="range" class="dg-sim-range js-move" min="0" max="15" step="0.1">' +
+        '<div class="dg-doll-row dg-doll-gear">' +
+          '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
+          '<button type="button" class="dg-sim-me-load js-main">주무기 변경</button>' +
+          '<button type="button" class="dg-sim-me-load js-off">보조칸 변경</button>' +
+          '<button type="button" class="dg-sim-reset js-reset-local" hidden>불러온 장비로 되돌리기</button>' +
+        '</div>' +
+        '<div class="dg-doll-local js-local"></div>' +
+      '</div>' +
+      '<div class="dg-doll-cards js-cards"></div>' +
+      '<p class="dg-sim-verdict js-verdict"></p>' +
+      '<p class="dg-sim-foot js-foot"></p>' +
+      '<div class="dg-sim-modal js-modal" hidden><div class="dg-sim-modal-card js-modal-card"></div></div>';
+    root.appendChild(box);
+
+    function $(c) { return box.querySelector('.' + c); }
+    var msgBox = $('js-msg');
+    var modal = $('js-modal');
+    var modalCard = $('js-modal-card');
+    var dbCache = null;
+
+    function showMsg(html) {
+      if (!html) { msgBox.hidden = true; msgBox.innerHTML = ''; return; }
+      msgBox.hidden = false;
+      msgBox.innerHTML = html;
+    }
+
+    function activeSheet() {
+      if (!state.mine) return null;
+      var sheet = JSON.parse(JSON.stringify(state.mine.sheet));
+      if (state.buffs) sheet.buffs = state.buffs;
+      if (state.localGear) {
+        sheet.gear = sheet.gear || {};
+        if (state.localGear.weapon) {
+          sheet.gear.weapon = state.localGear.weapon;
+          sheet.weaponEnchant = Number(state.localGear.weapon.enchant) || 0;
+        }
+        if (state.localGear.shield !== undefined) sheet.gear.shield = state.localGear.shield;
+      }
+      return sheet;
+    }
+
+    function monster() {
+      return MONSTERS.filter(function (m) { return m.id === state.monster; })[0] || MONSTERS[0];
+    }
+
+    MONSTERS.forEach(function (m) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dg-doll-seg-btn';
+      btn.textContent = m.label + ' (HP ' + m.hp + ', AC ' + m.ac + ')';
+      btn.addEventListener('click', function () {
+        state.monster = m.id;
+        render();
+      });
+      $('js-mon').appendChild(btn);
+      btn._id = m.id;
+    });
+
+    $('js-move').value = String(state.move);
+    $('js-move').addEventListener('input', function () {
+      state.move = clamp($('js-move').value, 0, 15, MOVE.defaultMove);
+      render();
+    });
+
+    function closeModal() { modal.hidden = true; modalCard.innerHTML = ''; }
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+
+    function openBuffModal() {
+      if (!dbCache || !state.mine) return;
+      var sheet = activeSheet();
+      var buffs = sheet.buffs || {};
+      var list = usableBuffs(dbCache, state.mine.cls);
+      modalCard.innerHTML =
+        '<h4>버프 선택</h4>' +
+        '<p class="dg-sim-modal-note">이 시뮬에서만 적용됩니다. 내 캐릭터 저장값은 바뀌지 않습니다.</p>' +
+        '<div class="dg-doll-buff-grid">' + list.map(function (b) {
+          var on = !!buffs[b.id];
+          return '<button type="button" class="dg-doll-buff' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) + '">' +
+            esc(b.label || b.id) + '</button>';
+        }).join('') + '</div>' +
+        '<button type="button" class="dg-sim-modal-ok js-ok">적용</button>';
+      modal.hidden = false;
+      modalCard.querySelectorAll('[data-buff]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btn.classList.toggle('on');
+        });
+      });
+      modalCard.querySelector('.js-ok').addEventListener('click', function () {
+        var next = {};
+        modalCard.querySelectorAll('[data-buff].on').forEach(function (btn) {
+          next[btn.getAttribute('data-buff')] = true;
+        });
+        state.buffs = next;
+        $('js-reset-local').hidden = false;
+        closeModal();
+        render();
+      });
+    }
+
+    function openWeaponModal(slot) {
+      if (!dbCache || !state.mine) return;
+      var sheet = activeSheet();
+      var cur = slot === 'weapon' ? sheet.gear.weapon : sheet.gear.shield;
+      var curName = gearName(cur);
+      var curEnc = cur && typeof cur === 'object' ? Number(cur.enchant) || 0 : 0;
+      var weapons = uniqueWeapons(dbCache);
+      var options = weapons.map(function (w) {
+        return '<option value="' + esc(w.name) + '"' + (w.name === curName ? ' selected' : '') + '>' +
+          esc(w.name) + ' (' + esc(w.type) + ')</option>';
+      }).join('');
+      if (slot === 'shield') {
+        options =
+          '<option value="">(비움)</option>' +
+          POUCHES.map(function (p) {
+            return '<option value="' + esc(p.name) + '"' + (p.name === curName ? ' selected' : '') + '>' +
+              esc(p.name) + ' (파우치)</option>';
+          }).join('') +
+          '<optgroup label="단검">' +
+          weapons.filter(function (w) { return w.type === '단검'; }).map(function (w) {
+            return '<option value="' + esc(w.name) + '"' + (w.name === curName ? ' selected' : '') + '>' +
+              esc(w.name) + '</option>';
+          }).join('') +
+          '</optgroup>';
+      }
+      var maxEnc = slot === 'shield' && isPouchName(curName) ? 10 : 11;
+      modalCard.innerHTML =
+        '<h4>' + (slot === 'weapon' ? '주무기' : '보조칸') + ' 변경</h4>' +
+        '<p class="dg-sim-modal-note">시뮬 전용입니다. 내 캐릭터 장비는 저장되지 않습니다.' +
+        (slot === 'shield' ? ' 보조칸에는 단검 또는 파우치를 넣을 수 있습니다. 파우치는 안전 0~4 · 최대 +10.' : '') +
+        '</p>' +
+        '<label class="dg-doll-field">아이템<select class="js-wname">' + options + '</select></label>' +
+        '<label class="dg-doll-field">강화(+)<input class="js-wenc" type="number" min="0" max="' + maxEnc + '" value="' + curEnc + '"></label>' +
+        '<button type="button" class="dg-sim-modal-ok js-ok">적용</button>';
+      modal.hidden = false;
+      var nameSel = modalCard.querySelector('.js-wname');
+      var encIn = modalCard.querySelector('.js-wenc');
+      function syncMax() {
+        var name = nameSel.value;
+        var max = isPouchName(name) ? 10 : (name ? 11 : 0);
+        encIn.max = String(max);
+        if (Number(encIn.value) > max) encIn.value = String(max);
+        encIn.disabled = !name;
+      }
+      nameSel.addEventListener('change', syncMax);
+      syncMax();
+      modalCard.querySelector('.js-ok').addEventListener('click', function () {
+        if (!state.localGear) state.localGear = {};
+        var name = nameSel.value;
+        var enc = clamp(encIn.value, 0, isPouchName(name) ? 10 : 11, 0);
+        if (slot === 'weapon') {
+          if (!name) { closeModal(); return; }
+          state.localGear.weapon = { name: name, enchant: enc };
+        } else {
+          state.localGear.shield = name ? { name: name, enchant: enc, opt: (POUCHES.filter(function (p) { return p.name === name; })[0] || {}).opt || '' } : '';
+        }
+        $('js-reset-local').hidden = false;
+        closeModal();
+        render();
+      });
+    }
+
+    $('js-buffs').addEventListener('click', openBuffModal);
+    $('js-main').addEventListener('click', function () { openWeaponModal('weapon'); });
+    $('js-off').addEventListener('click', function () { openWeaponModal('shield'); });
+    $('js-reset-local').addEventListener('click', function () {
+      state.buffs = null;
+      state.localGear = null;
+      $('js-reset-local').hidden = true;
+      render();
+    });
+
+    $('js-load').addEventListener('click', function () {
+      var btn = $('js-load');
+      btn.disabled = true;
+      btn.textContent = '불러오는 중…';
+      showMsg('');
+      readMyStore()
+        .then(function (store) {
+          var picked = pickSheet(store);
+          if (!picked) throw new SimError('cls');
+          return loadEngine().then(function (db) {
+            dbCache = db;
+            state.mine = picked;
+            state.buffs = null;
+            state.localGear = null;
+            $('js-reset-local').hidden = true;
+            render();
+          }, function () { throw new SimError('engine'); });
+        })
+        .catch(function (err) {
+          var code = err && err.code;
+          if (code === 'login') {
+            showMsg('로그인한 회원만 내 캐릭터를 불러올 수 있습니다. <a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입/로그인</a> 후 <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장해 주세요.');
+          } else if (code === 'none' || code === 'cls') {
+            showMsg('저장된 도적(또는 근거리) 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 설정·저장 후 다시 불러와 주세요.');
+          } else {
+            showMsg('계산 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+          }
+        })
+        .then(function () {
+          btn.disabled = false;
+          btn.textContent = '내 캐릭터 불러오기';
+        });
+    });
+
+    function render() {
+      Array.prototype.forEach.call($('js-mon').children, function (btn) {
+        btn.classList.toggle('on', btn._id === state.monster);
+      });
+      $('js-move-val').textContent = fmt(state.move, 1);
+      $('js-move').style.setProperty('--fill', (state.move / 15 * 100) + '%');
+
+      var mon = monster();
+      var info = $('js-info');
+      var cards = $('js-cards');
+      var local = $('js-local');
+
+      if (!state.mine || !dbCache) {
+        info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>회원가입 후 내 캐릭터를 등록·저장하면, 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
+        local.textContent = '';
+        cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.</p>';
+        $('js-verdict').textContent = '';
+        $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
+        return;
+      }
+
+      var sheet = activeSheet();
+      var rows = [];
+      try {
+        DOLLS.forEach(function (doll) {
+          var built = buildCombat(dbCache, state.mine.cls, sheet, mon.ac, doll);
+          var move = doll.flicker ? state.move * MOVE.moveRatio : state.move;
+          var r = scenario(built.build, built.dollDmg, move, doll.flicker, mon.hp);
+          rows.push({ doll: doll, r: r, built: built });
+        });
+      } catch (err) {
+        showMsg('무기 정보가 부족합니다. 내 캐릭터에 근거리 무기를 장착하거나 주무기 변경으로 지정해 주세요.');
+        return;
+      }
+
+      var sample = rows[0];
+      info.innerHTML =
+        '<b class="dg-sim-me-title">내 캐릭터 (시뮬 적용)</b>' +
+        '<span>' + esc(sample.built.info.cls) + ' ' + sample.built.info.level + '레벨 · 힘 ' + sample.built.info.str +
+        (sample.built.info.transform ? ' · ' + esc(sample.built.info.transform) : '') + '</span>' +
+        '<span>주무기 ' + esc(sample.built.info.mainLabel) + ' · 보조 ' + esc(sample.built.info.offLabel) + '</span>';
+
+      var buffCount = Object.keys(sheet.buffs || {}).filter(function (k) { return sheet.buffs[k]; }).length;
+      local.textContent = '버프 ' + buffCount + '개 · 이동 ' + fmt(state.move, 1) + '초 · ' + mon.label;
+
+      rows.sort(function (a, b) { return b.r.perHour - a.r.perHour; });
+      var best = rows[0].r.perHour;
+
+      cards.innerHTML = rows.map(function (row, idx) {
+        var d = row.doll;
+        var r = row.r;
+        var win = Math.abs(r.perHour - best) < 0.05;
+        var pct = best > 0 ? ((r.perHour - best) / best) * 100 : 0;
+        return '<section class="dg-sim-card' + (win ? ' is-win' : ' is-lose') + '">' +
+          '<div class="dg-sim-card-head">' +
+            '<span class="dg-sim-no">' + (idx + 1) + '</span>' +
+            '<div><b>' + esc(d.name) + '</b><small>' + esc(d.fx) + (d.note ? ' · ' + esc(d.note) : '') + '</small></div>' +
+            '<span class="dg-sim-badge ' + (win ? 'is-win' : 'is-lose') + '">' +
+              (win ? '1위' : fmt(pct, 1) + '%') +
+            '</span>' +
+          '</div>' +
+          '<div class="dg-doll-ico"><img src="' + esc(d.icon) + '" alt=""></div>' +
+          '<dl>' +
+            '<div><dt>명중</dt><dd>' + fmt(r.hitPct, 1) + '%</dd></div>' +
+            '<div><dt>고정 추타</dt><dd>+' + r.fix + '</dd></div>' +
+            '<div><dt>DPS</dt><dd>' + fmt(r.dps, 1) + '</dd></div>' +
+            '<div><dt>전투</dt><dd>' + fmt(r.combat, 2) + '초</dd></div>' +
+            '<div><dt>이동</dt><dd>' + fmt(r.move, 2) + '초</dd></div>' +
+            (r.recast > 0 ? '<div><dt>플리커 재시전</dt><dd>' + fmt(r.recast, 2) + '초</dd></div>' : '') +
+            '<div class="dg-sim-kph"><dt>시간당 처치</dt><dd><b>' + fmt(r.perHour, 1) + '</b></dd></div>' +
+          '</dl></section>';
+      }).join('');
+
+      $('js-verdict').innerHTML = '지금 조건 1위는 <b>' + esc(rows[0].doll.name) + '</b> (' +
+        fmt(rows[0].r.perHour, 1) + '마리/시) 입니다.';
+      $('js-foot').textContent =
+        mon.label + ' HP ' + mon.hp + ' / AC ' + mon.ac +
+        '. 서큐·흑장로는 플리커 상시(이속 +14.4%, 재시전 모션 포함). 흑장로 콜라이트닝은 추타 +1 환산. 인형·버프·무기 변경은 이 시뮬에만 적용됩니다.';
+    }
+
+    loadEngine().then(function (db) { dbCache = db; }).catch(function () {});
+    render();
+  });
+})();

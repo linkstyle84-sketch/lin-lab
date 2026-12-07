@@ -1052,18 +1052,32 @@
       created_at: row.created_at,
       updated_at: row.updated_at,
       has_image: images.length > 0,
-      comment_count: commentCount
+      comment_count: commentCount,
+      is_hidden: !!(row.is_hidden || /^\s*\[비공개\]/.test(row.title || ''))
     };
+  }
+
+  function isHiddenBoardRow(row) {
+    if (row && row.is_hidden) return true;
+    return /^\s*\[비공개\]/.test((row && row.title) || '');
+  }
+  function filterBoardListForViewer(rows) {
+    var session = getSession && getSession();
+    var email = session && session.email ? normalizeEmail(session.email) : '';
+    return (rows || []).filter(function (row) {
+      if (!isHiddenBoardRow(row)) return true;
+      return email && normalizeEmail(row.author_email || '') === email;
+    });
   }
 
   function boardList(board) {
     return sb().from('posts')
-      .select('id,board,title,author_name,author_email,created_at,updated_at,images, comments(count)')
+      .select('id,board,title,author_name,author_email,created_at,updated_at,images,is_hidden, comments(count)')
       .eq('board', board)
       .order('created_at', { ascending: false })
       .then(function (res) {
         if (res.error) {
-          /* comments 집계 관계/권한이 없으면 목록만이라도 반환 */
+          /* comments/is_hidden 없으면 기본 컬럼만 */
           return sb().from('posts')
             .select('id,board,title,author_name,author_email,created_at,updated_at,images')
             .eq('board', board)
@@ -1073,14 +1087,14 @@
               return {
                 ok: true,
                 board: board,
-                posts: (res2.data || []).map(mapBoardListRow)
+                posts: filterBoardListForViewer((res2.data || []).map(mapBoardListRow))
               };
             });
         }
         return {
           ok: true,
           board: board,
-          posts: (res.data || []).map(mapBoardListRow)
+          posts: filterBoardListForViewer((res.data || []).map(mapBoardListRow))
         };
       });
   }

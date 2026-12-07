@@ -243,6 +243,7 @@
     var btnPublish = document.getElementById('btn-publish');
     var btnDelete = document.getElementById('btn-delete');
     var btnCancel = document.getElementById('btn-cancel');
+    var hiddenInput = document.getElementById('post-hidden');
     var detailTitle = document.getElementById('detail-title');
     var detailMeta = document.getElementById('detail-meta');
     var detailBody = document.getElementById('detail-body');
@@ -391,19 +392,43 @@
       bodyInput.value = v;
     }
 
+    function isHiddenPost(p) {
+      if (p && p.is_hidden) return true;
+      return /^\s*\[비공개\]/.test((p && p.title) || '');
+    }
+    function canSeeHidden(p) {
+      var s = session();
+      if (!s || !s.email) return false;
+      return String(s.email).toLowerCase() === String((p && p.author_email) || '').toLowerCase();
+    }
+    function visiblePosts(posts) {
+      return (posts || []).filter(function (p) {
+        return !isHiddenPost(p) || canSeeHidden(p);
+      });
+    }
+
     function composedTitle() {
       var title = String(titleInput.value || '').trim();
+      var hiddenWanted = !!(hiddenInput && hiddenInput.checked);
+      title = title.replace(/^\s*\[비공개\]\s*/, '');
       var prefix = prefixInput ? String(prefixInput.value || '').trim() : '';
-      if (prefix && title.indexOf('[' + prefix + ']') !== 0) {
+      if (prefix && prefix !== '비공개' && title.indexOf('[' + prefix + ']') !== 0) {
         title = '[' + prefix + '] ' + title.replace(/^\[[^\]]+\]\s*/, '');
       }
+      if (hiddenWanted) title = '[비공개] ' + title.replace(/^\s*\[비공개\]\s*/, '');
       return title;
     }
 
     function parsePrefixFromTitle(title) {
-      var m = String(title || '').match(/^\[([^\]]+)\]\s*(.*)$/);
-      if (!m) return { prefix: '', title: String(title || '') };
-      return { prefix: m[1], title: m[2] };
+      var raw = String(title || '');
+      var hidden = false;
+      if (/^\s*\[비공개\]\s*/.test(raw)) {
+        hidden = true;
+        raw = raw.replace(/^\s*\[비공개\]\s*/, '');
+      }
+      var m = raw.match(/^\[([^\]]+)\]\s*(.*)$/);
+      if (!m) return { prefix: '', title: raw, hidden: hidden };
+      return { prefix: m[1], title: m[2], hidden: hidden };
     }
 
     function say(msg) {
@@ -495,6 +520,7 @@
       }
       if (prefixInput) prefixInput.value = parsed.prefix || '';
       titleInput.value = parsed.title || '';
+      if (hiddenInput) hiddenInput.checked = !!(parsed.hidden || (post && post.is_hidden));
       images = [];
       var attached = post && Array.isArray(post.images) ? post.images : [];
       var rawBody = post ? (post.body || '') : '';
@@ -949,8 +975,9 @@
     }
 
     function applyList(posts) {
+      var rows = visiblePosts(posts || []);
       writeListCache(posts || []);
-      paintPosts(posts || []);
+      paintPosts(rows);
     }
 
     function loadList(opts) {

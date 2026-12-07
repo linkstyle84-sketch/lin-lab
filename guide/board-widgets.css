@@ -446,3 +446,99 @@
   .dg-sim-me-row { flex-direction: column; align-items: stretch; }
   .dg-sim-cards { grid-template-columns: 1fr; }
 }
+
+/* 도적 마법인형 비교 */
+.dg-doll-controls { margin-top: 12px; }
+.dg-doll-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+}
+.dg-doll-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.dg-doll-seg-btn {
+  border: 1px solid rgba(228, 195, 106, 0.28);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(0,0,0,0.22);
+  color: var(--ink, #f6edd6);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dg-doll-seg-btn.on {
+  border-color: var(--gold, #e4c36a);
+  background: rgba(228, 195, 106, 0.18);
+  color: var(--gold, #e4c36a);
+}
+.dg-doll-gear .dg-sim-me-load,
+.dg-doll-gear .dg-sim-reset { width: auto; }
+.dg-doll-local {
+  margin: 0 0 8px;
+  color: var(--muted, #cbb994);
+  font-size: 12px;
+  font-weight: 700;
+}
+.dg-doll-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.dg-doll-ico {
+  margin: 0 0 8px;
+}
+.dg-doll-ico img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.dg-doll-buff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.dg-doll-buff {
+  border: 1px solid rgba(228, 195, 106, 0.22);
+  border-radius: 10px;
+  padding: 8px 6px;
+  background: rgba(0,0,0,0.25);
+  color: var(--muted, #cbb994);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dg-doll-buff.on {
+  border-color: var(--gold, #e4c36a);
+  color: var(--ink, #f6edd6);
+  background: rgba(228, 195, 106, 0.14);
+}
+.dg-doll-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--gold, #e4c36a);
+  font-size: 13px;
+  font-weight: 800;
+}
+.dg-doll-field select,
+.dg-doll-field input {
+  border: 1px solid rgba(228, 195, 106, 0.28);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.35);
+  color: var(--ink, #f6edd6);
+  font-weight: 700;
+}
+@media (max-width: 960px) {
+  .dg-doll-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .dg-doll-cards { grid-template-columns: 1fr; }
+}

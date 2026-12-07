@@ -555,11 +555,16 @@
 }
 .dg-doll-buff-row,
 .dg-doll-weapon-row,
-.dg-doll-pick-row {
+.dg-doll-pick-row,
+.dg-doll-hunt-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
+}
+.dg-doll-hunt-row .dg-sim-label {
+  flex: 0 0 auto;
+  min-width: 4.5em;
 }
 .dg-doll-buff-row .dg-sim-me-load,
 .dg-doll-weapon-row .dg-sim-me-load,

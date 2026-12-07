@@ -721,10 +721,6 @@
         '<div class="dg-sim-me-msg js-msg" hidden></div>' +
       '</div>' +
       '<div class="dg-doll-controls">' +
-        '<div class="dg-doll-row">' +
-          '<span class="dg-sim-label">피격자</span>' +
-          '<div class="dg-doll-seg js-mon"></div>' +
-        '</div>' +
         '<div class="dg-sim-label-row">' +
           '<label class="dg-sim-label">다음 몬스터까지 이동 시간 <small>(촐+용 기준)</small></label>' +
           '<span class="dg-sim-value"><b class="js-move-val"></b>초</span>' +
@@ -747,6 +743,10 @@
               '<button type="button" class="dg-doll-pick-all js-doll-all">전체</button>' +
               '<button type="button" class="dg-doll-pick-none js-doll-none">해제</button>' +
             '</div>' +
+          '</div>' +
+          '<div class="dg-doll-row dg-doll-hunt-row">' +
+            '<span class="dg-sim-label">사냥터 선택</span>' +
+            '<div class="dg-doll-seg js-mon"></div>' +
           '</div>' +
         '</div>' +
       '</div>' +

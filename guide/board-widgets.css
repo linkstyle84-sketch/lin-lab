@@ -1,17 +1,20 @@
 /* 연구 리포트 본문(.dg-report)과 게시글 위젯(.dg-sim) 전용. 기존 게시판 선택자는 건드리지 않는다. */
 
+.dg-report {
+  font-size: 1.3em;
+}
 .dg-report h3 {
   margin: 26px 0 10px;
   padding: 0 0 6px;
   border-bottom: 1px solid var(--line, rgba(228, 195, 106, 0.28));
   color: var(--gold, #e4c36a);
-  font-size: 18px;
+  font-size: calc(18px * 1.3);
   font-weight: 900;
 }
 .dg-report .dg-byline {
   margin: 0 0 14px;
   color: var(--muted, #cbb994);
-  font-size: 13px;
+  font-size: calc(13px * 1.3);
 }
 .dg-report .dg-lead {
   margin: 0 0 14px;
@@ -25,7 +28,7 @@
 .dg-report .dg-lead > p:last-child { margin-bottom: 0; }
 .dg-report .dg-lead .dg-ex {
   color: var(--muted, #cbb994);
-  font-size: 12px;
+  font-size: calc(12px * 1.3);
   font-weight: 700;
 }
 .dg-report .dg-doll-stage-list {
@@ -57,7 +60,7 @@
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.28);
   color: #f3ecdf;
-  font-size: 13px;
+  font-size: calc(13px * 1.3);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -87,7 +90,7 @@
   width: 100%;
   min-width: 520px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: calc(14px * 1.3);
 }
 .dg-report th,
 .dg-report td {
@@ -107,7 +110,7 @@
 .dg-report .dg-up { color: #5dce6e; }
 .dg-report .dg-note {
   color: var(--muted, #cbb994);
-  font-size: 13px;
+  font-size: calc(13px * 1.3);
 }
 
 /* 등록 전(글쓰기 창)에 보이는 자리표시 */

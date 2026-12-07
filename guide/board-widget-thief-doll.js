@@ -522,6 +522,80 @@
     return '<span class="dg-doll-art"></span>';
   }
 
+  var CHAR_SLOTS = [
+    { key: 'necklace', label: '목걸이', l: 53.51, t: 15.10, w: 15.20, h: 11.52 },
+    { key: 'helmet', label: '투구', l: 69.01, t: 9.91, w: 15.20, h: 11.52 },
+    { key: 'cloak', label: '망토', l: 73.11, t: 26.50, w: 15.20, h: 11.52 },
+    { key: 'shirt', label: '티', l: 41.96, t: 26.62, w: 15.20, h: 11.52 },
+    { key: 'armor', label: '갑옷', l: 57.76, t: 26.50, w: 15.20, h: 11.52 },
+    { key: 'ring1', label: '반지(좌)', l: 28.89, t: 38.25, w: 15.20, h: 11.52 },
+    { key: 'weapon', label: '무기', l: 29.65, t: 50.58, w: 15.20, h: 11.52 },
+    { key: 'belt', label: '벨트', l: 59.58, t: 38.25, w: 15.20, h: 11.52 },
+    { key: 'ring2', label: '반지(우)', l: 71.44, t: 52.66, w: 15.20, h: 11.52 },
+    { key: 'gloves', label: '장갑', l: 44.08, t: 44.36, w: 15.20, h: 11.52 },
+    { key: 'shield', label: '보조선택', l: 74.93, t: 41.37, w: 15.20, h: 11.52 },
+    { key: 'boots', label: '신발', l: 74.78, t: 76.27, w: 15.20, h: 11.52 }
+  ];
+  var CHAR_STAT_OVL = [
+    { id: 'level', l: 31.55, t: 5.46, w: 14.14, h: 3.66, ctrl: true },
+    { id: 'hp', l: 29.1, t: 12.20, w: 23.8, h: 3.7, pair: true, tone: 'hp' },
+    { id: 'mp', l: 29.1, t: 16.60, w: 23.8, h: 3.7, pair: true, tone: 'mp' },
+    { id: 'ac', l: 29.1, t: 20.85, w: 23.8, h: 3.7 },
+    { id: 'foodLbl', text: '분배스탯', l: 4.2, t: 32.02, w: 11.2, h: 2.8, lbl: true },
+    { id: 'food', l: 24.8, t: 32.02, w: 9.4, h: 2.8, cover: true },
+    { id: 'str', l: 14.70, t: 37.85, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'dex', l: 14.70, t: 42.15, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'con', l: 14.70, t: 46.55, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'int', l: 14.70, t: 50.85, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'wis', l: 14.70, t: 55.25, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'cha', l: 14.70, t: 59.55, w: 13.2, h: 3.4, ctrl: true },
+    { id: 'mrLbl', text: '마방(MR)', l: 3.9, t: 65.55, w: 25.0, h: 3.6, lbl: true, box: true },
+    { id: 'mr', l: 31.3, t: 65.45, w: 15.2, h: 3.9, cover: true },
+    { id: 'er', l: 59.7, t: 88.45, w: 19.7, h: 4.0, cover: true }
+  ];
+  var ELIXIR_ROWS = [
+    { id: 'str', label: 'STR엘릭서', icon: '/guide/ui/elixir/elixir-str.png' },
+    { id: 'dex', label: 'DEX엘릭서', icon: '/guide/ui/elixir/elixir-dex.png' },
+    { id: 'int', label: 'INT엘릭서', icon: '/guide/ui/elixir/elixir-int.png' },
+    { id: 'con', label: 'CON엘릭서', icon: '/guide/ui/elixir/elixir-con.png' },
+    { id: 'wis', label: 'WIS엘릭서', icon: '/guide/ui/elixir/elixir-wis.png' },
+    { id: 'cha', label: 'CHA엘릭서', icon: '/guide/ui/elixir/elixir-cha.png' }
+  ];
+
+  function sheetNum(sheet, key, fb) {
+    var n = Number(sheet && sheet[key]);
+    return isFinite(n) ? n : (fb == null ? 0 : fb);
+  }
+  function pieceLabel(g) {
+    if (!g) return '';
+    return typeof g === 'string' ? g : (g.name || g.n || '');
+  }
+  function pieceEnchant(g) {
+    if (!g || typeof g !== 'object') return 0;
+    var n = Number(g.enchant);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+  function pieceIconSrc(g, asDoll) {
+    if (!g) return '';
+    if (typeof g === 'object') {
+      var icon = g.icon || g.i || '';
+      if (icon) {
+        if (String(icon).indexOf('/') >= 0) {
+          return icon.charAt(0) === '/' ? icon : ('/guide/' + icon);
+        }
+        if (asDoll || /인형/.test(pieceLabel(g))) return '/guide/dolls/' + icon;
+        return '/guide/item-icons/' + icon;
+      }
+    }
+    return itemIconByName(pieceLabel(g));
+  }
+  function pieceCaption(g) {
+    var name = pieceLabel(g);
+    if (!name) return '';
+    var enc = pieceEnchant(g);
+    return (enc ? ('+' + enc + ' ') : '') + name;
+  }
+
   function enchantOptionsHtml(name, cur, slot) {
     var max = isPouchName(name) ? 10 : 11;
     if (!name) return '<span class="dg-doll-enc">—</span>';
@@ -565,6 +639,7 @@
         '<div class="dg-doll-equip">' +
           '<div class="dg-doll-load-row">' +
             '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
+            '<button type="button" class="dg-doll-info-btn js-char-info">내 캐릭터 정보</button>' +
           '</div>' +
           '<div class="dg-doll-buff-row">' +
             '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
@@ -872,7 +947,169 @@
       });
     }
 
+    function openCharInfoModal() {
+      if (!state.mine) {
+        showMsg('먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.');
+        return;
+      }
+      ensureItemDb().then(function () {
+        var sheet = activeSheet();
+        var cls = state.mine.cls;
+        var gear = (sheet && sheet.gear) || {};
+        var elixir = (sheet && sheet.elixir) || {};
+        var onMap = currentBuffMap();
+        var buffList = dbCache ? usableBuffs(dbCache, cls).filter(function (b) { return !!onMap[b.id]; }) : [];
+        var xf = sheet && sheet.transform;
+        var xfName = '';
+        var xfIcon = '';
+        if (xf && typeof xf === 'object') {
+          xfName = xf.name || xf.n || xf.id || '';
+          xfIcon = xf.icon || xf.i || '';
+        } else if (typeof xf === 'string') {
+          xfName = xf;
+        }
+        var doll = gear.doll;
+        var dollName = pieceLabel(doll);
+        var dollSrc = pieceIconSrc(doll, true) || '/guide/ui/elixir/btn-doll-pick.png';
+
+        function slotHtml(slot) {
+          var g = gear[slot.key];
+          var name = pieceLabel(g);
+          var src = pieceIconSrc(g, false);
+          var tip = pieceCaption(g);
+          return '<div class="dg-doll-char-slot' + (name ? '' : ' empty') + '" style="left:' + slot.l + '%;top:' + slot.t +
+            '%;width:' + slot.w + '%;height:' + slot.h + '%" title="' + esc(tip || slot.label) + '" aria-label="' +
+            esc(slot.label + (tip ? (': ' + tip) : '')) + '">' +
+            (src ? '<img alt="" src="' + esc(src) + '">' : '') +
+            (!name ? '<span class="guide">' + esc(slot.label) + '</span>' : '') +
+            '</div>';
+        }
+
+        function ovlVal(id) {
+          if (id === 'hp') {
+            var hp = sheet.hpObserved != null && sheet.hpObserved !== '' ? Number(sheet.hpObserved)
+              : (sheet._hpAvg != null ? Number(sheet._hpAvg) : sheetNum(sheet, 'hpMax', sheetNum(sheet, 'hp')));
+            if (!isFinite(hp)) hp = 0;
+            return Math.floor(hp) + '/' + Math.floor(hp);
+          }
+          if (id === 'mp') {
+            var mp = sheet.mpObserved != null && sheet.mpObserved !== '' ? Number(sheet.mpObserved)
+              : (sheet._mpAvg != null ? Number(sheet._mpAvg) : sheetNum(sheet, 'mpMax', sheetNum(sheet, 'mp')));
+            if (!isFinite(mp)) mp = 0;
+            return Math.floor(mp) + '/' + Math.floor(mp);
+          }
+          if (id === 'mr') return String(sheetNum(sheet, 'mr', 0));
+          return String(sheetNum(sheet, id, 0));
+        }
+
+        function ovlHtml(row) {
+          var style = 'left:' + row.l + '%;top:' + row.t + '%;width:' + row.w + '%;height:' + row.h + '%';
+          if (row.lbl) {
+            return '<span class="dg-doll-char-ovl lbl' + (row.box ? ' box' : '') + '" style="' + style + '">' + esc(row.text || '') + '</span>';
+          }
+          if (row.ctrl) {
+            return '<div class="dg-doll-char-ctrl" style="' + style + '"><span class="num">' + esc(ovlVal(row.id)) + '</span></div>';
+          }
+          return '<span class="dg-doll-char-ovl' +
+            (row.cover ? ' cover' : '') +
+            (row.tone === 'hp' ? ' hp' : '') +
+            (row.tone === 'mp' ? ' mp' : '') +
+            '" style="' + style + '">' + esc(ovlVal(row.id)) + '</span>';
+        }
+
+        var rail = ELIXIR_ROWS.map(function (row) {
+          var n = Number(elixir[row.id]) || 0;
+          return '<div class="dg-doll-char-rail-row">' +
+            '<img class="dg-doll-char-rail-ico" alt="" src="' + esc(row.icon) + '">' +
+            '<span class="' + (n > 0 ? 'has' : '') + '">' + esc(n > 0 ? (row.label + ' +' + n) : row.label) + '</span>' +
+            '</div>';
+        }).join('');
+        rail += '<div class="dg-doll-char-rail-row">' +
+          '<img class="dg-doll-char-rail-ico" alt="" src="/guide/ui/elixir/btn-buff.png">' +
+          '<span class="' + (buffList.length ? 'has' : '') + '">버프 ' + buffList.length + '개</span></div>';
+        rail += '<div class="dg-doll-char-rail-row">' +
+          '<img class="dg-doll-char-rail-ico" alt="" src="' +
+            esc(xfIcon ? ('/guide/transforms/' + xfIcon) : '/guide/ui/elixir/btn-transform.png?v=2') + '">' +
+          '<span class="' + (xfName ? 'has' : '') + '">' + esc(xfName || '변신 없음') + '</span></div>';
+        rail += '<div class="dg-doll-char-rail-row">' +
+          '<img class="dg-doll-char-rail-ico" alt="" src="' + esc(dollSrc) + '">' +
+          '<span class="' + (dollName ? 'has' : '') + '">' + esc(dollName || '인형 없음') + '</span></div>';
+
+        function block(title, lines) {
+          return '<section class="dg-doll-char-block"><h5>' + esc(title) + '</h5>' + lines + '</section>';
+        }
+        function line(k, v) {
+          return '<div class="dg-doll-char-line"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
+        }
+        var gearLines = CHAR_SLOTS.map(function (s) {
+          var cap = pieceCaption(gear[s.key]);
+          return cap ? line(esc(s.label), esc(cap)) : '';
+        }).join('');
+        var buffLines = buffList.length
+          ? buffList.map(function (b) {
+            return line(esc(b.label || b.n || b.id), esc(String(b.note || '').trim() || '—'));
+          }).join('')
+          : line('—', '없음');
+        var wpn = pieceCaption(gear.weapon) || '미장착';
+        var off = pieceCaption(gear.shield) || '미장착';
+        var statsHtml =
+          block('내 캐릭터 요약',
+            line('클래스', esc(cls)) +
+            line('레벨', String(sheetNum(sheet, 'level'))) +
+            line('AC', String(sheetNum(sheet, 'ac'))) +
+            line('ER', String(sheetNum(sheet, 'er'))) +
+            line('무게', String(sheetNum(sheet, 'weight'))) +
+            line('분배스탯', String(sheetNum(sheet, 'food')))
+          ) +
+          block('능력치',
+            line('STR', String(sheetNum(sheet, 'str'))) +
+            line('DEX', String(sheetNum(sheet, 'dex'))) +
+            line('CON', String(sheetNum(sheet, 'con'))) +
+            line('INT', String(sheetNum(sheet, 'int'))) +
+            line('WIS', String(sheetNum(sheet, 'wis'))) +
+            line('CHA', String(sheetNum(sheet, 'cha')))
+          ) +
+          block('HP / MP',
+            line('HP', esc(ovlVal('hp'))) +
+            line('MP', esc(ovlVal('mp')))
+          ) +
+          block('무기',
+            line('주무기', esc(wpn)) +
+            line('보조', esc(off))
+          ) +
+          block('장착 장비', gearLines || line('—', '없음')) +
+          block('버프', buffLines) +
+          block('사이드',
+            line('변신', esc(xfName || '없음')) +
+            line('인형', esc(dollName || '없음'))
+          );
+
+        modalCard.className = 'dg-sim-modal-card dg-doll-char-modal';
+        modalCard.innerHTML =
+          '<div class="dg-doll-char-head">' +
+            '<h4>내 캐릭터 정보 <small>(읽기 전용 · 시뮬 적용 스펙)</small></h4>' +
+            '<button type="button" class="dg-doll-modal-x js-x" aria-label="닫기">×</button>' +
+          '</div>' +
+          '<div class="dg-doll-char-body">' +
+            '<div class="dg-doll-char-paper">' +
+              '<aside class="dg-doll-char-rail" aria-label="엘릭서·버프·인형">' + rail + '</aside>' +
+              '<div class="dg-doll-char-doll">' +
+                '<img class="dg-doll-char-bg" src="/guide/ui/character-status.png" alt="캐릭터 장비창" width="658" height="868" decoding="async">' +
+                '<div class="dg-doll-char-ovls">' + CHAR_STAT_OVL.map(ovlHtml).join('') + '</div>' +
+                '<div class="dg-doll-char-gear">' + CHAR_SLOTS.map(slotHtml).join('') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="dg-doll-char-stats" aria-label="상세 스탯">' + statsHtml + '</div>' +
+          '</div>' +
+          '<div class="dg-doll-buff-actions"><button type="button" class="dg-doll-buff-ok js-ok">닫기</button></div>';
+        modal.hidden = false;
+        modalCard.querySelector('.js-x').addEventListener('click', closeModal);
+        modalCard.querySelector('.js-ok').addEventListener('click', closeModal);
+      });
+    }
+
     $('js-buffs').addEventListener('click', openBuffModal);
+    $('js-char-info').addEventListener('click', openCharInfoModal);
     $('js-reset-local').addEventListener('click', function () {
       state.buffs = null;
       state.localGear = null;

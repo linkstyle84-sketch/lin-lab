@@ -3399,6 +3399,8 @@
         Object.keys(src).forEach(function (id) {
           var it = src[id];
           if (!it || !it.n) return;
+          /* 클래식 미등장 무기 — 데이터는 유지, 선택 목록에서만 숨김 */
+          if (it.n === '오리하루콘 단검' || it.hidden) return;
           if (cats.length && cats.indexOf(it.c) === -1) return;
           if (hasCatFilter(key) && weaponCat !== '전체' && it.c !== weaponCat) return;
           if (key === 'weapon' && /화살/.test(it.n)) return;

@@ -2384,9 +2384,14 @@ function weaponOption(name) {
   return DB.weaponOptions.find((w) => w.name === name);
 }
 
+/* 클래식 미등장 무기 — 계산 데이터는 유지, 선택 목록에서만 숨김 */
+const CLASSIC_HIDDEN_WEAPONS = new Set(['오리하루콘 단검']);
+
 function weaponAllowed(opt, onlyType) {
-  if (onlyType && opt && opt.type !== onlyType) return false;
-  if (!opt || !opt.classes || !opt.classes.length || opt.classes.includes('전체')) return true;
+  if (!opt) return false;
+  if (CLASSIC_HIDDEN_WEAPONS.has(opt.name)) return false;
+  if (onlyType && opt.type !== onlyType) return false;
+  if (!opt.classes || !opt.classes.length || opt.classes.includes('전체')) return true;
   if (opt.classes.includes(state.cls)) return true;
   if (opt.classes.length === 1 && opt.classes[0] === '도적') return false;
   if (knightLike(state.cls) && (opt.classes.includes('기사') || opt.classes.includes('군주') || opt.classes.includes('도적'))) return true;

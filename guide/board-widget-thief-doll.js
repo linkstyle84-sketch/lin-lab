@@ -176,11 +176,19 @@
     return /파우치/.test(name || '');
   }
 
+  /* 클래식 미등장 — 데이터(DB)는 유지, 선택 목록에서만 제외 */
+  var HIDDEN_WEAPONS = { '오리하루콘 단검': 1 };
+  var WEAPON_ICON_FALLBACK = {
+    '강철 단검': '20820.png',
+    '요정족 단검': '33.png'
+  };
+
   function uniqueWeapons(db) {
     var map = {};
     Object.keys(db.weapons || {}).forEach(function (key) {
       var w = db.weapons[key];
-      if (!w || w.type === '활') return;
+      if (!w || w.type === '활' || w.type === '화살') return;
+      if (HIDDEN_WEAPONS[w.name]) return;
       if (!map[w.name]) map[w.name] = w;
     });
     return Object.keys(map).sort().map(function (n) { return map[n]; });
@@ -363,13 +371,13 @@
 
   var itemDbPromise = null;
   function ensureItemDb() {
-    if (window.DBITEMS) return Promise.resolve(window.DBITEMS);
+    if (window.DBGEAR) return Promise.resolve();
     if (itemDbPromise) return itemDbPromise;
     itemDbPromise = new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = '/guide/db-stack.js?v=1';
-      s.onload = function () { resolve(window.DBITEMS || {}); };
-      s.onerror = function () { resolve({}); };
+      s.src = '/guide/db-gear.js?v=20261208a';
+      s.onload = function () { resolve(); };
+      s.onerror = function () { resolve(); };
       document.head.appendChild(s);
     });
     return itemDbPromise;
@@ -377,19 +385,21 @@
 
   function itemIconByName(name) {
     if (!name) return '';
-    var items = window.DBITEMS || {};
-    var keys = Object.keys(items);
-    for (var i = 0; i < keys.length; i++) {
-      if (items[keys[i]].n === name) return '/guide/item-icons/' + items[keys[i]].i;
-    }
     if (window.DBGEAR) {
       var gkeys = Object.keys(window.DBGEAR);
       for (var j = 0; j < gkeys.length; j++) {
-        if (window.DBGEAR[gkeys[j]].n === name && window.DBGEAR[gkeys[j]].i) {
-          return '/guide/item-icons/' + window.DBGEAR[gkeys[j]].i;
-        }
+        var g = window.DBGEAR[gkeys[j]];
+        if (g && g.n === name && g.i) return '/guide/item-icons/' + g.i;
       }
     }
+    if (window.DBITEMS) {
+      var keys = Object.keys(window.DBITEMS);
+      for (var i = 0; i < keys.length; i++) {
+        var it = window.DBITEMS[keys[i]];
+        if (it && it.n === name && it.i) return '/guide/item-icons/' + it.i;
+      }
+    }
+    if (WEAPON_ICON_FALLBACK[name]) return '/guide/item-icons/' + WEAPON_ICON_FALLBACK[name];
     return '';
   }
 

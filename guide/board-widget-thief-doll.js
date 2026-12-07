@@ -218,6 +218,8 @@
     if (!main) throw new SimError('nomain');
     var picked = pickSheet(store);
     if (!picked) throw new SimError('cls');
+    /* 인형 비교 시뮬: 장착 인형은 빼고 불러와 무인형 기준으로 비교 */
+    if (picked.sheet && picked.sheet.gear) picked.sheet.gear.doll = '';
     return picked;
   }
   function hasAnyCharacter(store) {
@@ -975,10 +977,6 @@
         } else if (typeof xf === 'string') {
           xfName = xf;
         }
-        var doll = gear.doll;
-        var dollName = pieceLabel(doll);
-        var dollSrc = pieceIconSrc(doll, true) || '/guide/ui/elixir/btn-doll-pick.png';
-
         function slotHtml(slot) {
           var g = gear[slot.key];
           var name = pieceLabel(g);
@@ -1039,8 +1037,8 @@
             esc(xfIcon ? ('/guide/transforms/' + xfIcon) : '/guide/ui/elixir/btn-transform.png?v=2') + '">' +
           '<span class="' + (xfName ? 'has' : '') + '">' + esc(xfName || '변신 없음') + '</span></div>';
         rail += '<div class="dg-doll-char-rail-row">' +
-          '<img class="dg-doll-char-rail-ico" alt="" src="' + esc(dollSrc) + '">' +
-          '<span class="' + (dollName ? 'has' : '') + '">' + esc(dollName || '인형 없음') + '</span></div>';
+          '<img class="dg-doll-char-rail-ico" alt="" src="/guide/ui/elixir/btn-doll-pick.png">' +
+          '<span>인형 없음</span></div>';
 
         function block(title, lines) {
           return '<section class="dg-doll-char-block"><h5>' + esc(title) + '</h5>' + lines + '</section>';
@@ -1088,7 +1086,7 @@
           block('버프', buffLines) +
           block('사이드',
             line('변신', esc(xfName || '없음')) +
-            line('인형', esc(dollName || '없음'))
+            line('인형', '없음 <span class="muted">(비교용 · 불러올 때 제외)</span>')
           );
 
         var clsIcon = CLASS_ICON[cls] || '';

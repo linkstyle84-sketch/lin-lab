@@ -733,6 +733,7 @@
 }
 .dg-doll-char-line .k { color: #bdb3a4; }
 .dg-doll-char-line .v { color: #f3ecdf; font-weight: 800; text-align: right; word-break: keep-all; }
+.dg-doll-char-line .v .muted { color: #9f9587; font-weight: 700; }
 @media (max-width: 900px) {
   .dg-doll-char-body { grid-template-columns: 1fr; }
   .dg-doll-char-doll { max-width: 100%; margin: 0 auto; }

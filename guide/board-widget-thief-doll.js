@@ -631,7 +631,16 @@
       '</div>' +
       '<div class="dg-sim-me">' +
         '<div class="dg-sim-me-row">' +
-          '<div class="dg-sim-me-info js-info"></div>' +
+          '<div class="dg-sim-me-info js-info">' +
+            '<div class="dg-sim-me-top">' +
+              '<b class="dg-sim-me-title js-me-title">내 캐릭터 필요</b>' +
+              '<div class="dg-sim-me-btns">' +
+                '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
+                '<button type="button" class="dg-doll-info-btn js-char-info">내 캐릭터 정보보기</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="dg-sim-me-sub js-me-sub">내 캐릭터를 불러오면 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</div>' +
+          '</div>' +
         '</div>' +
         '<div class="dg-sim-me-msg js-msg" hidden></div>' +
       '</div>' +
@@ -646,10 +655,6 @@
         '</div>' +
         '<input type="range" class="dg-sim-range js-move" min="0" max="15" step="0.1">' +
         '<div class="dg-doll-equip">' +
-          '<div class="dg-doll-load-row">' +
-            '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
-            '<button type="button" class="dg-doll-info-btn js-char-info">내 캐릭터 정보</button>' +
-          '</div>' +
           '<div class="dg-doll-buff-row">' +
             '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
             '<div class="dg-doll-buff-icons js-buff-icons" aria-label="선택된 버프"></div>' +
@@ -1173,13 +1178,15 @@
       $('js-move').style.setProperty('--fill', (state.move / 15 * 100) + '%');
 
       var mon = monster();
-      var info = $('js-info');
+      var titleEl = $('js-me-title');
+      var subEl = $('js-me-sub');
       var cards = $('js-cards');
       paintBuffIcons();
       paintWeaponSlots();
 
       if (!state.mine || !dbCache) {
-        info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>내 캐릭터를 불러오면 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
+        titleEl.textContent = '내 캐릭터 필요';
+        subEl.innerHTML = '내 캐릭터를 불러오면 그 스펙으로 마법인형 효율을 비교할 수 있습니다.';
         cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.</p>';
         $('js-verdict').textContent = '';
         $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
@@ -1201,8 +1208,8 @@
       }
 
       var sample = rows[0];
-      info.innerHTML =
-        '<b class="dg-sim-me-title">내 캐릭터 (시뮬 적용)</b>' +
+      titleEl.textContent = '내 캐릭터 (시뮬 적용)';
+      subEl.innerHTML =
         '<span>' + esc(sample.built.info.cls) + ' ' + sample.built.info.level + '레벨 · 힘 ' + sample.built.info.str +
         (sample.built.info.transform ? ' · ' + esc(sample.built.info.transform) : '') + '</span>' +
         '<span>주무기 ' + esc(sample.built.info.mainLabel) + ' · 보조 ' + esc(sample.built.info.offLabel) + '</span>';

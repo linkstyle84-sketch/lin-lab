@@ -741,7 +741,7 @@
             '<button type="button" class="dg-sim-reset js-reset-local" hidden>불러온 장비로 되돌리기</button>' +
           '</div>' +
           '<div class="dg-doll-pick-row">' +
-            '<span class="dg-sim-label">마법인형</span>' +
+            '<span class="dg-sim-label">마법인형 선택</span>' +
             '<div class="dg-doll-pick-list js-doll-picks" role="group" aria-label="비교할 마법인형"></div>' +
             '<div class="dg-doll-pick-actions">' +
               '<button type="button" class="dg-doll-pick-all js-doll-all">전체</button>' +

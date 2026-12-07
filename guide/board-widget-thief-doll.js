@@ -467,11 +467,6 @@
       '<div class="dg-sim-me">' +
         '<div class="dg-sim-me-row">' +
           '<div class="dg-sim-me-info js-info"></div>' +
-          '<div class="dg-sim-me-btns">' +
-            '<button type="button" class="dg-sim-me-load js-load">대표 캐릭터 불러오기</button>' +
-            '<a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입</a>' +
-            '<a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>' +
-          '</div>' +
         '</div>' +
         '<div class="dg-sim-me-msg js-msg" hidden></div>' +
       '</div>' +
@@ -486,6 +481,9 @@
         '</div>' +
         '<input type="range" class="dg-sim-range js-move" min="0" max="15" step="0.1">' +
         '<div class="dg-doll-equip">' +
+          '<div class="dg-doll-load-row">' +
+            '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
+          '</div>' +
           '<div class="dg-doll-buff-row">' +
             '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
             '<div class="dg-doll-buff-icons js-buff-icons" aria-label="선택된 버프"></div>' +
@@ -812,18 +810,18 @@
         .catch(function (err) {
           var code = err && err.code;
           if (code === 'login') {
-            showMsg('로그인한 회원만 내 캐릭터를 불러올 수 있습니다. <a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입/로그인</a> 후 <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장해 주세요.');
+            showMsg('비회원은 내 캐릭터를 불러올 수 없습니다. <a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입</a> 후 이용해 주세요.');
           } else if (code === 'nomain') {
-            showMsg('대표 캐릭터가 <b>설정없음</b>입니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 클래스를 저장한 뒤 <b>「이 클래스를 대표 캐릭터로」</b>를 눌러 주세요.');
+            showMsg('대표 캐릭터가 <b>설정없음</b>입니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 클래스를 저장한 뒤 <b>「이 클래스를 대표 캐릭터로」</b>를 설정해 주세요.');
           } else if (code === 'none' || code === 'cls') {
-            showMsg('저장된 도적(또는 근거리) 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장하고 <b>대표 캐릭터</b>로 지정한 뒤 다시 불러와 주세요.');
+            showMsg('불러올 대표 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 근거리 클래스를 저장하고 <b>대표 캐릭터</b>로 지정해 주세요.');
           } else {
             showMsg('계산 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
           }
         })
         .then(function () {
           btn.disabled = false;
-          btn.textContent = '대표 캐릭터 불러오기';
+          btn.textContent = '내 캐릭터 불러오기';
         });
     });
 
@@ -841,8 +839,8 @@
       paintWeaponSlots();
 
       if (!state.mine || !dbCache) {
-        info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>회원가입 후 내 캐릭터를 등록·저장하면, 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
-        cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>대표 캐릭터 불러오기</b>를 눌러 주세요.</p>';
+        info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>내 캐릭터를 불러오면 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
+        cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.</p>';
         $('js-verdict').textContent = '';
         $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
         return;

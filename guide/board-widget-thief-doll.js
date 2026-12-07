@@ -561,6 +561,13 @@
     { id: 'wis', label: 'WIS엘릭서', icon: '/guide/ui/elixir/elixir-wis.png' },
     { id: 'cha', label: 'CHA엘릭서', icon: '/guide/ui/elixir/elixir-cha.png' }
   ];
+  var CLASS_ICON = {
+    '군주': '/guide/class-icons/lord.png',
+    '기사': '/guide/class-icons/knight.png',
+    '요정': '/guide/class-icons/elf.png',
+    '마법사': '/guide/class-icons/mage.png',
+    '도적': '/guide/class-icons/thief.png'
+  };
 
   function sheetNum(sheet, key, fb) {
     var n = Number(sheet && sheet[key]);
@@ -1084,10 +1091,18 @@
             line('인형', esc(dollName || '없음'))
           );
 
+        var clsIcon = CLASS_ICON[cls] || '';
         modalCard.className = 'dg-sim-modal-card dg-doll-char-modal';
         modalCard.innerHTML =
           '<div class="dg-doll-char-head">' +
-            '<h4>내 캐릭터 정보 <small>(읽기 전용 · 시뮬 적용 스펙)</small></h4>' +
+            '<div class="dg-doll-char-head-main">' +
+              '<h4>내 캐릭터 정보 <small>(읽기 전용 · 시뮬 적용 스펙)</small></h4>' +
+              '<div class="dg-doll-char-cls" aria-label="클래스">' +
+                (clsIcon ? '<img alt="" src="' + esc(clsIcon) + '">' : '') +
+                '<b>' + esc(cls || '—') + '</b>' +
+                '<span>Lv.' + esc(String(sheetNum(sheet, 'level'))) + '</span>' +
+              '</div>' +
+            '</div>' +
             '<button type="button" class="dg-doll-modal-x js-x" aria-label="닫기">×</button>' +
           '</div>' +
           '<div class="dg-doll-char-body">' +

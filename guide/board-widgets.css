@@ -301,6 +301,10 @@
   flex-direction: column;
   gap: 3px;
 }
+.dg-sim-me-sub .js-me-hit {
+  color: var(--gold, #e4c36a);
+  font-weight: 900;
+}
 .dg-doll-sim .dg-sim-me-load,
 .dg-doll-sim .dg-doll-info-btn {
   padding: 7px 12px;

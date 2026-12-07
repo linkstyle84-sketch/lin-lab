@@ -1310,10 +1310,25 @@
         return;
       }
 
+      var sheet = activeSheet();
+      var baseBuilt = null;
+      try {
+        baseBuilt = buildCombat(dbCache, state.mine.cls, sheet, mon.ac, null);
+      } catch (err) {
+        showMsg('무기 정보가 부족합니다. 내 캐릭터에 근거리 무기를 장착하거나 주무기 변경으로 지정해 주세요.');
+        return;
+      }
+
+      var hitPct = (baseBuilt.build.main.hit || 0) * 100;
+      titleEl.textContent = '내 캐릭터 (시뮬 적용)';
+      subEl.innerHTML =
+        '<span>' + esc(baseBuilt.info.cls) + ' ' + baseBuilt.info.level + '레벨 · 힘 ' + baseBuilt.info.str +
+        (baseBuilt.info.transform ? ' · ' + esc(baseBuilt.info.transform) : '') + '</span>' +
+        '<span>주무기 ' + esc(baseBuilt.info.mainLabel) + ' · 보조 ' + esc(baseBuilt.info.offLabel) + '</span>' +
+        '<span>' + esc(mon.label) + ' 명중률 <b class="js-me-hit">' + fmt(hitPct, 1) + '%</b></span>';
+
       var picks = selectedDolls();
       if (!picks.length) {
-        titleEl.textContent = '내 캐릭터 (시뮬 적용)';
-        subEl.innerHTML = '비교할 마법인형을 위에서 선택해 주세요.';
         cards.innerHTML = '<p class="dg-sim-foot">비교할 마법인형이 없습니다. 위에서 인형을 켜 주세요.</p>';
         $('js-verdict').textContent = '';
         $('js-foot').textContent =
@@ -1322,7 +1337,6 @@
         return;
       }
 
-      var sheet = activeSheet();
       var rows = [];
       try {
         picks.forEach(function (doll) {
@@ -1335,13 +1349,6 @@
         showMsg('무기 정보가 부족합니다. 내 캐릭터에 근거리 무기를 장착하거나 주무기 변경으로 지정해 주세요.');
         return;
       }
-
-      var sample = rows[0];
-      titleEl.textContent = '내 캐릭터 (시뮬 적용)';
-      subEl.innerHTML =
-        '<span>' + esc(sample.built.info.cls) + ' ' + sample.built.info.level + '레벨 · 힘 ' + sample.built.info.str +
-        (sample.built.info.transform ? ' · ' + esc(sample.built.info.transform) : '') + '</span>' +
-        '<span>주무기 ' + esc(sample.built.info.mainLabel) + ' · 보조 ' + esc(sample.built.info.offLabel) + '</span>';
 
       rows.sort(function (a, b) { return b.r.perHour - a.r.perHour; });
       var best = rows[0].r.perHour;

@@ -676,6 +676,50 @@ span.dg-doll-art { background: #1a1510; }
   cursor: pointer;
 }
 .dg-doll-buff-ok:hover { filter: brightness(0.97); }
+.dg-doll-buff-tip {
+  position: fixed;
+  z-index: 120;
+  display: none;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid #e4c36a;
+  background: rgba(0, 0, 0, 0.96);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+}
+.dg-doll-buff-tip:not([hidden]) { display: block; }
+.dg-doll-buff-tip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.dg-doll-buff-tip img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #000;
+  border: 1px solid #555;
+  flex: 0 0 auto;
+}
+.dg-doll-buff-tip-body { min-width: 0; }
+.dg-doll-buff-tip-name {
+  color: #ffe7a3;
+  font-weight: 900;
+  word-break: keep-all;
+}
+.dg-doll-buff-tip-sub {
+  color: #f2f2f2;
+  margin-top: 5px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
 .dg-doll-ico-fallback {
   width: 40px;
   height: 40px;

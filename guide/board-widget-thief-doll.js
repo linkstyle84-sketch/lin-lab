@@ -400,6 +400,88 @@
     return '<span class="dg-doll-ico-fallback">' + esc(String(b.label || b.n || b.id || '?').slice(0, 1)) + '</span>';
   }
 
+  function rankStatLabel(cls) {
+    if (cls === '요정') return 'DEX';
+    if (cls === '마법사') return 'INT';
+    return 'STR';
+  }
+
+  function buffTipLines(b, cls) {
+    if (!b) return [];
+    var note = String(b.note || '').trim();
+    var skip = { '타격자': 1, '피격자': 1, '기사': 1, '근거리': 1, '요정 원거리 택1': 1 };
+    var lines = [];
+    if (note && !skip[note]) lines.push(note);
+    if (b.rankStat) lines.unshift('현재 클래스: ' + rankStatLabel(cls) + '+' + (Number(b.rankStat) || 1));
+    if (!note || skip[note]) {
+      if (b.ac) lines.push('AC -' + b.ac);
+      if (b.str) lines.push('STR +' + b.str);
+      if (b.dex) lines.push('DEX +' + b.dex);
+      if (b.dmg) lines.push('추타 +' + b.dmg);
+      if (b.acc) lines.push('명중 +' + b.acc);
+      if (b.dr) lines.push('대미지 감소 +' + b.dr);
+      if (b.er) lines.push('ER +' + b.er);
+      if (b.sp) lines.push('SP +' + b.sp);
+      if (b.hp) lines.push('HP +' + b.hp);
+      if (b.mp) lines.push('MP +' + b.mp);
+      if (b.weight) lines.push('무게 +' + b.weight);
+    }
+    var g = buffGroupOf(b);
+    if (g === '랭킹방어') lines.push('택1 · 랭킹 방어력 강화');
+    else if (g === '랭킹생명') lines.push('택1 · 랭킹 생명력 강화');
+    return lines;
+  }
+
+  function buffTipHtml(b, cls) {
+    if (!b) return '';
+    var file = buffIconFile(b);
+    var lines = buffTipLines(b, cls);
+    return '<div class="dg-doll-buff-tip-row">' +
+      (file ? '<img alt="" src="/guide/buff-icons/' + esc(file) + '">' : '') +
+      '<div class="dg-doll-buff-tip-body">' +
+        '<div class="dg-doll-buff-tip-name">' + esc(b.label || b.n || b.id) + '</div>' +
+        (lines.length ? '<div class="dg-doll-buff-tip-sub">' + esc(lines.join('\n')) + '</div>' : '') +
+      '</div></div>';
+  }
+
+  var buffTipEl = null;
+  var buffTipAnchor = null;
+  function ensureBuffTip() {
+    if (buffTipEl) return buffTipEl;
+    buffTipEl = document.createElement('div');
+    buffTipEl.className = 'dg-doll-buff-tip';
+    buffTipEl.hidden = true;
+    buffTipEl.setAttribute('role', 'tooltip');
+    document.body.appendChild(buffTipEl);
+    return buffTipEl;
+  }
+  function hideBuffTip() {
+    buffTipAnchor = null;
+    if (buffTipEl) {
+      buffTipEl.hidden = true;
+      buffTipEl.innerHTML = '';
+    }
+  }
+  function showBuffTip(b, anchor, cls) {
+    if (!b || !anchor) return;
+    var tip = ensureBuffTip();
+    tip.innerHTML = buffTipHtml(b, cls);
+    tip.hidden = false;
+    buffTipAnchor = anchor;
+    tip.style.left = '0px';
+    tip.style.top = '0px';
+    var r = anchor.getBoundingClientRect();
+    var tw = tip.offsetWidth || 220;
+    var th = tip.offsetHeight || 48;
+    var left = r.right + 8;
+    var top = r.top;
+    if (left + tw > window.innerWidth - 8) left = Math.max(8, r.left - tw - 8);
+    if (top + th > window.innerHeight - 8) top = Math.max(8, window.innerHeight - th - 8);
+    if (top < 8) top = 8;
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+
   var itemDbPromise = null;
   function ensureItemDb() {
     if (window.DBGEAR) return Promise.resolve();
@@ -552,6 +634,7 @@
     });
 
     function closeModal() {
+      hideBuffTip();
       modal.hidden = true;
       modalCard.className = 'dg-sim-modal-card js-modal-card';
       modalCard.innerHTML = '';
@@ -640,9 +723,9 @@
       var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
       function buffBtn(b) {
         var on = !!buffs[b.id];
-        var tip = esc(b.label || b.id) + (b.note ? (' · ' + esc(b.note)) : '');
+        var label = esc(b.label || b.n || b.id);
         return '<button type="button" class="dg-doll-pick-icon' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) +
-          '" aria-label="' + tip + '" title="' + tip + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '" aria-label="' + label + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
           buffIconHtml(b) + '</button>';
       }
       var html = '';
@@ -685,7 +768,14 @@
           }
           syncButtons();
         });
+        btn.addEventListener('mouseenter', function () {
+          var id = btn.getAttribute('data-buff');
+          var meta = list.filter(function (b) { return b.id === id; })[0];
+          if (meta) showBuffTip(meta, btn, state.mine.cls);
+        });
+        btn.addEventListener('mouseleave', hideBuffTip);
       });
+      modalCard.querySelector('.dg-doll-pick-grid').addEventListener('scroll', hideBuffTip);
       modalCard.querySelector('.js-ok').addEventListener('click', function () {
         var next = {};
         Object.keys(draft).forEach(function (k) { if (draft[k]) next[k] = true; });

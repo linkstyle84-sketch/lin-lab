@@ -225,24 +225,24 @@
   function pickSheet(store) {
     var chars = (store && store.characters) || {};
     var meleeOk = { '도적': 1, '기사': 1, '군주': 1 };
-    var main = store && store.mainCls;
-    if (main && meleeOk[main] && chars[main] && chars[main].sheet) {
+    var main = window.DgMember && DgMember.getMainCls
+      ? DgMember.getMainCls(store)
+      : (store && store.mainCls);
+    if (!main) return null;
+    if (meleeOk[main] && chars[main] && chars[main].sheet) {
       return { cls: main, sheet: chars[main].sheet };
     }
-    if (window.DgMember && DgMember.mainPayload) {
-      var mp = DgMember.mainPayload(store);
-      if (mp && mp.sheet && meleeOk[mp.sheet.cls]) {
-        return { cls: mp.sheet.cls, sheet: mp.sheet };
-      }
-    }
-    var order = [main, store && store.activeCls, '도적', '기사', '군주'];
-    for (var i = 0; i < order.length; i++) {
-      var cls = order[i];
-      if (!cls || !meleeOk[cls]) continue;
-      var p = chars[cls];
-      if (p && p.sheet) return { cls: cls, sheet: p.sheet };
-    }
     return null;
+  }
+
+  function requireMainSheet(store) {
+    var main = window.DgMember && DgMember.getMainCls
+      ? DgMember.getMainCls(store)
+      : (store && store.mainCls);
+    if (!main) throw new SimError('nomain');
+    var picked = pickSheet(store);
+    if (!picked) throw new SimError('cls');
+    return picked;
   }
 
   function hasAnyCharacter(store) {
@@ -419,6 +419,7 @@
     login: '내 캐릭터는 로그인한 회원만 불러올 수 있습니다. 로그인한 뒤 <b>내 캐릭터</b> 페이지에서 캐릭터를 설정하고 <b>저장</b>해 주세요.',
     none: '저장된 내 캐릭터가 없습니다. <b>내 캐릭터</b> 페이지에서 클래스·레벨·스탯·장비·버프를 설정하고 <b>저장</b>을 누른 뒤, 다시 이 버튼을 눌러 주세요.',
     cls: '이 시뮬레이터는 근거리 캐릭터(도적·기사·군주) 기준입니다. <b>내 캐릭터</b>에서 해당 클래스를 저장하고 <b>대표 캐릭터</b>로 지정한 뒤 다시 불러와 주세요.',
+    nomain: '대표 캐릭터가 <b>설정없음</b>입니다. <b>내 캐릭터</b>에서 클래스를 저장한 뒤 <b>「이 클래스를 대표 캐릭터로」</b>를 눌러 주세요.',
     weapon: '내 캐릭터에 계산할 수 있는 근거리 무기가 없습니다. <b>내 캐릭터</b> 페이지에서 무기를 장착하고 <b>저장</b>해 주세요.',
     engine: '계산 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
   };
@@ -574,8 +575,7 @@
       showMsg('');
       readMyStore()
         .then(function (store) {
-          var picked = pickSheet(store);
-          if (!picked) throw new SimError('cls');
+          var picked = requireMainSheet(store);
           return loadEngine().then(function (db) {
             return buildFromSheet(db, picked.cls, picked.sheet);
           }, function () {

@@ -194,24 +194,23 @@
     function cloneSheet(p, cls) {
       return { cls: cls, sheet: JSON.parse(JSON.stringify(p.sheet)) };
     }
-    var main = store && store.mainCls;
-    if (main && meleeOk[main] && chars[main] && chars[main].sheet) {
+    var main = window.DgMember && DgMember.getMainCls
+      ? DgMember.getMainCls(store)
+      : (store && store.mainCls);
+    if (!main) return null;
+    if (meleeOk[main] && chars[main] && chars[main].sheet) {
       return cloneSheet(chars[main], main);
     }
-    if (window.DgMember && DgMember.mainPayload) {
-      var mp = DgMember.mainPayload(store);
-      if (mp && mp.sheet && meleeOk[mp.sheet.cls]) {
-        return cloneSheet(mp, mp.sheet.cls);
-      }
-    }
-    var order = [main, store && store.activeCls, '도적', '기사', '군주'];
-    for (var i = 0; i < order.length; i++) {
-      var cls = order[i];
-      if (!cls || !meleeOk[cls]) continue;
-      var p = chars[cls];
-      if (p && p.sheet) return cloneSheet(p, cls);
-    }
     return null;
+  }
+  function requireMainSheet(store) {
+    var main = window.DgMember && DgMember.getMainCls
+      ? DgMember.getMainCls(store)
+      : (store && store.mainCls);
+    if (!main) throw new SimError('nomain');
+    var picked = pickSheet(store);
+    if (!picked) throw new SimError('cls');
+    return picked;
   }
   function hasAnyCharacter(store) {
     var chars = (store && store.characters) || {};
@@ -560,8 +559,7 @@
       showMsg('');
       readMyStore()
         .then(function (store) {
-          var picked = pickSheet(store);
-          if (!picked) throw new SimError('cls');
+          var picked = requireMainSheet(store);
           return loadEngine().then(function (db) {
             dbCache = db;
             state.mine = picked;
@@ -575,6 +573,8 @@
           var code = err && err.code;
           if (code === 'login') {
             showMsg('로그인한 회원만 내 캐릭터를 불러올 수 있습니다. <a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입/로그인</a> 후 <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장해 주세요.');
+          } else if (code === 'nomain') {
+            showMsg('대표 캐릭터가 <b>설정없음</b>입니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 클래스를 저장한 뒤 <b>「이 클래스를 대표 캐릭터로」</b>를 눌러 주세요.');
           } else if (code === 'none' || code === 'cls') {
             showMsg('저장된 도적(또는 근거리) 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장하고 <b>대표 캐릭터</b>로 지정한 뒤 다시 불러와 주세요.');
           } else {

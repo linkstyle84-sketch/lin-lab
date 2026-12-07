@@ -1378,24 +1378,27 @@
   }
 
   function emptyCharacterStore() {
-    return { version: 2, characters: {}, activeCls: '요정', mainCls: '' };
+    return { version: 2, characters: {}, activeCls: '요정', mainCls: '', mainSet: false };
   }
 
   function normalizeCharacterStore(raw) {
     if (!raw || typeof raw !== 'object') return emptyCharacterStore();
     if (raw.characters && typeof raw.characters === 'object') {
       var active = raw.activeCls || (raw.sheet && raw.sheet.cls) || '요정';
-      var main = raw.mainCls || '';
-      if (main && !(raw.characters[main] && raw.characters[main].sheet)) main = '';
-      if (!main && raw.characters[active] && raw.characters[active].sheet) main = active;
+      /* mainSet=true 일 때만 대표 인정 (자동 지정분은 설정없음) */
+      var main = '';
+      if (raw.mainSet && raw.mainCls && raw.characters[raw.mainCls] && raw.characters[raw.mainCls].sheet) {
+        main = raw.mainCls;
+      }
       return {
         version: 2,
         characters: Object.assign({}, raw.characters),
         activeCls: active,
-        mainCls: main
+        mainCls: main,
+        mainSet: !!main
       };
     }
-    /* v1 단일 캐릭터 → 클래스 키로 이전 */
+    /* v1 단일 캐릭터 → 클래스 키로 이전 (대표는 미설정) */
     var store = emptyCharacterStore();
     var cls = (raw.sheet && raw.sheet.cls) || raw.cls || '요정';
     if (cls === '기사' || cls === '군주') {
@@ -1405,7 +1408,6 @@
     }
     store.characters[cls] = raw;
     store.activeCls = cls;
-    store.mainCls = cls;
     return store;
   }
 
@@ -1419,7 +1421,6 @@
     if (!payload || typeof payload !== 'object') return s;
     s.characters[cls] = payload;
     s.activeCls = cls;
-    if (!s.mainCls) s.mainCls = cls;
     return s;
   }
 
@@ -1430,6 +1431,7 @@
       throw new Error('저장돼 있는 클래스를 대표로 지정해 주세요. 먼저 해당 클래스를 저장하세요.');
     }
     s.mainCls = next;
+    s.mainSet = true;
     return s;
   }
 
@@ -1448,7 +1450,11 @@
     if (s.mainCls && s.characters[s.mainCls] && s.characters[s.mainCls].sheet) {
       return s.characters[s.mainCls];
     }
-    return activePayload(s);
+    return null;
+  }
+
+  function hasMainCls(store) {
+    return !!getMainCls(store);
   }
 
   function characterSave(payload) {
@@ -1980,6 +1986,7 @@
     putClassPayload: putClassPayload,
     setMainCls: setMainCls,
     getMainCls: getMainCls,
+    hasMainCls: hasMainCls,
     activePayload: activePayload,
     mainPayload: mainPayload,
     emptyCharacterStore: emptyCharacterStore,

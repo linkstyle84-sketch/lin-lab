@@ -1039,7 +1039,7 @@
         </div>
         <div class="main-cls-row">
           <button type="button" class="top-btn" id="btn-main-cls">이 클래스를 대표 캐릭터로</button>
-          <span class="main-cls-meta" id="main-cls-meta">대표 미설정</span>
+          <span class="main-cls-meta" id="main-cls-meta">대표 캐릭터: <b>설정없음</b></span>
         </div>
       </div>
       <section class="sheet" aria-label="캐릭터 정보">
@@ -1142,7 +1142,7 @@
   <div class="icon-tip" id="icon-tip" aria-hidden="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=82"></script>
+  <script src="member.js?v=83"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
   <script src="db-buffs.js?v=20261208a"></script>
@@ -2452,7 +2452,7 @@
     function writeCharacterStore(store) {
       var session = DgMember.getSession() || {};
       DgMember.setCharacterCache(session.email, store);
-      var main = DgMember.mainPayload ? DgMember.mainPayload(store) : DgMember.activePayload(store);
+      var main = DgMember.mainPayload ? DgMember.mainPayload(store) : null;
       if (main) DgMember.writeDpsLocal(main);
     }
 
@@ -2466,7 +2466,7 @@
       if (meta) {
         meta.innerHTML = main
           ? ('대표 캐릭터: <b>' + main + '</b> · DPS·사냥 시뮬에서 이 스펙을 불러옵니다')
-          : '대표 미설정 · 저장한 뒤 「대표 캐릭터로」를 눌러 주세요';
+          : '대표 캐릭터: <b>설정없음</b> · 저장한 뒤 「이 클래스를 대표 캐릭터로」를 눌러 주세요';
       }
     }
 
@@ -3834,13 +3834,12 @@
       if (cache && cache.data && (!cache.email || cache.email === session.email)) {
         var localStore = DgMember.normalizeCharacterStore(cache.data);
         var localActive = DgMember.activePayload(localStore);
-        var localMain = DgMember.mainPayload ? DgMember.mainPayload(localStore) : localActive;
+        var localMain = DgMember.mainPayload ? DgMember.mainPayload(localStore) : null;
         if (localActive && localActive.sheet) {
           fillForm(localActive.sheet);
           if (localMain) DgMember.writeDpsLocal(localMain);
         } else if (cache.data.sheet) {
           fillForm(cache.data.sheet);
-          DgMember.writeDpsLocal(cache.data);
         } else {
           fillForm(DgMember.defaultSheet());
         }
@@ -3854,7 +3853,7 @@
           var store = data.store || DgMember.normalizeCharacterStore(data.character);
           DgMember.setCharacterCache(session.email, store, data.updated_at);
           var edit = DgMember.activePayload(store) || data.character;
-          var main = data.character || (DgMember.mainPayload && DgMember.mainPayload(store)) || edit;
+          var main = (DgMember.mainPayload && DgMember.mainPayload(store)) || null;
           if (main) DgMember.writeDpsLocal(main);
           fillForm((edit && edit.sheet) || DgMember.defaultSheet());
           paintMainMarks();

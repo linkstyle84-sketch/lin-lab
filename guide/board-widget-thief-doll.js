@@ -346,6 +346,69 @@
     });
   }
 
+  function buffGroupOf(b) {
+    return b.pickOne || b.group || null;
+  }
+
+  function buffIconFile(b) {
+    if (!b) return '';
+    return b.icon || b.i || (b.id ? b.id + '.png' : '');
+  }
+
+  function buffIconHtml(b) {
+    var file = buffIconFile(b);
+    if (file) return '<img alt="" src="/guide/buff-icons/' + esc(file) + '">';
+    return '<span class="dg-doll-ico-fallback">' + esc(String(b.label || b.n || b.id || '?').slice(0, 1)) + '</span>';
+  }
+
+  var itemDbPromise = null;
+  function ensureItemDb() {
+    if (window.DBITEMS) return Promise.resolve(window.DBITEMS);
+    if (itemDbPromise) return itemDbPromise;
+    itemDbPromise = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = '/guide/db-stack.js?v=1';
+      s.onload = function () { resolve(window.DBITEMS || {}); };
+      s.onerror = function () { resolve({}); };
+      document.head.appendChild(s);
+    });
+    return itemDbPromise;
+  }
+
+  function itemIconByName(name) {
+    if (!name) return '';
+    var items = window.DBITEMS || {};
+    var keys = Object.keys(items);
+    for (var i = 0; i < keys.length; i++) {
+      if (items[keys[i]].n === name) return '/guide/item-icons/' + items[keys[i]].i;
+    }
+    if (window.DBGEAR) {
+      var gkeys = Object.keys(window.DBGEAR);
+      for (var j = 0; j < gkeys.length; j++) {
+        if (window.DBGEAR[gkeys[j]].n === name && window.DBGEAR[gkeys[j]].i) {
+          return '/guide/item-icons/' + window.DBGEAR[gkeys[j]].i;
+        }
+      }
+    }
+    return '';
+  }
+
+  function gearArtHtml(name) {
+    var src = itemIconByName(name);
+    if (src) return '<img class="dg-doll-art" alt="" src="' + esc(src) + '">';
+    return '<span class="dg-doll-art"></span>';
+  }
+
+  function enchantOptionsHtml(name, cur, slot) {
+    var max = isPouchName(name) ? 10 : 11;
+    if (!name) return '<span class="dg-doll-enc">—</span>';
+    var opts = [];
+    for (var e = 0; e <= max; e++) {
+      opts.push('<option value="' + e + '"' + (e === cur ? ' selected' : '') + '>+' + e + '</option>');
+    }
+    return '<select class="dg-doll-enc js-enc" data-slot="' + esc(slot) + '" aria-label="강화">' + opts.join('') + '</select>';
+  }
+
   DgBoardWidgets.register('thief-doll-sim', function (root, state) {
     if (!state.monster) state.monster = 'normal';
     if (state.move == null) state.move = MOVE.defaultMove;
@@ -381,13 +444,17 @@
           '<span class="dg-sim-value"><b class="js-move-val"></b>초</span>' +
         '</div>' +
         '<input type="range" class="dg-sim-range js-move" min="0" max="15" step="0.1">' +
-        '<div class="dg-doll-row dg-doll-gear">' +
-          '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
-          '<button type="button" class="dg-sim-me-load js-main">주무기 변경</button>' +
-          '<button type="button" class="dg-sim-me-load js-off">보조칸 변경</button>' +
-          '<button type="button" class="dg-sim-reset js-reset-local" hidden>불러온 장비로 되돌리기</button>' +
+        '<div class="dg-doll-equip">' +
+          '<div class="dg-doll-buff-row">' +
+            '<button type="button" class="dg-sim-me-load js-buffs">버프 선택</button>' +
+            '<div class="dg-doll-buff-icons js-buff-icons" aria-label="선택된 버프"></div>' +
+          '</div>' +
+          '<div class="dg-doll-weapon-row">' +
+            '<div class="dg-doll-slot js-slot-main" data-slot="weapon"></div>' +
+            '<div class="dg-doll-slot js-slot-off" data-slot="shield"></div>' +
+            '<button type="button" class="dg-sim-reset js-reset-local" hidden>불러온 장비로 되돌리기</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="dg-doll-local js-local"></div>' +
       '</div>' +
       '<div class="dg-doll-cards js-cards"></div>' +
       '<p class="dg-sim-verdict js-verdict"></p>' +
@@ -448,31 +515,137 @@
     function closeModal() { modal.hidden = true; modalCard.innerHTML = ''; }
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
 
+    function currentBuffMap() {
+      var sheet = activeSheet();
+      return Object.assign({}, (sheet && sheet.buffs) || {});
+    }
+
+    function paintBuffIcons() {
+      var box = $('js-buff-icons');
+      if (!box) return;
+      if (!state.mine || !dbCache) {
+        box.innerHTML = '<span class="dg-doll-buff-empty">캐릭터를 불러오면 버프가 표시됩니다</span>';
+        return;
+      }
+      var onMap = currentBuffMap();
+      var list = usableBuffs(dbCache, state.mine.cls).filter(function (b) { return !!onMap[b.id]; });
+      if (!list.length) {
+        box.innerHTML = '<span class="dg-doll-buff-empty">선택된 버프 없음</span>';
+        return;
+      }
+      box.innerHTML = list.map(function (b) {
+        return '<span class="dg-doll-buff-ico" title="' + esc(b.label || b.id) + '">' + buffIconHtml(b) + '</span>';
+      }).join('');
+    }
+
+    function setLocalWeapon(slot, name, enc) {
+      if (!state.localGear) state.localGear = {};
+      if (slot === 'weapon') {
+        if (!name) return;
+        state.localGear.weapon = { name: name, enchant: enc };
+      } else {
+        state.localGear.shield = name
+          ? { name: name, enchant: enc, opt: (POUCHES.filter(function (p) { return p.name === name; })[0] || {}).opt || '' }
+          : '';
+      }
+      $('js-reset-local').hidden = false;
+    }
+
+    function paintWeaponSlots() {
+      ensureItemDb().then(function () {
+        paintWeaponSlot('weapon', $('js-slot-main'));
+        paintWeaponSlot('shield', $('js-slot-off'));
+      });
+    }
+
+    function paintWeaponSlot(slot, el) {
+      if (!el) return;
+      var title = slot === 'weapon' ? '주무기' : '보조칸';
+      if (!state.mine) {
+        el.innerHTML = '<span class="dg-doll-slot-label">' + title + '</span><span class="dg-doll-slot-empty">—</span>';
+        return;
+      }
+      var sheet = activeSheet();
+      var cur = slot === 'weapon' ? (sheet.gear && sheet.gear.weapon) : (sheet.gear && sheet.gear.shield);
+      var name = gearName(cur);
+      var enc = cur && typeof cur === 'object' ? Number(cur.enchant) || 0 : 0;
+      el.innerHTML =
+        '<span class="dg-doll-slot-label">' + title + '</span>' +
+        enchantOptionsHtml(name, enc, slot) +
+        gearArtHtml(name) +
+        '<span class="dg-doll-slot-name">' + esc(name || '(없음)') + '</span>' +
+        '<button type="button" class="dg-sim-me-load js-change" data-slot="' + esc(slot) + '">변경</button>';
+      var encSel = el.querySelector('.js-enc');
+      if (encSel) {
+        encSel.addEventListener('change', function () {
+          var nextEnc = clamp(encSel.value, 0, isPouchName(name) ? 10 : 11, enc);
+          setLocalWeapon(slot, name, nextEnc);
+          render();
+        });
+      }
+      var changeBtn = el.querySelector('.js-change');
+      if (changeBtn) {
+        changeBtn.addEventListener('click', function () { openWeaponModal(slot); });
+      }
+    }
+
     function openBuffModal() {
       if (!dbCache || !state.mine) return;
-      var sheet = activeSheet();
-      var buffs = sheet.buffs || {};
+      var buffs = currentBuffMap();
       var list = usableBuffs(dbCache, state.mine.cls);
+      var rank = list.filter(function (b) { return b.row === '랭킹버프'; });
+      var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
+      function buffBtn(b) {
+        var on = !!buffs[b.id];
+        return '<button type="button" class="dg-doll-buff-pick' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          buffIconHtml(b) +
+          '<span>' + esc(b.label || b.id) + '</span></button>';
+      }
+      var html = '';
+      if (rank.length) {
+        html += '<div class="dg-doll-buff-sec">랭킹버프<span>스탯 · 방어 택1 · 생명 택1</span></div>';
+        html += rank.map(buffBtn).join('');
+      }
+      if (rest.length) {
+        if (rank.length) html += '<div class="dg-doll-buff-sec">일반 버프</div>';
+        html += rest.map(buffBtn).join('');
+      }
       modalCard.innerHTML =
-        '<h4>버프 선택</h4>' +
-        '<p class="dg-sim-modal-note">이 시뮬에서만 적용됩니다. 내 캐릭터 저장값은 바뀌지 않습니다.</p>' +
-        '<div class="dg-doll-buff-grid">' + list.map(function (b) {
-          var on = !!buffs[b.id];
-          return '<button type="button" class="dg-doll-buff' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) + '">' +
-            esc(b.label || b.id) + '</button>';
-        }).join('') + '</div>' +
-        '<button type="button" class="dg-sim-modal-ok js-ok">적용</button>';
+        '<div class="dg-doll-modal-head"><h4>버프 선택</h4><button type="button" class="dg-doll-modal-x js-x" aria-label="닫기">×</button></div>' +
+        '<p class="dg-sim-modal-note">무기 DPS 측정기와 같은 선택 방식입니다. 이 시뮬에서만 적용되며 내 캐릭터 저장값은 바뀌지 않습니다.</p>' +
+        '<div class="dg-doll-buff-pick-grid">' + html + '</div>' +
+        '<button type="button" class="dg-sim-modal-ok js-ok">확인</button>';
       modal.hidden = false;
+      var draft = Object.assign({}, buffs);
+      function syncButtons() {
+        modalCard.querySelectorAll('[data-buff]').forEach(function (btn) {
+          var id = btn.getAttribute('data-buff');
+          var on = !!draft[id];
+          btn.classList.toggle('on', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
       modalCard.querySelectorAll('[data-buff]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          btn.classList.toggle('on');
+          var id = btn.getAttribute('data-buff');
+          var meta = list.filter(function (b) { return b.id === id; })[0];
+          var next = !draft[id];
+          draft[id] = next;
+          if (next && meta) {
+            var g = buffGroupOf(meta);
+            if (g) {
+              list.forEach(function (o) {
+                if (o.id !== id && buffGroupOf(o) === g) draft[o.id] = false;
+              });
+            }
+          }
+          syncButtons();
         });
       });
+      modalCard.querySelector('.js-x').addEventListener('click', closeModal);
       modalCard.querySelector('.js-ok').addEventListener('click', function () {
         var next = {};
-        modalCard.querySelectorAll('[data-buff].on').forEach(function (btn) {
-          next[btn.getAttribute('data-buff')] = true;
-        });
+        Object.keys(draft).forEach(function (k) { if (draft[k]) next[k] = true; });
         state.buffs = next;
         $('js-reset-local').hidden = false;
         closeModal();
@@ -482,69 +655,91 @@
 
     function openWeaponModal(slot) {
       if (!dbCache || !state.mine) return;
-      var sheet = activeSheet();
-      var cur = slot === 'weapon' ? sheet.gear.weapon : sheet.gear.shield;
-      var curName = gearName(cur);
-      var curEnc = cur && typeof cur === 'object' ? Number(cur.enchant) || 0 : 0;
-      var weapons = uniqueWeapons(dbCache);
-      var options = weapons.map(function (w) {
-        return '<option value="' + esc(w.name) + '"' + (w.name === curName ? ' selected' : '') + '>' +
-          esc(w.name) + ' (' + esc(w.type) + ')</option>';
-      }).join('');
-      if (slot === 'shield') {
-        options =
-          '<option value="">(비움)</option>' +
-          POUCHES.map(function (p) {
-            return '<option value="' + esc(p.name) + '"' + (p.name === curName ? ' selected' : '') + '>' +
-              esc(p.name) + ' (파우치)</option>';
-          }).join('') +
-          '<optgroup label="단검">' +
-          weapons.filter(function (w) { return w.type === '단검'; }).map(function (w) {
-            return '<option value="' + esc(w.name) + '"' + (w.name === curName ? ' selected' : '') + '>' +
-              esc(w.name) + '</option>';
-          }).join('') +
-          '</optgroup>';
-      }
-      var maxEnc = slot === 'shield' && isPouchName(curName) ? 10 : 11;
-      modalCard.innerHTML =
-        '<h4>' + (slot === 'weapon' ? '주무기' : '보조칸') + ' 변경</h4>' +
-        '<p class="dg-sim-modal-note">시뮬 전용입니다. 내 캐릭터 장비는 저장되지 않습니다.' +
-        (slot === 'shield' ? ' 보조칸에는 단검 또는 파우치를 넣을 수 있습니다. 파우치는 안전 0~4 · 최대 +10.' : '') +
-        '</p>' +
-        '<label class="dg-doll-field">아이템<select class="js-wname">' + options + '</select></label>' +
-        '<label class="dg-doll-field">강화(+)<input class="js-wenc" type="number" min="0" max="' + maxEnc + '" value="' + curEnc + '"></label>' +
-        '<button type="button" class="dg-sim-modal-ok js-ok">적용</button>';
-      modal.hidden = false;
-      var nameSel = modalCard.querySelector('.js-wname');
-      var encIn = modalCard.querySelector('.js-wenc');
-      function syncMax() {
-        var name = nameSel.value;
-        var max = isPouchName(name) ? 10 : (name ? 11 : 0);
-        encIn.max = String(max);
-        if (Number(encIn.value) > max) encIn.value = String(max);
-        encIn.disabled = !name;
-      }
-      nameSel.addEventListener('change', syncMax);
-      syncMax();
-      modalCard.querySelector('.js-ok').addEventListener('click', function () {
-        if (!state.localGear) state.localGear = {};
-        var name = nameSel.value;
-        var enc = clamp(encIn.value, 0, isPouchName(name) ? 10 : 11, 0);
+      ensureItemDb().then(function () {
+        var sheet = activeSheet();
+        var cur = slot === 'weapon' ? sheet.gear.weapon : sheet.gear.shield;
+        var curName = gearName(cur);
+        var curEnc = cur && typeof cur === 'object' ? Number(cur.enchant) || 0 : 0;
+        var picked = curName;
+        var groups = {};
         if (slot === 'weapon') {
-          if (!name) { closeModal(); return; }
-          state.localGear.weapon = { name: name, enchant: enc };
+          uniqueWeapons(dbCache).forEach(function (w) {
+            if (w.type === '활') return;
+            if (!groups[w.type]) groups[w.type] = [];
+            groups[w.type].push(w);
+          });
         } else {
-          state.localGear.shield = name ? { name: name, enchant: enc, opt: (POUCHES.filter(function (p) { return p.name === name; })[0] || {}).opt || '' } : '';
+          groups['파우치'] = POUCHES.map(function (p) { return { name: p.name, type: '파우치' }; });
+          groups['단검'] = uniqueWeapons(dbCache).filter(function (w) { return w.type === '단검'; });
         }
-        $('js-reset-local').hidden = false;
-        closeModal();
-        render();
+        var catNames = Object.keys(groups);
+        var activeCat = catNames[0] || '';
+        catNames.forEach(function (t) {
+          if (groups[t].some(function (w) { return w.name === curName; })) activeCat = t;
+        });
+        function renderPick() {
+          var cats = catNames.map(function (t) {
+            return '<button type="button" class="dg-doll-wcat' + (t === activeCat ? ' on' : '') + '" data-cat="' + esc(t) + '">' + esc(t) + '</button>';
+          }).join('');
+          var emptyBtn = slot === 'shield'
+            ? '<button type="button" class="dg-doll-wopt' + (!picked ? ' on' : '') + '" data-weapon=""><span>(비움)</span></button>'
+            : '';
+          var items = (groups[activeCat] || []).map(function (w) {
+            return '<button type="button" class="dg-doll-wopt' + (w.name === picked ? ' on' : '') + '" data-weapon="' + esc(w.name) + '">' +
+              gearArtHtml(w.name) + '<span>' + esc(w.name) + '</span></button>';
+          }).join('');
+          var maxEnc = isPouchName(picked) ? 10 : (picked ? 11 : 0);
+          if (curEnc > maxEnc) curEnc = maxEnc;
+          var encOpts = '';
+          for (var e = 0; e <= maxEnc; e++) {
+            encOpts += '<option value="' + e + '"' + (e === curEnc ? ' selected' : '') + '>+' + e + '</option>';
+          }
+          modalCard.innerHTML =
+            '<div class="dg-doll-modal-head"><h4>' + (slot === 'weapon' ? '주무기' : '보조칸') + ' 변경</h4>' +
+            '<button type="button" class="dg-doll-modal-x js-x" aria-label="닫기">×</button></div>' +
+            '<p class="dg-sim-modal-note">무기 DPS 측정기와 같이 왼쪽에서 종류를 고른 뒤 무기를 선택합니다. 시뮬 전용이며 내 캐릭터에는 저장되지 않습니다.' +
+            (slot === 'shield' ? ' 보조칸은 단검·파우치(최대 +10)만 가능합니다.' : '') + '</p>' +
+            '<div class="dg-doll-wpick">' +
+              '<div class="dg-doll-wcats">' + cats + '</div>' +
+              '<div class="dg-doll-wlist">' + emptyBtn + items + '</div>' +
+            '</div>' +
+            '<label class="dg-doll-field">강화<select class="js-wenc"' + (picked ? '' : ' disabled') + '>' +
+              (picked ? encOpts : '<option value="0">—</option>') + '</select></label>' +
+            '<button type="button" class="dg-sim-modal-ok js-ok">적용</button>';
+          modalCard.querySelectorAll('[data-cat]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              activeCat = btn.getAttribute('data-cat');
+              renderPick();
+            });
+          });
+          modalCard.querySelectorAll('[data-weapon]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              picked = btn.getAttribute('data-weapon') || '';
+              if (isPouchName(picked) && curEnc > 10) curEnc = 10;
+              renderPick();
+            });
+          });
+          var encSel = modalCard.querySelector('.js-wenc');
+          if (encSel) {
+            encSel.addEventListener('change', function () {
+              curEnc = clamp(encSel.value, 0, isPouchName(picked) ? 10 : 11, 0);
+            });
+          }
+          modalCard.querySelector('.js-x').addEventListener('click', closeModal);
+          modalCard.querySelector('.js-ok').addEventListener('click', function () {
+            if (slot === 'weapon' && !picked) { closeModal(); return; }
+            curEnc = clamp((modalCard.querySelector('.js-wenc') || {}).value, 0, isPouchName(picked) ? 10 : 11, curEnc);
+            setLocalWeapon(slot, picked, curEnc);
+            closeModal();
+            render();
+          });
+        }
+        modal.hidden = false;
+        renderPick();
       });
     }
 
     $('js-buffs').addEventListener('click', openBuffModal);
-    $('js-main').addEventListener('click', function () { openWeaponModal('weapon'); });
-    $('js-off').addEventListener('click', function () { openWeaponModal('shield'); });
     $('js-reset-local').addEventListener('click', function () {
       state.buffs = null;
       state.localGear = null;
@@ -597,11 +792,11 @@
       var mon = monster();
       var info = $('js-info');
       var cards = $('js-cards');
-      var local = $('js-local');
+      paintBuffIcons();
+      paintWeaponSlots();
 
       if (!state.mine || !dbCache) {
         info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>회원가입 후 내 캐릭터를 등록·저장하면, 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
-        local.textContent = '';
         cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>대표 캐릭터 불러오기</b>를 눌러 주세요.</p>';
         $('js-verdict').textContent = '';
         $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
@@ -628,9 +823,6 @@
         '<span>' + esc(sample.built.info.cls) + ' ' + sample.built.info.level + '레벨 · 힘 ' + sample.built.info.str +
         (sample.built.info.transform ? ' · ' + esc(sample.built.info.transform) : '') + '</span>' +
         '<span>주무기 ' + esc(sample.built.info.mainLabel) + ' · 보조 ' + esc(sample.built.info.offLabel) + '</span>';
-
-      var buffCount = Object.keys(sheet.buffs || {}).filter(function (k) { return sheet.buffs[k]; }).length;
-      local.textContent = '버프 ' + buffCount + '개 · 이동 ' + fmt(state.move, 1) + '초 · ' + mon.label;
 
       rows.sort(function (a, b) { return b.r.perHour - a.r.perHour; });
       var best = rows[0].r.perHour;

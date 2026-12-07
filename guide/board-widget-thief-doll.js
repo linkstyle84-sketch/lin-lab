@@ -1323,9 +1323,9 @@
       titleEl.textContent = '내 캐릭터 (시뮬 적용)';
       subEl.innerHTML =
         '<span>' + esc(baseBuilt.info.cls) + ' ' + baseBuilt.info.level + '레벨 · 힘 ' + baseBuilt.info.str +
-        (baseBuilt.info.transform ? ' · ' + esc(baseBuilt.info.transform) : '') + '</span>' +
-        '<span>주무기 ' + esc(baseBuilt.info.mainLabel) + ' · 보조 ' + esc(baseBuilt.info.offLabel) + '</span>' +
-        '<span>' + esc(mon.label) + ' 명중률 <b class="js-me-hit">' + fmt(hitPct, 1) + '%</b></span>';
+        (baseBuilt.info.transform ? ' · ' + esc(baseBuilt.info.transform) : '') +
+        ' · <b class="js-me-hit">' + esc(mon.label) + ' 명중률 ' + fmt(hitPct, 1) + '%</b></span>' +
+        '<span>주무기 ' + esc(baseBuilt.info.mainLabel) + ' · 보조 ' + esc(baseBuilt.info.offLabel) + '</span>';
 
       var picks = selectedDolls();
       if (!picks.length) {

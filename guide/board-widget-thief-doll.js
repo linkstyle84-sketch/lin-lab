@@ -5,7 +5,7 @@
   var MOVE = {
     moveRatio: 4.58 / 5.24,
     cellsPerSec: 15 / 5.24,
-    defaultMove: 5.0
+    defaultMove: 3.0
   };
 
   var MONSTERS = [

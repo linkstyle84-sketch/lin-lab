@@ -1071,31 +1071,29 @@
   }
 
   function boardList(board) {
+    /* is_hidden 컬럼은 아직 없을 수 있음 → 제목 [비공개]로 판별. comments(count)는 목록 표시에 필요 */
+    function finish(rows) {
+      return {
+        ok: true,
+        board: board,
+        posts: filterBoardListForViewer((rows || []).map(mapBoardListRow))
+      };
+    }
     return sb().from('posts')
-      .select('id,board,title,author_name,author_email,created_at,updated_at,images,is_hidden, comments(count)')
+      .select('id,board,title,author_name,author_email,created_at,updated_at,images, comments(count)')
       .eq('board', board)
       .order('created_at', { ascending: false })
       .then(function (res) {
-        if (res.error) {
-          /* comments/is_hidden 없으면 기본 컬럼만 */
-          return sb().from('posts')
-            .select('id,board,title,author_name,author_email,created_at,updated_at,images')
-            .eq('board', board)
-            .order('created_at', { ascending: false })
-            .then(function (res2) {
-              if (res2.error) throw new Error(res2.error.message);
-              return {
-                ok: true,
-                board: board,
-                posts: filterBoardListForViewer((res2.data || []).map(mapBoardListRow))
-              };
-            });
-        }
-        return {
-          ok: true,
-          board: board,
-          posts: filterBoardListForViewer((res.data || []).map(mapBoardListRow))
-        };
+        if (!res.error) return finish(res.data);
+        /* comments 집계 실패 시에만 기본 컬럼으로 재시도 */
+        return sb().from('posts')
+          .select('id,board,title,author_name,author_email,created_at,updated_at,images')
+          .eq('board', board)
+          .order('created_at', { ascending: false })
+          .then(function (res2) {
+            if (res2.error) throw new Error(res2.error.message);
+            return finish(res2.data);
+          });
       });
   }
 

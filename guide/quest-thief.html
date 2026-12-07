@@ -45,7 +45,12 @@
       font-weight: 700;
       line-height: 1.7;
     }
-    .quest-card li { margin: 0 0 6px; }
+    .quest-card li { margin: 0 0 8px; }
+    .quest-card li ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .quest-card li li { margin: 0 0 4px; font-weight: 700; color: var(--muted); }
     .meta {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -80,6 +85,105 @@
       font-weight: 900;
       color: var(--gold);
     }
+    .jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .jump a {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.22);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+    }
+    .jump a:hover { border-color: var(--gold); }
+    .quest-video {
+      margin: 0 0 14px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(228, 195, 106, 0.28);
+      background: rgba(0,0,0,0.28);
+    }
+    .quest-video-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 0 0 10px;
+    }
+    .quest-video-head b {
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .quest-video-head a {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .quest-video-frame {
+      position: relative;
+      width: min(360px, 100%);
+      aspect-ratio: 9 / 16;
+      max-height: 420px;
+      margin: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--line);
+    }
+    .quest-video-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .quest-video-frame iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .quest-video-play {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: rgba(0,0,0,0.28);
+      cursor: pointer;
+    }
+    .quest-video-play span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(228, 195, 106, 0.95);
+      color: #2a1f0c;
+      font-size: 22px;
+      font-weight: 900;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .quest-video-play:hover span { filter: brightness(1.06); }
+    .way {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
   </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
 </head>
@@ -96,15 +200,21 @@
       <img src="class-icons/thief.png" alt="도적">
       <div>
         <h1>도적 퀘스트 가이드</h1>
-        <p class="note" style="margin:0">트리아 시즌 도적 레벨 퀘스트. 15레벨 비급 (듀얼 대거)는 쌍단검에 필수입니다.</p>
+        <p class="note" style="margin:0">트리아 시즌 도적 레벨 퀘스트. 15레벨 비급(듀얼 대거)와 30레벨 가죽 파우치를 정리했습니다.</p>
       </div>
     </div>
 
-    <p class="ext">공식 업데이트·가이드북 체계와 커뮤니티 공략을 참고해 정리했습니다.
+    <p class="ext">공식 업데이트·가이드북 체계와 실플레이 동선을 참고해 정리했습니다.
       <a href="https://lineageclassic.plaync.com/ko-kr/guidebook/view?title=%EB%A0%88%EB%B2%A8%20%ED%80%98%EC%8A%A4%ED%8A%B8" target="_blank" rel="noopener">공식 가이드북 · 레벨 퀘스트</a> ·
       <a href="https://lineageclassic.plaync.com/ko-kr/board/update/view?articleId=6b0f51702f6f863e479f6ced" target="_blank" rel="noopener">12/2 업데이트 공지</a> ·
       <a href="quest-class.html">다른 클래스 퀘스트</a>
     </p>
+
+    <div class="jump">
+      <a href="#q15">15레벨 · 듀얼 대거</a>
+      <a href="#q30">30레벨 · 가죽 파우치</a>
+      <a href="#q45">45·50 요약</a>
+    </div>
 
     <h2 class="table-title">도적 레벨 퀘스트</h2>
     <p class="note">15 · 30 · 45 · 50 순서로 진행합니다. 이전 단계를 끝내야 다음 퀘스트를 받을 수 있습니다.</p>
@@ -115,59 +225,110 @@
         </thead>
         <tbody>
           <tr>
-            <td>15</td>
+            <td><a href="#q15" style="color:var(--gold);font-weight:900">15</a></td>
             <td>트리아 마을 여관</td>
             <td>켈반</td>
             <td>비급 (듀얼 대거)</td>
           </tr>
           <tr>
-            <td>30</td>
-            <td>트리아 지역</td>
-            <td>—</td>
+            <td><a href="#q30" style="color:var(--gold);font-weight:900">30</a></td>
+            <td>트리아 마을 여관</td>
+            <td>켈반</td>
             <td>가죽 파우치</td>
           </tr>
           <tr>
             <td>45</td>
-            <td>트리아 지역</td>
-            <td>—</td>
+            <td>오렌 상아탑 2층</td>
+            <td>바뤼에스</td>
             <td>방랑자의 단검</td>
           </tr>
           <tr>
             <td>50</td>
-            <td>트리아 지역</td>
-            <td>—</td>
+            <td>웰던 마을</td>
+            <td>마샤</td>
             <td>밤바람 장화</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="quest-card">
+    <div class="quest-card" id="q15">
       <h2>15레벨 · 듀얼 대거 (필수)</h2>
+      <div class="quest-video" data-yt="uYeQsAbZEe8">
+        <div class="quest-video-head">
+          <b>실플레이 쇼츠</b>
+          <a href="https://www.youtube.com/shorts/uYeQsAbZEe8" target="_blank" rel="noopener">15레벨 퀘스트 쇼츠 (도건유튜브) ↗</a>
+        </div>
+        <div class="quest-video-frame">
+          <img src="https://i.ytimg.com/vi/uYeQsAbZEe8/hqdefault.jpg" alt="도적 15레벨 퀘스트 쇼츠 썸네일" loading="lazy">
+          <button type="button" class="quest-video-play" aria-label="15레벨 퀘스트 쇼츠 재생"><span>▶</span></button>
+        </div>
+      </div>
       <div class="meta">
         <span>조건 <b>도적 15레벨</b></span>
         <span>시작 NPC <b>켈반</b></span>
         <span>보상 <b>비급 (듀얼 대거)</b></span>
       </div>
       <ol>
-        <li><b>켈반</b> — 트리아 마을 여관 북편. 대화 후 대장간 뒤 <b>로닉</b>으로 안내받습니다.</li>
+        <li><b>켈반</b> — 트리아 마을 여관 북편. 대화 후 대장간 뒤 <b>로닉</b>으로 안내받습니다.
+          <span class="way">말하는 두루마리 이동 → 트리아 → 여관</span>
+        </li>
         <li><b>로닉</b> — 대장간 뒤편. 해적 토벌 의뢰를 받고 연금술사 메릴 근처 <b>보보나</b>로 갑니다. (대장간은 말하는 두루마리로 이동 가능)</li>
         <li><b>보보나</b> — 유물 수집가 텔레포트 후 동북쪽. <b>해적의 두건</b>을 요구합니다.</li>
         <li>마을 동남~동쪽 필드(오크·아울베어 지역)에서 해적 시리즈를 잡고 두건을 가져온 뒤, 다시 <b>푸른 두건</b>(유령 해적 칼잡이·푸른 빛)을 가져갑니다.</li>
         <li><b>로닉 → 켈반</b> 순으로 보고하면 비급을 받습니다. 사용 시 듀얼 대거 패시브가 적용되어 단검 2개 착용이 가능합니다.</li>
       </ol>
-      <p class="ext" style="margin:12px 0 0">실플레이 영상 ·
-        <a href="https://youtube.com/shorts/uYeQsAbZEe8?si=PDk4OG_30tSU3Tgn" target="_blank" rel="noopener">15레벨 퀘스트 쇼츠 (직접 진행)</a>
-      </p>
     </div>
 
-    <div class="quest-card">
-      <h2>30 · 45 · 50 요약</h2>
+    <div class="quest-card" id="q30">
+      <h2>30레벨 · 가죽 파우치</h2>
+      <div class="quest-video" data-yt="Hz0WI0ht6AQ">
+        <div class="quest-video-head">
+          <b>실플레이 쇼츠</b>
+          <a href="https://www.youtube.com/shorts/Hz0WI0ht6AQ" target="_blank" rel="noopener">30레벨 퀘스트 쇼츠 (도건유튜브) ↗</a>
+        </div>
+        <div class="quest-video-frame">
+          <img src="https://i.ytimg.com/vi/Hz0WI0ht6AQ/hqdefault.jpg" alt="도적 30레벨 퀘스트 쇼츠 썸네일" loading="lazy">
+          <button type="button" class="quest-video-play" aria-label="30레벨 퀘스트 쇼츠 재생"><span>▶</span></button>
+        </div>
+      </div>
+      <div class="meta">
+        <span>조건 <b>도적 30레벨 · 15레벨 퀘스트 완료</b></span>
+        <span>시작 NPC <b>켈반</b></span>
+        <span>경유 NPC <b>이네스</b></span>
+        <span>보상 <b>가죽 파우치 (AC -2)</b></span>
+      </div>
+      <ol>
+        <li><b>시작 NPC 켈반</b> — 트리아 마을 여관.
+          <span class="way">말하는 두루마리 이동 → 트리아 → 여관</span>
+        </li>
+        <li><b>두 번째 NPC 이네스</b> — 트리아 마을 마법상인 쪽 분수대.
+          <span class="way">말하는 두루마리 이동 → 트리아 → 마법상인</span>
+        </li>
+        <li><b>소굴 입장 · 수상한 펜던트 획득</b>
+          <ul>
+            <li>바쿡 처치 → 열쇠 획득</li>
+            <li>1시 방향 문을 열고 입장</li>
+            <li>수상한 책 클릭 → <b>집어든다</b> 클릭 → 수상한 서류 획득</li>
+            <li>마법진에서 수상한 서류 더블클릭</li>
+            <li>소환된 정체불명의 사제 처치 → <b>수상한 펜던트</b> 획득</li>
+          </ul>
+        </li>
+        <li><b>다시 이네스</b>와 대화하면 켈반에게 가라고 지시합니다.
+          <span class="way">말하는 두루마리 이동 → 트리아 → 마법상인</span>
+        </li>
+        <li><b>다시 켈반</b>과 대화하면 퀘스트 완료, <b>가죽 파우치</b>를 획득합니다.
+          <span class="way">말하는 두루마리 이동 → 트리아 → 여관</span>
+        </li>
+      </ol>
+    </div>
+
+    <div class="quest-card" id="q45">
+      <h2>45 · 50 요약</h2>
       <ul>
-        <li><b>30</b> — 보상 <b>가죽 파우치</b> (도적 전용 보조 장비 슬롯).</li>
-        <li><b>45</b> — 보상 <b>방랑자의 단검</b> (작/큰 9/6, 근거리 대미지 +1, 재질 은, 무게 45).</li>
-        <li><b>50</b> — 보상 <b>밤바람 장화</b>.</li>
-        <li>30·45·50 시작 NPC·재료 동선은 추가 확인되는 대로 보강합니다.</li>
+        <li><b>45</b> — 오렌 상아탑 2층 <b>바뤼에스</b>. 보상 <b>방랑자의 단검</b> (작/큰 9/6, 근거리 대미지 +1, 재질 은, 무게 45).</li>
+        <li><b>50</b> — 웰던 마을 <b>마샤</b>. 보상 <b>밤바람 장화</b>.</li>
+        <li>45·50 세부 동선은 추가 확인되는 대로 보강합니다.</li>
       </ul>
     </div>
 
@@ -175,6 +336,8 @@
       <h2>체크 포인트</h2>
       <ol>
         <li>비급 (듀얼 대거)는 이 퀘스트로만 얻을 수 있어, 쌍단검을 쓰려면 15레벨에 반드시 진행합니다.</li>
+        <li>30레벨 퀘스트는 15레벨 퀘스트를 끝낸 뒤에만 받을 수 있습니다.</li>
+        <li>가죽 파우치는 도적 전용 보조(방패) 슬롯 장비입니다. 스틸·스내치는 파우치를 착용해야 쓸 수 있습니다.</li>
         <li>유령 해적은 푸른 빛으로 일반 해적과 구분됩니다.</li>
         <li>다른 클래스(군주·기사·요정·마법사) 레벨 퀘스트는 <a href="quest-class.html" style="color:var(--gold)">클래스별 퀘스트</a>에서 확인하세요.</li>
       </ol>
@@ -183,6 +346,22 @@
     <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
   </div>
   <script src="/count.js?v=6"></script>
-  <script>if (window.LinCount && LinCount.hitSite) LinCount.hitSite('quest-thief', false);</script>
+  <script>
+  if (window.LinCount && LinCount.hitSite) LinCount.hitSite('quest-thief', false);
+  (function () {
+    function play(box) {
+      var id = box.getAttribute('data-yt');
+      var frame = box.querySelector('.quest-video-frame');
+      if (!id || !frame || frame.querySelector('iframe')) return;
+      frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id +
+        '?autoplay=1&playsinline=1&rel=0" title="YouTube video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+    }
+    document.querySelectorAll('.quest-video').forEach(function (box) {
+      var btn = box.querySelector('.quest-video-play');
+      if (!btn) return;
+      btn.addEventListener('click', function () { play(box); });
+    });
+  })();
+  </script>
 </body>
 </html>

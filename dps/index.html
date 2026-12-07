@@ -413,6 +413,24 @@ label.field input, .stat-col input, .atk-grid input, select.bare, select.cell {
 label.field input, .stat-col input, .atk-grid input { font-size: 16px; line-height: 1; }
 .stat-side { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .stat-side .atk-bonus { flex: 1; min-width: 0; }
+.stat-eff {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--gold-2);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.stat-eff:empty { display: none; }
+.atk-grid .stat-input-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+.atk-grid .stat-input-wrap input { width: 100%; }
 .stat-toggle {
   width: 32px;
   height: 32px;
@@ -1252,7 +1270,10 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
           <input id="level" type="number" min="1" max="99" step="1">
           <p class="atk-bonus" id="levelBonus">렙추타 +0 렙명중 +0</p>
           <label class="field-name" for="stat"><span class="emo" id="statEmoji" aria-hidden="true">💪</span><span id="statLabel">STR</span></label>
-          <input id="stat" type="number" min="1" max="50" step="1">
+          <div class="stat-input-wrap">
+            <input id="stat" type="number" min="1" max="50" step="1" title="기본 스탯(버프 제외). 힘업·덱업은 아래 적용값에 합산됩니다.">
+            <span class="stat-eff" id="statEff" aria-live="polite"></span>
+          </div>
           <div class="stat-side">
             <p class="atk-bonus" id="statBonus">힘추타 +0 힘명중 +0</p>
             <button type="button" id="statToggle" class="stat-toggle" hidden aria-label="힘과 덱스 전환">🔄</button>
@@ -2367,6 +2388,23 @@ function syncCombatModeUi() {
   if (tip) tip.hidden = !isPvp;
 }
 
+function useStrStat() {
+  return knightLike(state.cls) || (state.cls === '요정' && state.elfStatMode === 'str');
+}
+
+function paintStatEffective() {
+  const el = document.getElementById('statEff');
+  if (!el) return;
+  const base = Number(state.stat) || 0;
+  const asStr = useStrStat();
+  const bonus = buffStatBonus(asStr ? 'str' : 'dex');
+  if (bonus > 0) {
+    el.textContent = `적용 ${base + bonus} (${asStr ? '힘업' : '덱업'} +${bonus})`;
+  } else {
+    el.textContent = '';
+  }
+}
+
 function writeControls() {
   document.getElementById('level').value = state.level;
   document.getElementById('stat').value = state.stat;
@@ -2374,6 +2412,7 @@ function writeControls() {
   document.getElementById('er').value = state.er;
   document.getElementById('extraDmg').value = state.extraDmg ? state.extraDmg : '';
   document.getElementById('extraDr').value = state.extraDr;
+  paintStatEffective();
   syncCombatModeUi();
 }
 
@@ -3329,10 +3368,11 @@ function renderSortHeads() {
 }
 
 function refresh() {
-  const sums = summarize(DB, profile());
-  const levelG = growthOf(DB, state.cls, state.level, state.stat);
+  const p = profile();
+  const sums = summarize(DB, p);
+  const levelG = growthOf(DB, state.cls, state.level, p.stat);
   const statCls = state.cls === '요정' && state.elfStatMode === 'str' ? '기사' : state.cls;
-  const statG = growthOf(DB, statCls, state.level, state.stat);
+  const statG = growthOf(DB, statCls, state.level, p.stat);
   const extra = Number(state.extraDmg) || 0;
   const statName = knightLike(state.cls) || (state.cls === '요정' && state.elfStatMode === 'str') ? '힘' : '덱스';
   const pair = (a, b) => `<span>${paintNums(a)}</span><span>${paintNums(b)}</span>`;
@@ -3341,6 +3381,7 @@ function refresh() {
   document.getElementById('statBonus').innerHTML = pair(`${statName}추타 ${fmtPlus(statG.statDmg)}`, `${statName}명중 ${fmtPlus(statG.statAcc)}`);
   document.getElementById('baseSummary').innerHTML = paintNums(`추타 ${fmtNum(levelG.levelDmg + statG.statDmg + extra)} · 명중 ${fmtNum(levelG.levelAcc + statG.statAcc)}`);
   document.getElementById('atkSummary').innerHTML = paintNums(`추타 ${fmtNum(sums.buffDmg - extra + sums.meleeDmg)} · 명중 ${fmtNum(sums.buffAcc + sums.meleeAcc)}`);
+  paintStatEffective();
   renderArrows();
   renderMaterials();
   renderDollPick();

@@ -33,6 +33,8 @@
     },
     kingbugDmg: 2,
     kingbugAcc: 2,
+    /* 흑장로: 서큐와 동일하게 플리커 유지(64초 MP+15), 콜라이트닝 추타 환산 +1 */
+    elderDmg: 1,
     hp: 330,
     victimAc: -55,
     /* 명중 필요 사냥터(버땅 심연·그신 1층급) 대표 AC. 킹버그 명중+2 차이를 반영 */
@@ -439,7 +441,7 @@
       '</div>' +
       '<div class="dg-sim-me-msg js-me-msg" hidden></div>' +
     '</div>' +
-    '<div class="dg-sim-cards">' +
+    '<div class="dg-sim-cards dg-sim-cards-3">' +
       '<section class="dg-sim-card js-card-a">' +
         '<div class="dg-sim-card-head"><span class="dg-sim-no">1</span><div><b>촐+용 + 킹버그베어</b><small class="js-sub-a">추타 +2 · 플리커 없음</small></div><span class="dg-sim-badge js-badge-a"></span></div>' +
         '<dl class="js-stats-a"></dl>' +
@@ -447,6 +449,10 @@
       '<section class="dg-sim-card js-card-b">' +
         '<div class="dg-sim-card-head"><span class="dg-sim-no">2</span><div><b>촐+용+플 + 서큐버스</b><small>이속 +14.4% · 플리커 상시</small></div><span class="dg-sim-badge js-badge-b"></span></div>' +
         '<dl class="js-stats-b"></dl>' +
+      '</section>' +
+      '<section class="dg-sim-card js-card-c">' +
+        '<div class="dg-sim-card-head"><span class="dg-sim-no">3</span><div><b>촐+용+플 + 흑장로</b><small>MP+15/64초 · 콜라이트닝 추타환산 +1 · 플리커 상시</small></div><span class="dg-sim-badge js-badge-c"></span></div>' +
+        '<dl class="js-stats-c"></dl>' +
       '</section>' +
     '</div>' +
     '<p class="dg-sim-verdict js-verdict"></p>' +
@@ -633,8 +639,12 @@
       }
     }
 
-    function paintBadge(badge, card, mine, other) {
-      var diff = mine.perHour - other.perHour;
+    function paintBadge(badge, card, mine, rivals) {
+      var bestOther = 0;
+      rivals.forEach(function (r) {
+        if (r.perHour > bestOther) bestOther = r.perHour;
+      });
+      var diff = mine.perHour - bestOther;
       card.classList.remove('is-win', 'is-lose');
       badge.classList.remove('is-win', 'is-lose', 'is-tie');
       if (Math.abs(diff) < 0.05) {
@@ -642,7 +652,7 @@
         badge.classList.add('is-tie');
         return;
       }
-      var pct = other.perHour > 0 ? (diff / other.perHour) * 100 : 0;
+      var pct = bestOther > 0 ? (diff / bestOther) * 100 : 0;
       if (diff > 0) {
         badge.textContent = '+' + fmt(pct, 1) + '% 우세';
         badge.classList.add('is-win');
@@ -654,11 +664,20 @@
       }
     }
 
+    function breakEvenMove(combatNoFlicker, combatFlicker, aps) {
+      var k = recastFactor(aps);
+      var gap = k * combatFlicker - combatNoFlicker;
+      if (gap > 0 && 1 - k * DK.moveRatio > 0) return gap / (1 - k * DK.moveRatio);
+      return null;
+    }
+
     function render() {
       var build = state.mine ? state.mine.build : DK.base;
       var pair = buildsForCompare(build, !!state.needAcc, hitDb);
+      var moveFast = state.move * DK.moveRatio;
       var a = scenario(pair.king, DK.kingbugDmg, state.move, false);
-      var b = scenario(pair.succu, 0, state.move * DK.moveRatio, true);
+      var b = scenario(pair.succu, 0, moveFast, true);
+      var c = scenario(pair.succu, DK.elderDmg, moveFast, true);
 
       var onTenth = Math.abs(state.move * 10 - Math.round(state.move * 10)) < 1e-6;
       $('js-move-val').textContent = fmt(state.move, onTenth ? 1 : 2);
@@ -668,32 +687,46 @@
       paintInfo(a, b);
       paintStats($('js-stats-a'), a, { subEl: $('js-sub-a'), needAcc: !!state.needAcc });
       paintStats($('js-stats-b'), b);
-      paintBadge($('js-badge-a'), $('js-card-a'), a, b);
-      paintBadge($('js-badge-b'), $('js-card-b'), b, a);
+      paintStats($('js-stats-c'), c);
+      paintBadge($('js-badge-a'), $('js-card-a'), a, [b, c]);
+      paintBadge($('js-badge-b'), $('js-card-b'), b, [a, c]);
+      paintBadge($('js-badge-c'), $('js-card-c'), c, [a, b]);
 
-      var diff = b.perHour - a.perHour;
+      var rows = [
+        { key: 'a', label: '[1] 촐+용 + 킹버그베어', r: a },
+        { key: 'b', label: '[2] 촐+용+플 + 서큐버스', r: b },
+        { key: 'c', label: '[3] 촐+용+플 + 흑장로', r: c }
+      ];
+      rows.sort(function (x, y) { return y.r.perHour - x.r.perHour; });
+      var top = rows[0];
+      var second = rows[1];
       var verdict = $('js-verdict');
-      if (Math.abs(diff) < 0.05) {
-        verdict.innerHTML = '지금 조건에서는 두 세팅의 사냥 속도가 <b>같습니다</b>.';
+      var lead = top.r.perHour - second.r.perHour;
+      if (Math.abs(lead) < 0.05) {
+        verdict.innerHTML = '지금 조건에서는 상위 세팅의 사냥 속도가 <b>비슷합니다</b>.';
       } else {
-        var winner = diff > 0 ? '[2] 촐+용+플 + 서큐버스' : '[1] 촐+용 + 킹버그베어';
-        var base = diff > 0 ? a.perHour : b.perHour;
-        verdict.innerHTML = '지금 조건에서는 <b>' + winner + '</b>가 시간당 <b>' +
-          fmt(Math.abs(diff), 1) + '마리</b> 더 잡습니다 (+' + fmt(Math.abs(diff) / base * 100, 1) + '%).';
+        verdict.innerHTML = '지금 조건에서는 <b>' + top.label + '</b>가 2위보다 시간당 <b>' +
+          fmt(lead, 1) + '마리</b> 더 잡습니다 (+' +
+          fmt(lead / second.r.perHour * 100, 1) + '%).';
       }
 
-      /* 손익분기: a.combat + m = k(b.combat + m·비율), k = 재시전 배율 */
-      var k = recastFactor(build.aps);
-      var gap = k * b.combat - a.combat;
-      var text;
-      var be = null;
-      if (gap > 0 && 1 - k * DK.moveRatio > 0) {
-        be = gap / (1 - k * DK.moveRatio);
-        text = '이 스펙의 손익분기점: 이동 시간 ' + fmt(be, 2) + '초 (약 ' +
-          fmt(be * DK.cellsPerSec, 1) + '칸). 이보다 멀면 서큐버스, 가까우면 킹버그베어가 유리합니다.';
+      var beSuccu = breakEvenMove(a.combat, b.combat, build.aps);
+      var beElder = breakEvenMove(a.combat, c.combat, build.aps);
+      var be = beElder != null ? beElder : beSuccu;
+      var text = '';
+      if (beSuccu != null) {
+        text += '킹버그↔서큐 손익분기: 이동 ' + fmt(beSuccu, 2) + '초 (약 ' +
+          fmt(beSuccu * DK.cellsPerSec, 1) + '칸). ';
       } else {
-        text = '이 스펙에서는 전투 시간 차이가 없어 이동 거리와 상관없이 서큐버스 세팅이 유리합니다.';
+        text += '킹버그↔서큐: 이동과 무관하게 서큐가 유리. ';
       }
+      if (beElder != null) {
+        text += '킹버그↔흑장로 손익분기: 이동 ' + fmt(beElder, 2) + '초 (약 ' +
+          fmt(beElder * DK.cellsPerSec, 1) + '칸). 이보다 멀면 흑장로, 가까우면 킹버그가 유리합니다.';
+      } else {
+        text += '킹버그↔흑장로: 이동과 무관하게 흑장로가 유리합니다.';
+      }
+      text += ' 흑장로는 서큐와 같이 플리커를 유지하면서 콜라이트닝을 추타 +' + DK.elderDmg + '로 환산해 넣었습니다.';
       if (state.needAcc) {
         text += ' 명중 필요 사냥터 모드: 피격자 AC ' + pair.victimAc +
           ' 기준으로 명중을 다시 계산했고, 킹버그베어 세팅에 명중 +' + DK.kingbugAcc + '를 반영했습니다.';
@@ -701,7 +734,7 @@
         text += ' 몬스터는 버땅 일반(HP ' + DK.hp + ', AC ' + DK.victimAc + ') 기준입니다.';
       }
       text += ' 체력은 HP ' + DK.hp + ', 플리커 재시전 모션(60초마다 타격 1번 시간)을 포함합니다.';
-      if (state.mine) text += ' 인형은 각 세팅의 킹버그베어·서큐버스로 계산하고 내 캐릭터의 인형은 제외합니다.';
+      if (state.mine) text += ' 인형은 각 세팅의 킹버그베어·서큐버스·흑장로로 계산하고 내 캐릭터의 인형은 제외합니다.';
       $('js-foot').textContent = text;
 
       presetButtons.forEach(function (p) {

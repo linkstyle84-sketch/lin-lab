@@ -347,11 +347,42 @@
     };
   }
 
+  var BUFF_SORT_ORDER = [
+    '랭킹스탯상승', '랭킹방어력강화1', '랭킹방어력강화2',
+    '랭킹생명력강화1', '랭킹생명력강화2', '랭킹생명력강화3', '랭킹생명력강화4', '랭킹생명력강화5', '랭킹생명력강화6',
+    '듀얼대거', '플리커스텝', '디셉션', '베일', '위브',
+    '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
+    '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
+    '홀리웨폰', '인챈트웨폰', '블레스웨폰',
+    '바운스어택', '기사리덕션아머', '기사솔리드캐리지', '브레스오브파이어', '브레스오브어스', '버서커스',
+    '글로잉오라', '브레이브오라',
+    '페스티벌든든한간식', '감사의전야제', '따뜻한붕어빵', '따뜻한쑥호떡', '따뜻한군고구마', '청명한팬케이크', '청명한밤파이', '청명한무화과찹쌀떡',
+    '맛있는왕뚜껑', '든든한왕뚜껑', '화끈한왕뚜껑', '개운한왕뚜껑'
+  ];
+  var BUFF_SORT_INDEX = (function () {
+    var map = {};
+    BUFF_SORT_ORDER.forEach(function (id, i) { map[id] = i; });
+    return map;
+  })();
+
   function usableBuffs(db, cls) {
-    return (db.buffs || []).filter(function (b) {
-      if (b.scope === 'victim' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
-      return b.scope === 'common' || b.scope === 'knight' || (b.scope === 'thief' && cls === '도적') || b.id === '듀얼대거';
+    var list = (db.buffs || []).filter(function (b) {
+      if (!b || !(b.icon || b.i || b.id)) return false;
+      if (!buffIconFile(b)) return false;
+      if (b.scope === 'victim' || b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
+      if (b.scope === 'thief') return cls === '도적';
+      if (b.scope === 'knight') return true;
+      return b.scope === 'common' || !b.scope;
     });
+    list.sort(function (a, b) {
+      var ia = BUFF_SORT_INDEX[a.id];
+      var ib = BUFF_SORT_INDEX[b.id];
+      if (ia == null) ia = 5000;
+      if (ib == null) ib = 5000;
+      if (ia !== ib) return ia - ib;
+      return String(a.label || a.id).localeCompare(String(b.label || b.id), 'ko');
+    });
+    return list;
   }
 
   function buffGroupOf(b) {
@@ -522,7 +553,11 @@
       render();
     });
 
-    function closeModal() { modal.hidden = true; modalCard.innerHTML = ''; }
+    function closeModal() {
+      modal.hidden = true;
+      modalCard.className = 'dg-sim-modal-card js-modal-card';
+      modalCard.innerHTML = '';
+    }
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
 
     function currentBuffMap() {
@@ -607,24 +642,25 @@
       var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
       function buffBtn(b) {
         var on = !!buffs[b.id];
-        return '<button type="button" class="dg-doll-buff-pick' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-          buffIconHtml(b) +
-          '<span>' + esc(b.label || b.id) + '</span></button>';
+        var tip = esc(b.label || b.id) + (b.note ? (' · ' + esc(b.note)) : '');
+        return '<button type="button" class="dg-doll-pick-icon' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) +
+          '" aria-label="' + tip + '" title="' + tip + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          buffIconHtml(b) + '</button>';
       }
       var html = '';
       if (rank.length) {
-        html += '<div class="dg-doll-buff-sec">랭킹버프<span>스탯 · 방어 택1 · 생명 택1</span></div>';
+        html += '<div class="dg-doll-pick-section">랭킹버프<span>스탯 · 방어 택1 · 생명 택1</span></div>';
         html += rank.map(buffBtn).join('');
       }
       if (rest.length) {
-        if (rank.length) html += '<div class="dg-doll-buff-sec">일반 버프</div>';
+        if (rank.length) html += '<div class="dg-doll-pick-section">일반 버프</div>';
         html += rest.map(buffBtn).join('');
       }
+      modalCard.className = 'dg-sim-modal-card dg-doll-buff-modal';
       modalCard.innerHTML =
-        '<div class="dg-doll-modal-head"><h4>버프 선택</h4><button type="button" class="dg-doll-modal-x js-x" aria-label="닫기">×</button></div>' +
-        '<p class="dg-sim-modal-note">무기 DPS 측정기와 같은 선택 방식입니다. 이 시뮬에서만 적용되며 내 캐릭터 저장값은 바뀌지 않습니다.</p>' +
-        '<div class="dg-doll-buff-pick-grid">' + html + '</div>' +
-        '<button type="button" class="dg-sim-modal-ok js-ok">확인</button>';
+        '<h4>버프 선택</h4>' +
+        '<div class="dg-doll-pick-grid">' + html + '</div>' +
+        '<div class="dg-doll-buff-actions"><button type="button" class="dg-doll-buff-ok js-ok">확인</button></div>';
       modal.hidden = false;
       var draft = Object.assign({}, buffs);
       function syncButtons() {
@@ -652,7 +688,6 @@
           syncButtons();
         });
       });
-      modalCard.querySelector('.js-x').addEventListener('click', closeModal);
       modalCard.querySelector('.js-ok').addEventListener('click', function () {
         var next = {};
         Object.keys(draft).forEach(function (k) { if (draft[k]) next[k] = true; });

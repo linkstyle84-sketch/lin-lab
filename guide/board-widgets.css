@@ -586,58 +586,94 @@ span.dg-doll-art { background: #1a1510; }
   line-height: 1;
   cursor: pointer;
 }
-.dg-doll-buff-pick-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  margin: 0 0 12px;
-  max-height: min(56vh, 520px);
-  overflow: auto;
+.dg-doll-buff-modal {
+  width: min(720px, 100%) !important;
+  padding: 22px;
+  background: #17120e;
+  border-color: rgba(228, 195, 106, 0.35);
 }
-.dg-doll-buff-sec {
+.dg-doll-buff-modal h4 {
+  margin: 0 0 14px;
+  color: #f3ecdf;
+  font-size: 24px;
+  font-weight: 900;
+}
+.dg-doll-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 12px;
+  max-height: min(68vh, 640px);
+  overflow: auto;
+  padding: 6px 2px 12px;
+  margin: 0 0 12px;
+}
+.dg-doll-pick-section {
   grid-column: 1 / -1;
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--gold, #e4c36a);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 900;
 }
-.dg-doll-buff-sec span {
+.dg-doll-pick-section span {
   margin-left: 8px;
   color: var(--muted, #cbb994);
   font-size: 11px;
   font-weight: 700;
 }
-.dg-doll-buff-pick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-height: 88px;
-  padding: 8px 4px;
-  border: 1px solid rgba(228, 195, 106, 0.22);
-  border-radius: 10px;
-  background: rgba(0,0,0,0.25);
-  color: var(--muted, #cbb994);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.25;
-  text-align: center;
-  word-break: keep-all;
+.dg-doll-pick-icon {
+  width: 66px;
+  height: 66px;
+  padding: 4px;
+  border: 1px solid rgba(160, 160, 160, 0.45);
+  border-radius: 5px;
+  background: #0a0a0a;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.dg-doll-buff-pick img {
-  width: 40px;
-  height: 40px;
+.dg-doll-pick-icon img,
+.dg-doll-pick-icon .dg-doll-ico-fallback {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
-  opacity: 0.45;
+  filter: grayscale(1) brightness(0.72);
+  transition: filter .12s;
 }
-.dg-doll-buff-pick.on {
+.dg-doll-pick-icon .dg-doll-ico-fallback {
+  display: grid;
+  place-items: center;
+  background: #1a1510;
+  color: var(--gold, #e4c36a);
+  font-weight: 900;
+  font-size: 18px;
+}
+.dg-doll-pick-icon.on {
   border-color: var(--gold, #e4c36a);
-  background: rgba(228, 195, 106, 0.14);
-  color: var(--ink, #f6edd6);
+  box-shadow: 0 0 0 1px rgba(228, 195, 106, 0.35);
 }
-.dg-doll-buff-pick.on img { opacity: 1; }
+.dg-doll-pick-icon.on img,
+.dg-doll-pick-icon.on .dg-doll-ico-fallback {
+  filter: none;
+}
+.dg-doll-pick-icon:hover { border-color: rgba(228, 195, 106, 0.8); }
+.dg-doll-buff-actions {
+  display: flex;
+  justify-content: stretch;
+}
+.dg-doll-buff-ok {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.dg-doll-buff-ok:hover { filter: brightness(0.97); }
 .dg-doll-ico-fallback {
   width: 40px;
   height: 40px;

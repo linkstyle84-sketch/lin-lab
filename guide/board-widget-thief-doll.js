@@ -190,12 +190,26 @@
 
   function pickSheet(store) {
     var chars = (store && store.characters) || {};
-    var order = ['도적', store && store.activeCls, '기사', '군주'];
+    var meleeOk = { '도적': 1, '기사': 1, '군주': 1 };
+    function cloneSheet(p, cls) {
+      return { cls: cls, sheet: JSON.parse(JSON.stringify(p.sheet)) };
+    }
+    var main = store && store.mainCls;
+    if (main && meleeOk[main] && chars[main] && chars[main].sheet) {
+      return cloneSheet(chars[main], main);
+    }
+    if (window.DgMember && DgMember.mainPayload) {
+      var mp = DgMember.mainPayload(store);
+      if (mp && mp.sheet && meleeOk[mp.sheet.cls]) {
+        return cloneSheet(mp, mp.sheet.cls);
+      }
+    }
+    var order = [main, store && store.activeCls, '도적', '기사', '군주'];
     for (var i = 0; i < order.length; i++) {
       var cls = order[i];
-      if (cls !== '도적' && cls !== '기사' && cls !== '군주') continue;
+      if (!cls || !meleeOk[cls]) continue;
       var p = chars[cls];
-      if (p && p.sheet) return { cls: cls, sheet: JSON.parse(JSON.stringify(p.sheet)) };
+      if (p && p.sheet) return cloneSheet(p, cls);
     }
     return null;
   }
@@ -351,7 +365,7 @@
         '<div class="dg-sim-me-row">' +
           '<div class="dg-sim-me-info js-info"></div>' +
           '<div class="dg-sim-me-btns">' +
-            '<button type="button" class="dg-sim-me-load js-load">내 캐릭터 불러오기</button>' +
+            '<button type="button" class="dg-sim-me-load js-load">대표 캐릭터 불러오기</button>' +
             '<a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입</a>' +
             '<a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>' +
           '</div>' +
@@ -562,14 +576,14 @@
           if (code === 'login') {
             showMsg('로그인한 회원만 내 캐릭터를 불러올 수 있습니다. <a class="dg-sim-me-link" href="' + JOIN_PAGE + '">회원가입/로그인</a> 후 <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장해 주세요.');
           } else if (code === 'none' || code === 'cls') {
-            showMsg('저장된 도적(또는 근거리) 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 설정·저장 후 다시 불러와 주세요.');
+            showMsg('저장된 도적(또는 근거리) 캐릭터가 없습니다. <a class="dg-sim-me-link" href="' + CHAR_PAGE + '">내 캐릭터</a>에서 저장하고 <b>대표 캐릭터</b>로 지정한 뒤 다시 불러와 주세요.');
           } else {
             showMsg('계산 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
           }
         })
         .then(function () {
           btn.disabled = false;
-          btn.textContent = '내 캐릭터 불러오기';
+          btn.textContent = '대표 캐릭터 불러오기';
         });
     });
 
@@ -588,7 +602,7 @@
       if (!state.mine || !dbCache) {
         info.innerHTML = '<b class="dg-sim-me-title">내 캐릭터 필요</b><span>회원가입 후 내 캐릭터를 등록·저장하면, 그 스펙으로 마법인형 효율을 비교할 수 있습니다.</span>';
         local.textContent = '';
-        cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.</p>';
+        cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>대표 캐릭터 불러오기</b>를 눌러 주세요.</p>';
         $('js-verdict').textContent = '';
         $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
         return;

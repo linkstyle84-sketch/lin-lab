@@ -105,6 +105,40 @@
     .class-btn[aria-pressed="true"] img {
       filter: drop-shadow(0 0 8px rgba(228,195,106,.45));
     }
+    .class-btn {
+      position: relative;
+    }
+    .class-btn.is-main {
+      border-color: rgba(93, 206, 110, 0.85);
+      box-shadow: 0 0 0 2px rgba(93, 206, 110, 0.28);
+    }
+    .class-btn.is-main::after {
+      content: '대표';
+      position: absolute;
+      top: -7px;
+      right: -6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #5dce6e;
+      color: #0b1a0d;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .main-cls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 8px 0 0;
+    }
+    .main-cls-row .top-btn { width: auto; min-width: 0; }
+    .main-cls-meta {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .main-cls-meta b { color: var(--gold); }
     .sheet {
       border: 1px solid var(--line);
       border-radius: 18px;
@@ -989,6 +1023,10 @@
             <img src="class-icons/thief.png" alt="">도적
           </button>
         </div>
+        <div class="main-cls-row">
+          <button type="button" class="top-btn" id="btn-main-cls">이 클래스를 대표 캐릭터로</button>
+          <span class="main-cls-meta" id="main-cls-meta">대표 미설정</span>
+        </div>
       </div>
       <section class="sheet" aria-label="캐릭터 정보">
         <div class="sheet-top">
@@ -1090,7 +1128,7 @@
   <div class="icon-tip" id="icon-tip" aria-hidden="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=80"></script>
+  <script src="member.js?v=82"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
   <script src="db-buffs.js?v=20261207a"></script>
@@ -2400,8 +2438,22 @@
     function writeCharacterStore(store) {
       var session = DgMember.getSession() || {};
       DgMember.setCharacterCache(session.email, store);
-      var active = DgMember.activePayload(store);
-      if (active) DgMember.writeDpsLocal(active);
+      var main = DgMember.mainPayload ? DgMember.mainPayload(store) : DgMember.activePayload(store);
+      if (main) DgMember.writeDpsLocal(main);
+    }
+
+    function paintMainMarks() {
+      var store = readCharacterStore();
+      var main = DgMember.getMainCls ? DgMember.getMainCls(store) : (store.mainCls || '');
+      document.querySelectorAll('#class-picker .class-btn').forEach(function (btn) {
+        btn.classList.toggle('is-main', !!main && btn.dataset.cls === main);
+      });
+      var meta = document.getElementById('main-cls-meta');
+      if (meta) {
+        meta.innerHTML = main
+          ? ('대표 캐릭터: <b>' + main + '</b> · DPS·사냥 시뮬에서 이 스펙을 불러옵니다')
+          : '대표 미설정 · 저장한 뒤 「대표 캐릭터로」를 눌러 주세요';
+      }
     }
 
     function setClass(cls, applyStats) {
@@ -2436,6 +2488,7 @@
       }
       store.activeCls = selectedCls;
       writeCharacterStore(store);
+      paintMainMarks();
       if (iconModal && !iconModal.hidden && iconModalMode === 'buff') renderIconPickList();
       return true;
     }
@@ -3626,9 +3679,11 @@
       writeCharacterStore(store);
     }
 
-    function saveToCloud(payload) {
+    function saveToCloud(payload, mainClsOpt) {
       say('내 캐릭터를 저장하는 중입니다.');
-      return DgMember.call({ action: 'character_save', character: payload }).then(function (data) {
+      var body = { action: 'character_save', character: payload };
+      if (mainClsOpt) body.mainCls = mainClsOpt;
+      return DgMember.call(body).then(function (data) {
         var store = data.character && data.character.characters
           ? data.character
           : DgMember.putClassPayload(readCharacterStore(), selectedCls, data.classPayload || payload);
@@ -3636,7 +3691,8 @@
         var active = data.classPayload || DgMember.activePayload(store) || payload;
         if (active.sheet) fillForm(active.sheet);
         document.getElementById('google').hidden = true;
-        say('저장했습니다. 클래스별로 보관되며 DPS 측정기에서 불러올 수 있습니다.');
+        say('저장했습니다. 클래스별로 보관됩니다. 대표 캐릭터는 DPS·사냥 시뮬에서 불러옵니다.');
+        paintMainMarks();
       });
     }
 
@@ -3646,9 +3702,41 @@
       setClass(btn.dataset.cls, true);
     });
 
+    document.getElementById('btn-main-cls').addEventListener('click', function () {
+      var store = readCharacterStore();
+      try {
+        if (sheet && selectedCls) {
+          store = DgMember.putClassPayload(store, selectedCls, buildPayload());
+        }
+        store = DgMember.setMainCls(store, selectedCls);
+      } catch (err) {
+        say((err && err.message) || '대표 캐릭터를 지정하지 못했습니다.');
+        alertPopup((err && err.message) || '먼저 이 클래스를 저장해 주세요.');
+        return;
+      }
+      writeCharacterStore(store);
+      paintMainMarks();
+      say(selectedCls + '을(를) 대표 캐릭터로 설정했습니다.');
+      if (DgMember.connected() && DgMember.getSession()) {
+        DgMember.call({
+          action: 'character_save',
+          character: buildPayload(),
+          mainCls: selectedCls
+        }).then(function (data) {
+          var next = data.character && data.character.characters
+            ? data.character
+            : store;
+          writeCharacterStore(next);
+          paintMainMarks();
+        }).catch(function () {});
+      }
+      alertPopup('대표 캐릭터: ' + selectedCls);
+    });
+
     document.getElementById('btn-save').addEventListener('click', function () {
       var payload = buildPayload();
       saveLocal(payload);
+      paintMainMarks();
       if (!DgMember.connected()) {
         say('저장했습니다. DPS 측정기에는 반영됩니다. (클라우드 키 미설정)');
         alertPopup('저장되었습니다.');
@@ -3659,7 +3747,8 @@
         alertPopup('저장되었습니다.');
         return;
       }
-      saveToCloud(payload)
+      var storeNow = readCharacterStore();
+      saveToCloud(payload, storeNow.mainCls || '')
         .then(function () { return alertPopup('저장되었습니다.'); })
         .catch(function (err) { say(err.message); });
     });
@@ -3698,9 +3787,10 @@
       if (cache && cache.data && (!cache.email || cache.email === session.email)) {
         var localStore = DgMember.normalizeCharacterStore(cache.data);
         var localActive = DgMember.activePayload(localStore);
+        var localMain = DgMember.mainPayload ? DgMember.mainPayload(localStore) : localActive;
         if (localActive && localActive.sheet) {
           fillForm(localActive.sheet);
-          DgMember.writeDpsLocal(localActive);
+          if (localMain) DgMember.writeDpsLocal(localMain);
         } else if (cache.data.sheet) {
           fillForm(cache.data.sheet);
           DgMember.writeDpsLocal(cache.data);
@@ -3710,14 +3800,17 @@
       } else {
         fillForm(DgMember.defaultSheet());
       }
+      paintMainMarks();
       if (DgMember.connected()) {
         DgMember.call({ action: 'character_load' }).then(function (data) {
           if (!data.store && !data.character) return;
           var store = data.store || DgMember.normalizeCharacterStore(data.character);
           DgMember.setCharacterCache(session.email, store, data.updated_at);
-          var active = data.character || DgMember.activePayload(store);
-          if (active) DgMember.writeDpsLocal(active);
-          fillForm((active && active.sheet) || DgMember.defaultSheet());
+          var edit = DgMember.activePayload(store) || data.character;
+          var main = data.character || (DgMember.mainPayload && DgMember.mainPayload(store)) || edit;
+          if (main) DgMember.writeDpsLocal(main);
+          fillForm((edit && edit.sheet) || DgMember.defaultSheet());
+          paintMainMarks();
           say('계정 캐릭터를 불러왔습니다.');
         }).catch(function () {});
       }

@@ -1378,16 +1378,21 @@
   }
 
   function emptyCharacterStore() {
-    return { version: 2, characters: {}, activeCls: '요정' };
+    return { version: 2, characters: {}, activeCls: '요정', mainCls: '' };
   }
 
   function normalizeCharacterStore(raw) {
     if (!raw || typeof raw !== 'object') return emptyCharacterStore();
     if (raw.characters && typeof raw.characters === 'object') {
+      var active = raw.activeCls || (raw.sheet && raw.sheet.cls) || '요정';
+      var main = raw.mainCls || '';
+      if (main && !(raw.characters[main] && raw.characters[main].sheet)) main = '';
+      if (!main && raw.characters[active] && raw.characters[active].sheet) main = active;
       return {
         version: 2,
         characters: Object.assign({}, raw.characters),
-        activeCls: raw.activeCls || (raw.sheet && raw.sheet.cls) || '요정'
+        activeCls: active,
+        mainCls: main
       };
     }
     /* v1 단일 캐릭터 → 클래스 키로 이전 */
@@ -1400,6 +1405,7 @@
     }
     store.characters[cls] = raw;
     store.activeCls = cls;
+    store.mainCls = cls;
     return store;
   }
 
@@ -1413,12 +1419,36 @@
     if (!payload || typeof payload !== 'object') return s;
     s.characters[cls] = payload;
     s.activeCls = cls;
+    if (!s.mainCls) s.mainCls = cls;
     return s;
+  }
+
+  function setMainCls(store, cls) {
+    var s = normalizeCharacterStore(store);
+    var next = String(cls || '');
+    if (!next || !s.characters[next] || !s.characters[next].sheet) {
+      throw new Error('저장돼 있는 클래스를 대표로 지정해 주세요. 먼저 해당 클래스를 저장하세요.');
+    }
+    s.mainCls = next;
+    return s;
+  }
+
+  function getMainCls(store) {
+    var s = normalizeCharacterStore(store);
+    return s.mainCls || '';
   }
 
   function activePayload(store) {
     var s = normalizeCharacterStore(store);
     return s.characters[s.activeCls] || null;
+  }
+
+  function mainPayload(store) {
+    var s = normalizeCharacterStore(store);
+    if (s.mainCls && s.characters[s.mainCls] && s.characters[s.mainCls].sheet) {
+      return s.characters[s.mainCls];
+    }
+    return activePayload(s);
   }
 
   function characterSave(payload) {
@@ -1433,6 +1463,9 @@
           var store = normalizeCharacterStore(cur.data && cur.data.data);
           var cls = (incoming.sheet && incoming.sheet.cls) || incoming.cls || store.activeCls || '요정';
           store = putClassPayload(store, cls, incoming);
+          if (payload.mainCls) {
+            try { store = setMainCls(store, payload.mainCls); } catch (eMain) {}
+          }
           return sb().from('characters').upsert({
             user_id: info.id,
             email: info.email,
@@ -1455,7 +1488,7 @@
           var store = normalizeCharacterStore(res.data.data);
           return {
             ok: true,
-            character: activePayload(store),
+            character: mainPayload(store),
             store: store,
             updated_at: res.data.updated_at
           };
@@ -1945,7 +1978,10 @@
     normalizeCharacterStore: normalizeCharacterStore,
     getClassPayload: getClassPayload,
     putClassPayload: putClassPayload,
+    setMainCls: setMainCls,
+    getMainCls: getMainCls,
     activePayload: activePayload,
+    mainPayload: mainPayload,
     emptyCharacterStore: emptyCharacterStore,
     sb: function () { return connected() ? sb() : null; }
   };

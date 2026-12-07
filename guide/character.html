@@ -928,6 +928,20 @@
       overflow: auto;
       padding: 6px 2px 12px;
     }
+    .pick-section {
+      grid-column: 1 / -1;
+      margin: 4px 0 0;
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .pick-section-hint {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
     .pick-icon {
       width: 66px;
       height: 66px;
@@ -1131,7 +1145,7 @@
   <script src="member.js?v=82"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
-  <script src="db-buffs.js?v=20261207a"></script>
+  <script src="db-buffs.js?v=20261208a"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -2701,6 +2715,11 @@
       if (note && !isBuffMetaNote(note)) {
         var out = note.split(/\s*,\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
         var lv = Math.trunc(num('level')) || 0;
+        if (b.rankStat) {
+          var rk = rankStatKey(selectedCls);
+          var rl = rk === 'dex' ? '덱스' : rk === 'int' ? '인트' : '힘';
+          out.unshift('현재 클래스: ' + rl + '+' + (Number(b.rankStat) || 1));
+        }
         if (b.dual) out.push('현재 발동률 ' + dualProcPct() + '% (Lv' + lv + ')');
         if (b.lvAc) out.push('현재 AC-' + thiefLevelSkill(2, 1) + ' (Lv' + lv + ')');
         if (b.lvEr) out.push('현재 ER+' + thiefLevelSkill(5, 2) + ' (Lv' + lv + ')');
@@ -2797,6 +2816,8 @@
       return scope === 'common';
     }
     var BUFF_SORT_ORDER = [
+      '랭킹스탯상승', '랭킹방어력강화1', '랭킹방어력강화2',
+      '랭킹생명력강화1', '랭킹생명력강화2', '랭킹생명력강화3', '랭킹생명력강화4', '랭킹생명력강화5', '랭킹생명력강화6',
       '듀얼대거', '플리커스텝', '디셉션', '베일', '위브',
       '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
@@ -3085,7 +3106,10 @@
       hideIconTip();
       if (iconModalMode === 'buff') {
         var onMap = ensureBuffs();
-        buffsForClass(selectedCls).forEach(function (b) {
+        var list = buffsForClass(selectedCls);
+        var rank = list.filter(function (b) { return b.row === '랭킹버프'; });
+        var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
+        function appendBuffBtn(b) {
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'pick-icon' + (onMap[b.id] ? ' on' : '');
@@ -3111,7 +3135,23 @@
           btn.addEventListener('mouseenter', function () { showIconTip(btn, buffDetailHtml(b)); });
           btn.addEventListener('mouseleave', hideIconTip);
           iconPickList.appendChild(btn);
-        });
+        }
+        if (rank.length) {
+          var sec = document.createElement('div');
+          sec.className = 'pick-section';
+          sec.innerHTML = '랭킹버프<span class="pick-section-hint">스탯 · 방어 택1 · 생명 택1</span>';
+          iconPickList.appendChild(sec);
+          rank.forEach(appendBuffBtn);
+        }
+        if (rest.length) {
+          if (rank.length) {
+            var sec2 = document.createElement('div');
+            sec2.className = 'pick-section';
+            sec2.textContent = '일반 버프';
+            iconPickList.appendChild(sec2);
+          }
+          rest.forEach(appendBuffBtn);
+        }
         return;
       }
       if (iconModalMode === 'transform') {
@@ -3514,13 +3554,20 @@
       });
       return bonus;
     }
+    function rankStatKey(cls) {
+      if (cls === '요정') return 'dex';
+      if (cls === '마법사') return 'int';
+      return 'str';
+    }
     function buffStatBonus(id) {
       var on = ensureBuffs();
       var bonus = 0;
       (window.DBBUFFS || []).forEach(function (b) {
         if (!on[b.id]) return;
+        if (!buffAllowedForClass(b, selectedCls)) return;
         var v = Number(b[id]);
         if (Number.isFinite(v) && v > 0) bonus += v;
+        if (b.rankStat && rankStatKey(selectedCls) === id) bonus += Number(b.rankStat) || 1;
       });
       return bonus;
     }

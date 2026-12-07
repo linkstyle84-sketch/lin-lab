@@ -554,7 +554,8 @@
   margin: 4px 0 10px;
 }
 .dg-doll-buff-row,
-.dg-doll-weapon-row {
+.dg-doll-weapon-row,
+.dg-doll-pick-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -563,6 +564,71 @@
 .dg-doll-buff-row .dg-sim-me-load,
 .dg-doll-weapon-row .dg-sim-me-load,
 .dg-doll-weapon-row .dg-sim-reset { width: auto; flex: 0 0 auto; }
+.dg-doll-pick-row .dg-sim-label {
+  flex: 0 0 auto;
+  min-width: 4.5em;
+}
+.dg-doll-pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.dg-doll-pick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid rgba(228, 195, 106, 0.28);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--muted, #cbb994);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: border-color 0.15s, opacity 0.15s, background 0.15s, color 0.15s;
+}
+.dg-doll-pick-chip img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.28);
+}
+.dg-doll-pick-chip.on {
+  opacity: 1;
+  color: var(--ink, #f6edd6);
+  border-color: rgba(228, 195, 106, 0.85);
+  background: rgba(228, 195, 106, 0.14);
+}
+.dg-doll-pick-chip:hover {
+  opacity: 1;
+  border-color: rgba(228, 195, 106, 0.7);
+}
+.dg-doll-pick-actions {
+  display: inline-flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.dg-doll-pick-all,
+.dg-doll-pick-none {
+  padding: 6px 10px;
+  border: 1px solid rgba(228, 195, 106, 0.35);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gold, #e4c36a);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dg-doll-pick-all:hover,
+.dg-doll-pick-none:hover {
+  background: rgba(228, 195, 106, 0.12);
+}
 .dg-doll-info-btn {
   padding: 9px 14px;
   border: 1px solid rgba(228, 195, 106, 0.55);

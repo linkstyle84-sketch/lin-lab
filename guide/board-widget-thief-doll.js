@@ -688,6 +688,14 @@
     if (state.move == null) state.move = MOVE.defaultMove;
     if (!state.buffs) state.buffs = null;
     if (!state.localGear) state.localGear = null;
+    if (!state.dollPick || typeof state.dollPick !== 'object') {
+      state.dollPick = {};
+      DOLLS.forEach(function (d) { state.dollPick[d.id] = true; });
+    } else {
+      DOLLS.forEach(function (d) {
+        if (state.dollPick[d.id] == null) state.dollPick[d.id] = true;
+      });
+    }
 
     var box = document.createElement('div');
     box.className = 'dg-sim dg-doll-sim';
@@ -731,6 +739,14 @@
             '<div class="dg-doll-slot js-slot-main" data-slot="weapon"></div>' +
             '<div class="dg-doll-slot js-slot-off" data-slot="shield"></div>' +
             '<button type="button" class="dg-sim-reset js-reset-local" hidden>불러온 장비로 되돌리기</button>' +
+          '</div>' +
+          '<div class="dg-doll-pick-row">' +
+            '<span class="dg-sim-label">마법인형</span>' +
+            '<div class="dg-doll-pick-list js-doll-picks" role="group" aria-label="비교할 마법인형"></div>' +
+            '<div class="dg-doll-pick-actions">' +
+              '<button type="button" class="dg-doll-pick-all js-doll-all">전체</button>' +
+              '<button type="button" class="dg-doll-pick-none js-doll-none">해제</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -832,6 +848,30 @@
           : '';
       }
       $('js-reset-local').hidden = false;
+    }
+
+    function selectedDolls() {
+      return DOLLS.filter(function (d) { return !!state.dollPick[d.id]; });
+    }
+
+    function paintDollPicks() {
+      var box = $('js-doll-picks');
+      if (!box) return;
+      box.innerHTML = DOLLS.map(function (d) {
+        var on = !!state.dollPick[d.id];
+        return '<button type="button" class="dg-doll-pick-chip' + (on ? ' on' : '') + '" data-doll="' + esc(d.id) +
+          '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(d.name + ' · ' + d.fx) + '">' +
+          '<img alt="" src="' + esc(d.icon) + '">' +
+          '<span>' + esc(d.name) + '</span>' +
+          '</button>';
+      }).join('');
+      box.querySelectorAll('[data-doll]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-doll');
+          state.dollPick[id] = !state.dollPick[id];
+          render();
+        });
+      });
     }
 
     function paintWeaponSlots() {
@@ -1196,6 +1236,14 @@
 
     $('js-buffs').addEventListener('click', openBuffModal);
     $('js-char-info').addEventListener('click', openCharInfoModal);
+    $('js-doll-all').addEventListener('click', function () {
+      DOLLS.forEach(function (d) { state.dollPick[d.id] = true; });
+      render();
+    });
+    $('js-doll-none').addEventListener('click', function () {
+      DOLLS.forEach(function (d) { state.dollPick[d.id] = false; });
+      render();
+    });
     $('js-reset-local').addEventListener('click', function () {
       state.buffs = null;
       state.localGear = null;
@@ -1251,6 +1299,7 @@
       var cards = $('js-cards');
       paintBuffIcons();
       paintWeaponSlots();
+      paintDollPicks();
 
       if (!state.mine || !dbCache) {
         titleEl.textContent = '내 캐릭터 필요';
@@ -1261,10 +1310,22 @@
         return;
       }
 
+      var picks = selectedDolls();
+      if (!picks.length) {
+        titleEl.textContent = '내 캐릭터 (시뮬 적용)';
+        subEl.innerHTML = '비교할 마법인형을 위에서 선택해 주세요.';
+        cards.innerHTML = '<p class="dg-sim-foot">비교할 마법인형이 없습니다. 위에서 인형을 켜 주세요.</p>';
+        $('js-verdict').textContent = '';
+        $('js-foot').textContent =
+          mon.label + ' HP ' + mon.hp + ' / AC ' + mon.ac +
+          '. 선택한 마법인형만 하단에 비교됩니다.';
+        return;
+      }
+
       var sheet = activeSheet();
       var rows = [];
       try {
-        DOLLS.forEach(function (doll) {
+        picks.forEach(function (doll) {
           var built = buildCombat(dbCache, state.mine.cls, sheet, mon.ac, doll);
           var move = doll.flicker ? state.move * MOVE.moveRatio : state.move;
           var r = scenario(built.build, built.dollDmg, move, doll.flicker, mon.hp);
@@ -1310,11 +1371,11 @@
           '</dl></section>';
       }).join('');
 
-      $('js-verdict').innerHTML = '지금 조건 1위는 <b>' + esc(rows[0].doll.name) + '</b> (' +
+      $('js-verdict').innerHTML = '선택한 ' + rows.length + '종 중 1위는 <b>' + esc(rows[0].doll.name) + '</b> (' +
         fmt(rows[0].r.perHour, 1) + '마리/시) 입니다.';
       $('js-foot').textContent =
         mon.label + ' HP ' + mon.hp + ' / AC ' + mon.ac +
-        '. 서큐·흑장로는 플리커 상시(이속 +14.4%, 재시전 모션 포함). 흑장로 콜라이트닝은 추타 +1 환산. 인형·버프·무기 변경은 이 시뮬에만 적용됩니다.';
+        '. 서큐·흑장로는 플리커 상시(이속 +14.4%, 재시전 모션 포함). 흑장로 콜라이트닝은 추타 +1 환산. 선택한 인형만 비교됩니다.';
     }
 
     loadEngine().then(function (db) { dbCache = db; }).catch(function () {});

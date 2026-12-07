@@ -259,7 +259,7 @@
     var offEnc = gear.shield && typeof gear.shield === 'object' ? Number(gear.shield.enchant) || 0 : 0;
     var offIsPouch = isPouchName(offName);
     var offW = null;
-    if (cls === '도적' && !offIsPouch && offName && buffsOn['듀얼대거'] !== false) {
+    if (cls === '도적' && !offIsPouch && offName && buffsOn['듀얼대거']) {
       offW = findWeapon(db, offName, offEnc);
       if (!offW || offW.type !== '단검' || mainW.type !== '단검') offW = null;
     }
@@ -278,13 +278,16 @@
     var buffAcc = 0;
     var buffUndead = 0;
     var maxDice = false;
-    (db.buffs || []).forEach(function (b) {
+    allBuffs(db).forEach(function (b) {
       if (!buffsOn[b.id]) return;
+      if (!buffAllowedForCls(b, cls)) return;
       var add = Number(b.str);
       if (isFinite(add) && add > 0) str += add;
+      if (b.rankStat) {
+        if (cls === '요정') { /* melee sim ignores DEX */ }
+        else if (cls !== '마법사') str += Number(b.rankStat) || 1;
+      }
       if (b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged' || b.scope === 'victim') return;
-      var scopeOk = b.scope === 'common' || b.scope === 'knight' || (b.scope === 'thief' && cls === '도적');
-      if (!scopeOk) return;
       buffDmg += Number(b.dmg) || 0;
       buffAcc += Number(b.acc) || 0;
       buffUndead += Number(b.undead) || 0;
@@ -367,15 +370,80 @@
     return map;
   })();
 
+  function normalizeBuff(b) {
+    if (!b || !b.id) return null;
+    var icon = b.icon || b.i || (b.id + '.png');
+    return {
+      id: b.id,
+      label: b.label || b.n || b.id,
+      n: b.n || b.label || b.id,
+      icon: icon,
+      i: b.i || b.icon || icon,
+      scope: b.scope || 'common',
+      dmg: Number(b.dmg) || 0,
+      acc: Number(b.acc) || 0,
+      dr: Number(b.dr) || 0,
+      er: Number(b.er) || 0,
+      sp: Number(b.sp) || 0,
+      str: Number(b.str) || 0,
+      dex: Number(b.dex) || 0,
+      ac: Number(b.ac) || 0,
+      hp: Number(b.hp) || 0,
+      mp: Number(b.mp) || 0,
+      weight: Number(b.weight) || 0,
+      undead: Number(b.undead) || 0,
+      note: b.note || '',
+      row: b.row || '',
+      group: b.group || b.pickOne || null,
+      pickOne: b.pickOne || b.group || null,
+      rankStat: b.rankStat,
+      dual: !!b.dual,
+      maxDice: !!b.maxDice,
+      melee: !!b.melee,
+      direct: b.direct || null
+    };
+  }
+
+  /* 내 캐릭터(DBBUFFS) + DPS DB 병합. 아이콘·랭킹·도적버프는 DBBUFFS 우선 */
+  function allBuffs(db) {
+    var map = {};
+    function put(raw) {
+      var n = normalizeBuff(raw);
+      if (!n) return;
+      var prev = map[n.id];
+      if (!prev) {
+        map[n.id] = n;
+        return;
+      }
+      map[n.id] = Object.assign({}, prev, n, {
+        dmg: n.dmg || prev.dmg,
+        acc: n.acc || prev.acc,
+        str: n.str || prev.str,
+        dex: n.dex || prev.dex,
+        icon: (n.i || n.icon) ? n.icon : prev.icon,
+        i: (n.i || n.icon) ? (n.i || n.icon) : prev.i,
+        note: n.note || prev.note,
+        row: n.row || prev.row,
+        rankStat: n.rankStat != null ? n.rankStat : prev.rankStat
+      });
+    }
+    (db && db.buffs || []).forEach(put);
+    (window.DBBUFFS || []).forEach(put);
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function buffAllowedForCls(b, cls) {
+    if (!b) return false;
+    if (!buffIconFile(b)) return false;
+    if (b.scope === 'victim' || b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
+    if (b.scope === 'thief') return cls === '도적';
+    if (b.scope === 'elf') return cls === '요정';
+    if (b.scope === 'knight') return cls === '기사';
+    return b.scope === 'common' || !b.scope;
+  }
+
   function usableBuffs(db, cls) {
-    var list = (db.buffs || []).filter(function (b) {
-      if (!b || !(b.icon || b.i || b.id)) return false;
-      if (!buffIconFile(b)) return false;
-      if (b.scope === 'victim' || b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
-      if (b.scope === 'thief') return cls === '도적';
-      if (b.scope === 'knight') return true;
-      return b.scope === 'common' || !b.scope;
-    });
+    var list = allBuffs(db).filter(function (b) { return buffAllowedForCls(b, cls); });
     list.sort(function (a, b) {
       var ia = BUFF_SORT_INDEX[a.id];
       var ib = BUFF_SORT_INDEX[b.id];

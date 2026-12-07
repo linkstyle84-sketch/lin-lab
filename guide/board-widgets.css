@@ -61,14 +61,18 @@
   font-weight: 800;
   line-height: 1.2;
 }
-.dg-report .dg-doll-chip img {
-  width: 28px;
-  height: 28px;
+.dg-report .dg-doll-chip img,
+#detail-body .dg-doll-chip img {
+  display: inline-block !important;
+  width: 28px !important;
+  height: 28px !important;
+  max-width: 28px !important;
   object-fit: contain;
   image-rendering: pixelated;
   background: #0a0a0a;
   border: 1px solid rgba(160, 160, 160, 0.35);
   border-radius: 3px;
+  vertical-align: middle;
 }
 .dg-report ul { margin: 6px 0 12px; padding-left: 20px; }
 .dg-report li { margin: 3px 0; }

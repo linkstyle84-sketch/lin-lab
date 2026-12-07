@@ -1187,6 +1187,9 @@
           return;
         }
 
+        /* 일반 URL·상대경로(dolls/… 등)는 그대로 유지 */
+        if (src && src.indexOf('data:') !== 0) return;
+
         if (src.indexOf('data:image') === 0 && !isLikelyTruncatedDataUrl(src)) {
           return;
         }

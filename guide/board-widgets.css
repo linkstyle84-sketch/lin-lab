@@ -352,6 +352,87 @@
 .dg-sim-verdict b { color: var(--gold, #e4c36a); }
 .dg-sim-foot { margin: 6px 0 0; color: var(--muted, #cbb994); font-size: 12px; }
 
+.dg-sim-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(228, 195, 106, 0.28);
+  border-radius: 10px;
+  background: rgba(228, 195, 106, 0.06);
+  color: var(--ink, #f6edd6);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+}
+.dg-sim-check input {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: #e4c36a;
+  cursor: pointer;
+}
+.dg-sim-check span { line-height: 1.45; }
+
+.dg-sim-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 10, 14, 0.72);
+}
+.dg-sim-modal[hidden] { display: none !important; }
+.dg-sim-modal-card {
+  width: min(420px, 100%);
+  padding: 18px 18px 14px;
+  border: 1px solid rgba(228, 195, 106, 0.35);
+  border-radius: 14px;
+  background: #1a1f28;
+  color: var(--ink, #f6edd6);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.dg-sim-modal-card h4 {
+  margin: 0 0 12px;
+  color: var(--gold, #e4c36a);
+  font-size: 16px;
+  font-weight: 900;
+}
+.dg-sim-modal-list {
+  margin: 0;
+  padding-left: 1.2em;
+  color: #e8dfc8;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+.dg-sim-modal-list li + li { margin-top: 8px; }
+.dg-sim-modal-note {
+  margin: 12px 0 14px;
+  color: var(--gold, #e4c36a);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.dg-sim-modal-ok {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #e4c36a;
+  color: #2a1f0c;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.dg-sim-modal-ok:hover { filter: brightness(1.05); }
+
 @media (max-width: 640px) {
   .dg-sim { padding: 14px; }
   .dg-sim-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -25,20 +25,24 @@
 
   var DK = {
     base: {
-      main: { lo: 1, hi: 4, plus: 9, vlo: 1, vhi: 19, fix: 24, hit: 0.95 },
-      sub: { lo: 1, hi: 4, plus: 7, vlo: 1, vhi: 17, fix: 24, hit: 0.95 },
+      /* acc 79: 버땅 일반(AC -55)에서 명중 상한 95%에 막 도달하는 글 기준 스펙 */
+      main: { lo: 1, hi: 4, plus: 9, vlo: 1, vhi: 19, fix: 24, hit: 0.95, acc: 79 },
+      sub: { lo: 1, hi: 4, plus: 7, vlo: 1, vhi: 17, fix: 24, hit: 0.95, acc: 79 },
       dagger: 0.18,
       aps: 2.88
     },
     kingbugDmg: 2,
+    kingbugAcc: 2,
     hp: 330,
     victimAc: -55,
+    /* 명중 필요 사냥터(버땅 심연·그신 1층급) 대표 AC. 킹버그 명중+2 차이를 반영 */
+    needAccVictimAc: -70,
     moveRatio: 4.58 / 5.24,
     cellsPerSec: 15 / 5.24,
     defaultMove: 5.0,
     presets: [
       { label: '제자리 말뚝딜', move: 0 },
-      { label: '손익분기점', move: 1.01 },
+      { label: '손익분기점', move: 1.01, dynamicBe: true },
       { label: '밀집 사냥터', move: 2.0 },
       { label: '버땅 일반', move: 5.0 },
       { label: '광활한 필드', move: 8.0 }
@@ -114,6 +118,7 @@
     return {
       fix: build.main.fix + extra,
       perHit: hitAvg(build.main, extra),
+      hitPct: (build.main.hit || 0) * 100,
       expDmg: expDmg,
       dps: expDmg * build.aps,
       swings: swings,
@@ -122,6 +127,53 @@
       recast: recast,
       cycle: cycle,
       perHour: cycle > 0 ? 3600 / cycle : 0
+    };
+  }
+
+  function cloneSideHit(side, hit) {
+    return {
+      lo: side.lo,
+      hi: side.hi,
+      plus: side.plus,
+      vlo: side.vlo,
+      vhi: side.vhi,
+      fix: side.fix,
+      hit: hit,
+      acc: side.acc
+    };
+  }
+
+  function resolveHit(hitDb, victimAc, acc, fallback) {
+    if (hitDb) {
+      var v = lookupHit({ hit: hitDb }, victimAc, acc);
+      if (v != null) return v;
+    }
+    return fallback == null ? 0.95 : fallback;
+  }
+
+  /* needAcc면 심연급 AC로 양쪽 명중을 다시 잡고, 킹버그 쪽에만 명중+2 */
+  function buildsForCompare(baseBuild, needAcc, hitDb) {
+    if (!needAcc) {
+      return { king: baseBuild, succu: baseBuild, victimAc: DK.victimAc };
+    }
+    var ac = DK.needAccVictimAc;
+    function sideAt(side, bonus) {
+      var acc = (side.acc != null ? side.acc : 79) + bonus;
+      var hit = resolveHit(hitDb, ac, acc, side.hit);
+      return cloneSideHit(side, hit);
+    }
+    function withBonus(bonus) {
+      return {
+        main: sideAt(baseBuild.main, bonus),
+        sub: baseBuild.sub ? sideAt(baseBuild.sub, bonus) : null,
+        dagger: baseBuild.dagger,
+        aps: baseBuild.aps
+      };
+    }
+    return {
+      king: withBonus(DK.kingbugAcc),
+      succu: withBonus(0),
+      victimAc: ac
     };
   }
 
@@ -315,7 +367,8 @@
         vlo: undeadMax > 0 ? 1 : 0,
         vhi: undeadMax,
         fix: (w.flat || 0) + encTier + (w.spell || 0) + buffDmg + levelDmg + st.dmg,
-        hit: hit == null ? 0.95 : hit
+        hit: hit == null ? 0.95 : hit,
+        acc: acc
       };
     }
 
@@ -371,6 +424,10 @@
       '<input type="range" class="dg-sim-range js-move" min="0" max="15" step="0.1" aria-label="다음 몬스터까지 이동 시간(초)">' +
       '<div class="dg-sim-scale"><span>0초</span><span>5초</span><span>10초</span><span>15초</span></div>' +
       '<div class="dg-sim-presets js-presets"></div>' +
+      '<label class="dg-sim-check">' +
+        '<input type="checkbox" class="js-need-acc">' +
+        '<span>명중 필요한 사냥터 일경우 체크해주세요</span>' +
+      '</label>' +
     '</div>' +
     '<div class="dg-sim-me">' +
       '<div class="dg-sim-me-row">' +
@@ -384,7 +441,7 @@
     '</div>' +
     '<div class="dg-sim-cards">' +
       '<section class="dg-sim-card js-card-a">' +
-        '<div class="dg-sim-card-head"><span class="dg-sim-no">1</span><div><b>촐+용 + 킹버그베어</b><small>추타 +2 · 플리커 없음</small></div><span class="dg-sim-badge js-badge-a"></span></div>' +
+        '<div class="dg-sim-card-head"><span class="dg-sim-no">1</span><div><b>촐+용 + 킹버그베어</b><small class="js-sub-a">추타 +2 · 플리커 없음</small></div><span class="dg-sim-badge js-badge-a"></span></div>' +
         '<dl class="js-stats-a"></dl>' +
       '</section>' +
       '<section class="dg-sim-card js-card-b">' +
@@ -393,10 +450,23 @@
       '</section>' +
     '</div>' +
     '<p class="dg-sim-verdict js-verdict"></p>' +
-    '<p class="dg-sim-foot js-foot"></p>';
+    '<p class="dg-sim-foot js-foot"></p>' +
+    '<div class="dg-sim-modal js-acc-modal" hidden>' +
+      '<div class="dg-sim-modal-card" role="dialog" aria-modal="true" aria-labelledby="dg-sim-acc-title">' +
+        '<h4 id="dg-sim-acc-title">명중 필요 사냥터 안내</h4>' +
+        '<ol class="dg-sim-modal-list">' +
+          '<li>버땅일반 이하: 명중 필요 없음. 체크 해제하세요</li>' +
+          '<li>버땅심연 및 그신1층 이상 명중 필요함. 체크 해주세요</li>' +
+          '<li>단 52렙 힘 27~29 되면 버땅심연 및 그신1층에서도 명중 필요없음. 체크 해제하세요</li>' +
+        '</ol>' +
+        '<p class="dg-sim-modal-note">※ 체크시 킹버그의 명중+2가 적용되어 계산됩니다.</p>' +
+        '<button type="button" class="dg-sim-modal-ok js-acc-modal-ok">확인</button>' +
+      '</div>' +
+    '</div>';
 
   widgets['dk-flicker-sim'] = function (root, state) {
     if (state.move == null) state.move = DK.defaultMove;
+    if (state.needAcc == null) state.needAcc = false;
 
     var box = document.createElement('div');
     box.className = 'dg-sim';
@@ -409,24 +479,32 @@
     var loadBtn = $('js-me-load');
     var resetBtn = $('js-me-reset');
     var msgBox = $('js-me-msg');
+    var needAccInput = $('js-need-acc');
+    var accModal = $('js-acc-modal');
     var presetButtons = [];
+    var hitDb = state.hitDb || null;
+
+    function paintPresetBtn(p) {
+      p.el.querySelector('b').textContent = p.label;
+      p.el.querySelector('small').textContent =
+        fmt(p.move, Math.abs(p.move * 10 - Math.round(p.move * 10)) < 1e-6 ? 1 : 2) + '초 · ' +
+        fmt(p.move * DK.cellsPerSec, 1) + '칸';
+    }
 
     DK.presets.forEach(function (preset) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dg-sim-preset';
       btn.innerHTML = '<b></b><small></small>';
-      btn.querySelector('b').textContent = preset.label;
-      btn.querySelector('small').textContent =
-        fmt(preset.move, Math.round(preset.move * 10) === preset.move * 10 ? 1 : 2) + '초 · ' +
-        fmt(preset.move * DK.cellsPerSec, 1) + '칸';
+      var entry = { el: btn, label: preset.label, move: preset.move, dynamicBe: !!preset.dynamicBe };
+      paintPresetBtn(entry);
       btn.addEventListener('click', function () {
-        state.move = preset.move;
-        moveInput.value = String(preset.move);
+        state.move = entry.move;
+        moveInput.value = String(entry.move);
         render();
       });
       presetBox.appendChild(btn);
-      presetButtons.push({ el: btn, move: preset.move });
+      presetButtons.push(entry);
     });
 
     moveInput.value = String(state.move);
@@ -434,6 +512,33 @@
       state.move = clampNum(moveInput.value, 0, 15, DK.defaultMove);
       render();
     });
+
+    function closeAccModal() {
+      accModal.hidden = true;
+    }
+    function openAccModal() {
+      accModal.hidden = false;
+    }
+    needAccInput.checked = !!state.needAcc;
+    needAccInput.addEventListener('change', function () {
+      state.needAcc = !!needAccInput.checked;
+      openAccModal();
+      ensureHitDb().then(render);
+    });
+    $('js-acc-modal-ok').addEventListener('click', closeAccModal);
+    accModal.addEventListener('click', function (ev) {
+      if (ev.target === accModal) closeAccModal();
+    });
+
+    function ensureHitDb() {
+      if (hitDb) return Promise.resolve(hitDb);
+      return loadEngine().then(function (db) {
+        hitDb = db.hit || null;
+        state.hitDb = hitDb;
+        return hitDb;
+      }, function () { return null; });
+    }
+    ensureHitDb();
 
     function showMsg(code) {
       if (!code) {
@@ -503,9 +608,10 @@
       resetBtn.hidden = !mine;
     }
 
-    function paintStats(dl, r) {
+    function paintStats(dl, r, opts) {
       var rows = [
         ['고정 추타', '+' + r.fix],
+        ['명중', fmt(r.hitPct, 1) + '%'],
         ['1타 평균 대미지', fmt(r.perHit, 1)],
         ['타당 기대 대미지', fmt(r.expDmg, 2)],
         ['DPS', fmt(r.dps, 2)],
@@ -520,6 +626,11 @@
       }).join('');
       html += '<div class="dg-sim-kph"><dt>시간당 처치</dt><dd><b>' + fmt(r.perHour, 1) + '</b>마리</dd></div>';
       dl.innerHTML = html;
+      if (opts && opts.subEl) {
+        opts.subEl.textContent = opts.needAcc
+          ? '추타 +2 · 명중 +2 · 플리커 없음'
+          : '추타 +2 · 플리커 없음';
+      }
     }
 
     function paintBadge(badge, card, mine, other) {
@@ -545,19 +656,17 @@
 
     function render() {
       var build = state.mine ? state.mine.build : DK.base;
-      var a = scenario(build, DK.kingbugDmg, state.move, false);
-      var b = scenario(build, 0, state.move * DK.moveRatio, true);
+      var pair = buildsForCompare(build, !!state.needAcc, hitDb);
+      var a = scenario(pair.king, DK.kingbugDmg, state.move, false);
+      var b = scenario(pair.succu, 0, state.move * DK.moveRatio, true);
 
       var onTenth = Math.abs(state.move * 10 - Math.round(state.move * 10)) < 1e-6;
       $('js-move-val').textContent = fmt(state.move, onTenth ? 1 : 2);
       $('js-move-cells').textContent = '약 ' + fmt(state.move * DK.cellsPerSec, 1) + '칸';
       moveInput.style.setProperty('--fill', (state.move / 15 * 100) + '%');
-      presetButtons.forEach(function (p) {
-        p.el.classList.toggle('is-on', Math.abs(p.move - state.move) < 0.051);
-      });
 
       paintInfo(a, b);
-      paintStats($('js-stats-a'), a);
+      paintStats($('js-stats-a'), a, { subEl: $('js-sub-a'), needAcc: !!state.needAcc });
       paintStats($('js-stats-b'), b);
       paintBadge($('js-badge-a'), $('js-card-a'), a, b);
       paintBadge($('js-badge-b'), $('js-card-b'), b, a);
@@ -577,16 +686,31 @@
       var k = recastFactor(build.aps);
       var gap = k * b.combat - a.combat;
       var text;
+      var be = null;
       if (gap > 0 && 1 - k * DK.moveRatio > 0) {
-        var be = gap / (1 - k * DK.moveRatio);
+        be = gap / (1 - k * DK.moveRatio);
         text = '이 스펙의 손익분기점: 이동 시간 ' + fmt(be, 2) + '초 (약 ' +
           fmt(be * DK.cellsPerSec, 1) + '칸). 이보다 멀면 서큐버스, 가까우면 킹버그베어가 유리합니다.';
       } else {
         text = '이 스펙에서는 전투 시간 차이가 없어 이동 거리와 상관없이 서큐버스 세팅이 유리합니다.';
       }
-      text += ' 몬스터는 버땅 일반(HP ' + DK.hp + ', AC ' + DK.victimAc + ') 기준이고, 플리커 재시전 모션(60초마다 타격 1번 시간)을 포함합니다.';
+      if (state.needAcc) {
+        text += ' 명중 필요 사냥터 모드: 피격자 AC ' + pair.victimAc +
+          ' 기준으로 명중을 다시 계산했고, 킹버그베어 세팅에 명중 +' + DK.kingbugAcc + '를 반영했습니다.';
+      } else {
+        text += ' 몬스터는 버땅 일반(HP ' + DK.hp + ', AC ' + DK.victimAc + ') 기준입니다.';
+      }
+      text += ' 체력은 HP ' + DK.hp + ', 플리커 재시전 모션(60초마다 타격 1번 시간)을 포함합니다.';
       if (state.mine) text += ' 인형은 각 세팅의 킹버그베어·서큐버스로 계산하고 내 캐릭터의 인형은 제외합니다.';
       $('js-foot').textContent = text;
+
+      presetButtons.forEach(function (p) {
+        if (p.dynamicBe && be != null && isFinite(be) && be >= 0) {
+          p.move = Math.round(be * 100) / 100;
+          paintPresetBtn(p);
+        }
+        p.el.classList.toggle('is-on', Math.abs(p.move - state.move) < 0.051);
+      });
     }
 
     render();

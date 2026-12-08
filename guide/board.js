@@ -1642,13 +1642,27 @@
     }
     /* drafts/{name}.json 초안을 글쓰기 창에 채움 (등록은 로그인 계정으로 직접) */
     if (!deepId && /^[a-z0-9-]+$/.test(draftName)) {
+      var wantAutoPublish = qs('autopublish') === '1';
       fetch('drafts/' + draftName + '.json', { cache: 'no-store' }).then(function (res) {
         if (!res.ok) throw new Error('draft');
         return res.json();
       }).then(function (draft) {
         if (!draft || !draft.title) return;
         openCompose({ title: draft.title, body: draft.body || '' });
-        say(session() ? '초안을 불러왔습니다. 확인 후 등록을 눌러 주세요.' : '초안을 불러왔습니다. 로그인 후 등록할 수 있습니다.');
+        if (hiddenInput) hiddenInput.checked = !!(parseTitleParts(draft.title).hidden);
+        if (wantAutoPublish && session() && requireToken()) {
+          if (hiddenInput) hiddenInput.checked = false;
+          say('초안을 공개글로 등록하는 중입니다…');
+          setTimeout(function () {
+            if (btnPublish && !btnPublish.disabled) btnPublish.click();
+          }, 120);
+          return;
+        }
+        say(session()
+          ? (wantAutoPublish
+            ? '초안을 불러왔습니다. 등록을 눌러 공개할 수 있습니다.'
+            : '초안을 불러왔습니다. 확인 후 등록을 눌러 주세요.')
+          : '초안을 불러왔습니다. 로그인 후 등록할 수 있습니다.');
       }).catch(function () {
         say('초안을 불러오지 못했습니다.');
       });

@@ -1628,10 +1628,46 @@
         merged.title = draft.title;
         merged.body = draft.body || '';
         openCompose(merged);
+        if (hiddenInput) hiddenInput.checked = !!(parsePrefixFromTitle(draft.title).hidden);
+        if (qs('autopublish') === '1' && session() && requireToken()) {
+          if (hiddenInput) hiddenInput.checked = false;
+          say('제목·본문을 반영해 수정 저장하는 중입니다…');
+          setTimeout(function () {
+            if (btnPublish && !btnPublish.disabled) btnPublish.click();
+          }, 120);
+          return;
+        }
         say('수정 초안을 불러왔습니다. 확인 후 수정 완료를 눌러 주세요.');
       }).catch(function () {
         openPost(deepId, { history: 'replace' });
         say('수정 초안을 불러오지 못했습니다.');
+      });
+    } else if (deepId && qs('set_prefix') === '팁') {
+      loadList({ keepUrl: true, silent: true });
+      fetchPostRemote(deepId).then(function (res) {
+        var post = res && (res.post || res);
+        if (!post || !post.id) throw new Error('post');
+        if (!session() || !requireToken()) {
+          openPost(deepId, { history: 'replace' });
+          say('로그인 후 말머리를 바꿀 수 있습니다.');
+          return;
+        }
+        var base = String(post.title || '').replace(/^\s*\[비공개\]\s*/, '').replace(/^\[[^\]]+\]\s*/, '').trim();
+        var nextTitle = '[팁] ' + base;
+        say('말머리를 [팁]으로 바꾸는 중입니다…');
+        return DgMember.call({
+          action: 'board_retitle',
+          id: post.id,
+          title: nextTitle
+        }).then(function () {
+          writePostCache({ id: post.id, title: nextTitle, board: post.board || board });
+          openPost(deepId, { history: 'replace' });
+          say('말머리를 [팁]으로 바꿨습니다.');
+          loadList({ silent: true });
+        });
+      }).catch(function () {
+        openPost(deepId, { history: 'replace' });
+        say('말머리 변경에 실패했습니다. 로그인 후 다시 시도해 주세요.');
       });
     } else if (deepId) {
       loadList({ keepUrl: true, silent: true });

@@ -1224,6 +1224,25 @@
     });
   }
 
+  /* 작성자 또는 연구소장: 제목만 변경 (말머리 정리용) */
+  function boardRetitle(payload) {
+    return requireUser().then(function (user) {
+      var info = userMeta(user);
+      var title = String(payload.title || '').trim().slice(0, 80);
+      if (!title) throw new Error('제목을 입력해 주세요.');
+      var q = sb().from('posts').update({
+        title: title,
+        updated_at: new Date().toISOString()
+      }).eq('id', payload.id);
+      if (!isLabDirector(info.email)) q = q.eq('author_id', user.id);
+      return q.select().maybeSingle().then(function (res) {
+        if (res.error) throw new Error(res.error.message);
+        if (!res.data) throw new Error('본인 글만 수정할 수 있습니다.');
+        return { ok: true, post: { id: res.data.id, title: res.data.title, board: res.data.board } };
+      });
+    });
+  }
+
   function boardDelete(payload) {
     return requireUser().then(function (user) {
       return sb().from('posts').delete().eq('id', payload.id).eq('author_id', user.id)
@@ -1774,6 +1793,7 @@
     if (action === 'board_get') return boardGet(payload.id);
     if (action === 'board_create') return boardCreate(payload);
     if (action === 'board_update') return boardUpdate(payload);
+    if (action === 'board_retitle') return boardRetitle(payload);
     if (action === 'board_delete') return boardDelete(payload);
     if (action === 'comment_list') return commentList(payload.post_id || payload.id);
     if (action === 'comment_create') return commentCreate(payload);

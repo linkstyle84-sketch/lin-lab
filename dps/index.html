@@ -1019,7 +1019,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.57 · 2026년 12월 9일 00:18</p>
+      <p class="ver-stamp" title="배포 버전">v4.58 · 2026년 12월 9일 00:23</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -1052,7 +1052,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
           <input id="level" type="number" min="1" max="99" step="1">
           <p class="atk-bonus" id="levelBonus">렙추타 +0 렙명중 +0</p>
           <label class="field-name" for="stat"><span class="emo" id="statEmoji" aria-hidden="true">💪</span><span id="statLabel">STR</span></label>
-          <input id="stat" type="number" min="1" max="50" step="1">
+          <input id="stat" type="number" min="1" max="60" step="1">
           <div class="stat-side">
             <p class="atk-bonus" id="statBonus">힘추타 +0 힘명중 +0</p>
             <button type="button" id="statToggle" class="stat-toggle" hidden aria-label="힘과 덱스 전환">🔄</button>
@@ -2139,9 +2139,27 @@ function syncCombatModeUi() {
   if (tip) tip.hidden = !isPvp;
 }
 
+function activeStatBonus() {
+  if (isKnightLike(state.cls) || (state.cls === '요정' && state.elfStatMode === 'str')) return buffStatBonus('str');
+  if (state.cls === '요정') return buffStatBonus('dex');
+  return 0;
+}
+
+function shownStat() {
+  return state.stat + activeStatBonus();
+}
+
+function syncStatField() {
+  const shown = shownStat();
+  const el = document.getElementById('stat');
+  if (el && document.activeElement !== el) el.value = shown;
+  const setup = document.getElementById('setupStat');
+  if (setup && document.activeElement !== setup) setup.value = shown;
+}
+
 function writeControls() {
   document.getElementById('level').value = state.level;
-  document.getElementById('stat').value = state.stat;
+  syncStatField();
   document.getElementById('ac').value = state.ac;
   document.getElementById('er').value = state.er;
   document.getElementById('extraDmg').value = state.extraDmg ? state.extraDmg : '';
@@ -3054,11 +3072,13 @@ function renderSortHeads() {
 }
 
 function refresh() {
+  syncStatField();
   const sums = summarize(DB, profile());
   const growthCls = dpsGrowthCls(state.cls);
-  const levelG = growthOf(DB, growthCls, state.level, state.stat);
+  const statShown = shownStat();
+  const levelG = growthOf(DB, growthCls, state.level, statShown);
   const statCls = state.cls === '요정' && state.elfStatMode === 'str' ? '기사' : growthCls;
-  const statG = growthOf(DB, statCls, state.level, state.stat);
+  const statG = growthOf(DB, statCls, state.level, statShown);
   const extra = Number(state.extraDmg) || 0;
   const statName = isKnightLike(state.cls) || (state.cls === '요정' && state.elfStatMode === 'str') ? '힘' : '덱스';
   const pair = (a, b) => `<span>${paintNums(a)}</span><span>${paintNums(b)}</span>`;
@@ -3150,7 +3170,7 @@ function renderSetup() {
   } else if (step === 2) {
     const name = isKnightLike(state.cls) || state.elfStatMode === 'str' ? '힘' : '덱스';
     body.innerHTML = `${setupHelp(`${name} 스탯을 입력해 주세요.`)}
-      <label class="setup-field" for="setupStat">${name} <input id="setupStat" type="number" min="1" max="50" step="1" value="${state.stat}"></label>`;
+      <label class="setup-field" for="setupStat">${name} <input id="setupStat" type="number" min="1" max="60" step="1" value="${shownStat()}"></label>`;
   } else if (step === 3) {
     body.innerHTML = `${setupHelp('버프 아이콘을 눌러 켜고 끌 수 있습니다. (내 캐릭터와 같은 선택 방식)')}${setupBuffPickHtml()}`;
     bindBuffTipHost(body);
@@ -3206,7 +3226,7 @@ function controlKey(id) {
 function normalizeControl(id, raw) {
   const key = controlKey(id);
   if (key === 'level') return Math.min(99, Math.max(1, intOr(raw, state.level)));
-  if (key === 'stat') return Math.min(50, Math.max(1, intOr(raw, state.stat)));
+  if (key === 'stat') return Math.min(50, Math.max(1, intOr(raw, shownStat()) - activeStatBonus()));
   if (key === 'ac') {
     const n = intOr(raw, state.ac);
     return n > 0 ? -n : n;
@@ -3225,7 +3245,7 @@ function commitControl(id, raw) {
   if (key === 'level') applyLevelTransform();
   writeControls();
   const field = document.getElementById(id);
-  if (field) field.value = value;
+  if (field) field.value = key === 'stat' ? shownStat() : value;
   refresh();
 }
 
@@ -3283,7 +3303,7 @@ function bind() {
       commitControl(id, e.target.value);
     });
     el.addEventListener('blur', () => {
-      el.value = state[id];
+      el.value = id === 'stat' ? shownStat() : state[id];
     });
   }
   document.getElementById('arrows').addEventListener('click', (e) => {
@@ -3317,6 +3337,7 @@ function bind() {
       toggleBuffFromPick(meta);
       renderBuffPickList();
       renderSelectedBuffIcons();
+      syncStatField();
     });
   }
   const buffModalOk = document.getElementById('buffModalOk');

@@ -321,6 +321,19 @@ main { min-width: 0; }
 .thief-dual button { border: 0; border-radius: 0; background: #141414; padding: 8px 0; color: var(--muted); font-weight: 800; }
 .thief-dual button + button { border-left: 1px solid var(--line-dim); }
 .thief-dual button.on { background: #3a3016; color: var(--gold-2); }
+.dual-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; }
+.dual-line {
+  display: grid;
+  grid-template-columns: 18px 68px minmax(120px, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dual-tag { font-size: 11px; font-weight: 900; color: var(--gold); text-align: center; }
+.dual-line .wpick { min-width: 0; width: 100%; }
+.dual-line .wpick-btn { width: 100%; min-width: 0; box-sizing: border-box; }
+.dual-line select.cell,
+.dual-line .no-enchant { width: 68px; min-width: 68px; box-sizing: border-box; }
 .crest { width: 34px; height: 34px; object-fit: contain; image-rendering: auto; flex: none; pointer-events: none; }
 .tabs button.on { background: #3a3016; color: var(--gold-2); box-shadow: inset 0 0 0 1px var(--line); }
 
@@ -996,7 +1009,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.54 · 2026년 12월 8일</p>
+      <p class="ver-stamp" title="배포 버전">v4.55 · 2026년 12월 8일</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -2854,13 +2867,13 @@ function chooseWeapon(row, name, slot) {
   if (slot === 'off') {
     row.offName = name;
     const opt = weaponOption(row.offName);
-    if (opt && !opt.enchants.includes(Number(row.offEnchant))) {
+    if (opt && Array.isArray(opt.enchants) && !opt.enchants.includes(Number(row.offEnchant))) {
       row.offEnchant = opt.enchants.includes(9) ? 9 : opt.enchants[opt.enchants.length - 1];
     }
   } else {
     row.name = name;
     const opt = weaponOption(row.name);
-    if (opt && !opt.enchants.includes(Number(row.enchant))) {
+    if (opt && Array.isArray(opt.enchants) && !opt.enchants.includes(Number(row.enchant))) {
       row.enchant = opt.enchants.includes(9) ? 9 : opt.enchants[opt.enchants.length - 1];
     }
   }
@@ -3453,7 +3466,7 @@ function bind() {
       const row = tr && state.rows.find((r) => r.id === Number(tr.dataset.id));
       if (row) {
       if (opt.hasAttribute('data-transform')) chooseTransform(row, opt.dataset.transform || '');
-      else chooseWeapon(row, opt.dataset.weapon || '');
+      else chooseWeapon(row, opt.dataset.weapon || '', opt.dataset.wslot || 'main');
     }
       return;
     }
@@ -3498,6 +3511,7 @@ function bind() {
     const row = state.rows.find((r) => r.id === Number(tr.dataset.id));
     if (!row) return;
     if (e.target.classList.contains('enchant')) row.enchant = Number(e.target.value);
+    if (e.target.classList.contains('enchant-off')) row.offEnchant = Number(e.target.value);
     state.selectedId = row.id;
     refresh();
   });

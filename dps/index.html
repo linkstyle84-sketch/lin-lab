@@ -996,7 +996,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.53 · 2026년 12월 8일</p>
+      <p class="ver-stamp" title="배포 버전">v4.54 · 2026년 12월 8일</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -1482,7 +1482,7 @@ function calcRow(db, profile, row) {
     const speed = lookupAps(db, transform, cls, weapon.type);
     if (speed == null || speed === 0) {
       if (cls === '요정' && !isBow && bowOnlyElf(db, transform)) apsNote = '활만';
-      else if (knightLike(profile.cls) && isBow) apsNote = '근거리만';
+      else if (isKnightLike(profile.cls) && isBow) apsNote = '근거리만';
       else apsNote = '';
     } else {
       aps = speed;
@@ -2030,7 +2030,7 @@ function profile() {
   const baseStr = state.str ?? state.stat;
   const baseDex = state.dex ?? state.stat;
   let stat = state.stat;
-  if (knightLike(state.cls)) stat = (state.knightStat ?? state.stat) + strBonus;
+  if (isKnightLike(state.cls)) stat = (state.knightStat ?? state.stat) + strBonus;
   else if (state.elfStatMode === 'str') stat = baseStr + strBonus;
   else stat = baseDex + dexBonus;
   return {
@@ -2065,11 +2065,12 @@ function weaponOption(name) {
   return DB.weaponOptions.find((w) => w.name === name);
 }
 
-function weaponAllowed(opt) {
+function weaponAllowed(opt, onlyType) {
+  if (onlyType && opt && opt.type !== onlyType) return false;
   if (!opt || !opt.classes || !opt.classes.length || opt.classes.includes('전체')) return true;
   if (opt.classes.includes(state.cls)) return true;
-  // 기사 탭에서 군주 전용 무기도 비교용으로 표시
-  if (state.cls === '기사' && opt.classes.includes('군주') && !opt.classes.includes('기사') && !opt.classes.includes('요정')) return true;
+  /* 근거리 클래스끼리는 비교용으로 무기 목록 공유 */
+  if (isKnightLike(state.cls) && (opt.classes.includes('기사') || opt.classes.includes('군주') || opt.classes.includes('도적'))) return true;
   return false;
 }
 
@@ -2797,10 +2798,12 @@ function selectHtml(className, value, options, extra) {
   return `<select class="cell ${className}">${head}${body}</select>`;
 }
 
-function weaponMenu(selected) {
+function weaponMenu(selected, opts) {
+  const slot = (opts && opts.slot) || 'main';
+  const onlyType = opts && opts.onlyType;
   const groups = new Map();
   for (const opt of DB.weaponOptions) {
-    if (!weaponAllowed(opt)) continue;
+    if (!weaponAllowed(opt, onlyType)) continue;
     if (!groups.has(opt.type)) groups.set(opt.type, []);
     groups.get(opt.type).push(opt);
   }
@@ -2810,13 +2813,13 @@ function weaponMenu(selected) {
   }
   if (!active) active = groups.keys().next().value || '';
   const cats = [];
-  const items = [`<button type="button" class="wopt${selected ? '' : ' on'}" data-weapon=""><span>(선택)</span></button>`];
+  const items = [`<button type="button" class="wopt${selected ? '' : ' on'}" data-weapon="" data-wslot="${esc(slot)}"><span>(선택)</span></button>`];
   for (const [type, list] of groups) {
     cats.push(`<button type="button" class="wcat-btn${type === active ? ' on' : ''}" data-wcat="${esc(type)}">${esc(type)}</button>`);
     for (const opt of list) {
       const on = opt.name === selected ? ' on' : '';
       const hidden = type === active ? '' : ' hidden';
-      items.push(`<button type="button" class="wopt${on}" data-weapon="${esc(opt.name)}" data-type="${esc(type)}"${hidden}>${weaponIcon(opt.name, 'menu-art')}<span>${esc(opt.name)}</span></button>`);
+      items.push(`<button type="button" class="wopt${on}" data-weapon="${esc(opt.name)}" data-type="${esc(type)}" data-wslot="${esc(slot)}"${hidden}>${weaponIcon(opt.name, 'menu-art')}<span>${esc(opt.name)}</span></button>`);
     }
   }
   const label = selected ? esc(selected) : '(선택)';

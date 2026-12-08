@@ -1649,7 +1649,7 @@
       }).then(function (draft) {
         if (!draft || !draft.title) return;
         openCompose({ title: draft.title, body: draft.body || '' });
-        if (hiddenInput) hiddenInput.checked = !!(parseTitleParts(draft.title).hidden);
+        if (hiddenInput) hiddenInput.checked = !!(parsePrefixFromTitle(draft.title).hidden);
         if (wantAutoPublish && session() && requireToken()) {
           if (hiddenInput) hiddenInput.checked = false;
           say('초안을 공개글로 등록하는 중입니다…');

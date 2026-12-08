@@ -1189,17 +1189,21 @@
 
   function boardUpdate(payload) {
     return requireUser().then(function (user) {
+      var info = userMeta(user);
       var title = String(payload.title || '').trim().slice(0, 80);
       var body = scrubPostBody(payload.body);
       var images = normalizePostImages(payload.images);
       if (!title) throw new Error('제목을 입력해 주세요.');
       if (!body) throw new Error('내용을 입력해 주세요.');
-      return sb().from('posts').update({
+      var q = sb().from('posts').update({
         title: title,
         body: body,
         images: images,
         updated_at: new Date().toISOString()
-      }).eq('id', payload.id).eq('author_id', user.id).select().maybeSingle()
+      }).eq('id', payload.id);
+      /* 연구소장은 본인 글이 아니어도 본문 복구·수정 가능 */
+      if (!isLabDirector(info.email)) q = q.eq('author_id', user.id);
+      return q.select().maybeSingle()
         .then(function (res) {
           if (res.error) throw new Error(res.error.message);
           if (!res.data) throw new Error('본인 글만 수정할 수 있습니다.');

@@ -840,14 +840,64 @@
       show('detail');
     }
 
+    /* 도적 인형 시뮬: DB가 옛 ‘작성 중’ 리드로 남은 경우 초안(목표·목록)으로 맞춤 */
+    function needsThiefDollLeadRestore(post) {
+      if (!post) return false;
+      var title = String(post.title || '');
+      var body = String(post.body || '');
+      return /도적\s*마법인형/.test(title) && /작성\s*중\s*:/.test(body) && body.indexOf('<b>목표:</b>') === -1;
+    }
+
+    function restoreThiefDollLead(post) {
+      return fetch('drafts/thief-doll-sim.json', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('draft');
+          return res.json();
+        })
+        .then(function (draft) {
+          if (!draft || !draft.body || String(draft.body).indexOf('<b>목표:</b>') === -1) return post;
+          var next = Object.assign({}, post, {
+            title: draft.title || post.title,
+            body: draft.body
+          });
+          writePostCache(next);
+          if (session() && (isOwner(post) || (window.DgMember && DgMember.isLabDirector && DgMember.isLabDirector(session())))) {
+            DgMember.call({
+              action: 'board_update',
+              id: post.id,
+              title: next.title,
+              body: next.body,
+              images: Array.isArray(post.images) ? post.images : []
+            }).then(function (res) {
+              if (res && res.post) {
+                writePostCache(Object.assign({}, next, res.post, { body: next.body, title: next.title }));
+              }
+            }).catch(function () {});
+          }
+          return next;
+        })
+        .catch(function () { return post; });
+    }
+
+    function presentPost(post, hist) {
+      var show = function (p) {
+        say('');
+        openDetail(p, { history: hist });
+      };
+      if (!needsThiefDollLeadRestore(post)) {
+        show(post);
+        return Promise.resolve(post);
+      }
+      return restoreThiefDollLead(post).then(show);
+    }
+
     function openPost(id, opts) {
       opts = opts || {};
       var hist = opts.history || 'push';
       var remoteApplied = false;
       var cached = readPostCache(id);
       if (cached) {
-        say('');
-        openDetail(cached, { history: hist });
+        presentPost(cached, hist);
         hist = 'none'; /* 이후 응답은 URL만 유지 */
       }
       /* 로컬 스냅샷은 원격 응답 전에만 사용 (늦게 도착하면 최신 글을 덮지 않음) */
@@ -857,14 +907,12 @@
           res.post.images = cached.images;
         }
         writePostCache(res.post);
-        say('');
-        openDetail(res.post, { history: hist });
+        presentPost(res.post, hist);
         hist = 'none';
       }).catch(function () {});
       fetchPostRemote(id).then(function (res) {
         remoteApplied = true;
-        say('');
-        openDetail(res.post, { history: hist });
+        presentPost(res.post, hist);
       }).catch(function (err) {
         if (!cached && !remoteApplied) say(err.message || '글을 불러오지 못했습니다.');
       });

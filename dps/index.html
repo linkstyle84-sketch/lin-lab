@@ -2993,10 +2993,10 @@ function bind() {
     refresh();
   });
   document.getElementById('btnKnight').addEventListener('click', () => {
-    if (state.cls === '기사') return;
+    /* 도적·군주도 근거리(기사형) 탭으로 표시 — 이미 그 상태면 유지 */
+    if (isKnightLike(state.cls)) return;
     rememberStat();
     stashClassRows(state.cls);
-    /* 도적·군주 불러온 뒤에도 기사 탭으로 근거리 비교 가능 */
     state.cls = '기사';
     state.stat = state.knightStat ?? state.stat;
     showClassRows('기사');

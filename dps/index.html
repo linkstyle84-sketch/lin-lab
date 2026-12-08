@@ -321,6 +321,16 @@ main { min-width: 0; }
 .thief-dual button { border: 0; border-radius: 0; background: #141414; padding: 8px 0; color: var(--muted); font-weight: 800; }
 .thief-dual button + button { border-left: 1px solid var(--line-dim); }
 .thief-dual button.on { background: #3a3016; color: var(--gold-2); }
+.thief-off-note {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-dim);
+  color: var(--gold-2);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+.thief-off-note[hidden] { display: none !important; }
 .dual-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; }
 .dual-line {
   display: grid;
@@ -1009,7 +1019,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.55 · 2026년 12월 8일</p>
+      <p class="ver-stamp" title="배포 버전">v4.56 · 2026년 12월 9일 00:20</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -1030,10 +1040,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
         <button type="button" id="btnLord" data-cls="군주" aria-label="군주"><img class="crest" alt="" src="/guide/class-icons/lord.png">군주</button>
         <button type="button" id="btnThief" data-cls="도적" aria-label="도적"><img class="crest" alt="" src="/guide/class-icons/thief.png">도적</button>
       </div>
-      <div id="thiefDualBar" class="thief-dual" hidden>
-        <button type="button" data-thief-dual="0">단검+파우치</button>
-        <button type="button" data-thief-dual="1">쌍단검</button>
-      </div>
+      <p id="thiefDualBar" class="thief-off-note" hidden>보조칸 · 주무기 단검이면 단검·파우치, 그 외 무기면 파우치만</p>
       <section class="block">
         <div class="block-head">
           <h2>타격자</h2>
@@ -1233,8 +1240,40 @@ function round1(n) {
 }
 
 
+const POUCHES = [
+  { name: '파우치', type: '파우치', icon: '/guide/item-icons/21020.png' },
+  { name: '가죽 파우치', type: '파우치', icon: '/guide/item-icons/21021.png' },
+  { name: '은장 파우치', type: '파우치', icon: '/guide/item-icons/21022.png' },
+];
+const POUCH_ENCHANTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function isPouchName(name) {
+  return POUCHES.some((p) => p.name === name);
+}
+
+function weaponTypeOf(name) {
+  if (!name) return '';
+  if (isPouchName(name)) return '파우치';
+  const opt = weaponOption(name);
+  return opt ? opt.type : '';
+}
+
+function offAllowedTypes(mainName) {
+  return weaponTypeOf(mainName) === '단검' ? ['단검', '파우치'] : ['파우치'];
+}
+
+function normalizeOffhand(row) {
+  if (!row || state.cls !== '도적') return;
+  const allow = offAllowedTypes(row.name);
+  if (row.offName && !allow.includes(weaponTypeOf(row.offName))) row.offName = '';
+  if (isPouchName(row.offName)) {
+    const n = Number(row.offEnchant);
+    row.offEnchant = Number.isFinite(n) ? Math.max(0, Math.min(10, n)) : 0;
+  }
+}
+
 function dualActive() {
-  return state.cls === '도적' && !!state.thiefDual;
+  return state.cls === '도적';
 }
 
 function dualProcRate(level) {
@@ -1533,11 +1572,10 @@ function calcRow(db, profile, row) {
   };
 
   if (
-    profile.thiefDual &&
     profile.cls === '도적' &&
     !profile._dualNest &&
     weapon.type === '단검' &&
-    row.offName
+    weaponTypeOf(row.offName) === '단검'
   ) {
     const off = calcRow(db, { ...profile, _dualNest: true, thiefDual: false }, {
       name: row.offName,
@@ -2135,12 +2173,7 @@ function applyClassUi() {
     toggle.setAttribute('aria-label', toggle.title);
   }
   const dualBar = document.getElementById('thiefDualBar');
-  if (dualBar) {
-    dualBar.hidden = state.cls !== '도적';
-    for (const b of dualBar.querySelectorAll('[data-thief-dual]')) {
-      b.classList.toggle('on', (b.dataset.thiefDual === '1') === !!state.thiefDual);
-    }
-  }
+  if (dualBar) dualBar.hidden = state.cls !== '도적';
   renderBuffs();
 }
 
@@ -2637,6 +2670,8 @@ function totalScore(result) {
 }
 
 function weaponIcon(name, className) {
+  const pouch = POUCHES.find((p) => p.name === name);
+  if (pouch) return `<img class="${className}" alt="" src="${pouch.icon}">`;
   const art = name && typeof WEAPON_IMG !== 'undefined' ? WEAPON_IMG[name] : '';
   if (!art) return `<span class="${className}"></span>`;
   return `<img class="${className}" alt="" src="${art}">`;
@@ -2814,12 +2849,15 @@ function selectHtml(className, value, options, extra) {
 function weaponMenu(selected, opts) {
   const slot = (opts && opts.slot) || 'main';
   const onlyType = opts && opts.onlyType;
+  const allowTypes = opts && opts.allowTypes;
   const groups = new Map();
   for (const opt of DB.weaponOptions) {
+    if (allowTypes && !allowTypes.includes(opt.type)) continue;
     if (!weaponAllowed(opt, onlyType)) continue;
     if (!groups.has(opt.type)) groups.set(opt.type, []);
     groups.get(opt.type).push(opt);
   }
+  if (allowTypes && allowTypes.includes('파우치')) groups.set('파우치', POUCHES.slice());
   let active = '';
   for (const [type, list] of groups) {
     if (list.some((opt) => opt.name === selected)) active = type;
@@ -2865,10 +2903,17 @@ function chooseTransform(row, name) {
 
 function chooseWeapon(row, name, slot) {
   if (slot === 'off') {
+    const allow = offAllowedTypes(row.name);
+    if (name && !allow.includes(weaponTypeOf(name))) name = '';
     row.offName = name;
-    const opt = weaponOption(row.offName);
-    if (opt && Array.isArray(opt.enchants) && !opt.enchants.includes(Number(row.offEnchant))) {
-      row.offEnchant = opt.enchants.includes(9) ? 9 : opt.enchants[opt.enchants.length - 1];
+    if (isPouchName(name)) {
+      const n = Number(row.offEnchant);
+      row.offEnchant = Number.isFinite(n) ? Math.max(0, Math.min(10, n)) : 0;
+    } else {
+      const opt = weaponOption(row.offName);
+      if (opt && Array.isArray(opt.enchants) && !opt.enchants.includes(Number(row.offEnchant))) {
+        row.offEnchant = opt.enchants.includes(9) ? 9 : opt.enchants[opt.enchants.length - 1];
+      }
     }
   } else {
     row.name = name;
@@ -2876,6 +2921,7 @@ function chooseWeapon(row, name, slot) {
     if (opt && Array.isArray(opt.enchants) && !opt.enchants.includes(Number(row.enchant))) {
       row.enchant = opt.enchants.includes(9) ? 9 : opt.enchants[opt.enchants.length - 1];
     }
+    normalizeOffhand(row);
   }
   state.selectedId = row.id;
   refresh();
@@ -2962,14 +3008,16 @@ function renderTable(view) {
       return `<button type="button" class="dps-cell num" data-detail="${row.id}" data-detail-key="${key}">${esc(text)}</button>`;
     };
     const dualGear = (function () {
-      if (!dualActive()) {
+      if (state.cls !== '도적') {
         return `<td class="left">${enchantCell}</td><td class="left grow">${weaponMenu(row.name, { slot: 'main' })}</td>`;
       }
-      const offOpt = weaponOption(row.offName);
-      const offEnchants = (offOpt && offOpt.enchants ? offOpt.enchants : [6, 7, 8, 9, 10, 11]).map((n) => ({ value: String(n), label: '+' + n }));
-      const offLocked = noEnchantWeapon(row.offName);
-      const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? 9), offEnchants);
-      return `<td class="left grow" colspan="2"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main', onlyType: '단검' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', onlyType: '단검' })}</div></div></td>`;
+      normalizeOffhand(row);
+      const pouchSlot = isPouchName(row.offName) || weaponTypeOf(row.name) !== '단검';
+      const offList = pouchSlot ? POUCH_ENCHANTS : ((weaponOption(row.offName) && weaponOption(row.offName).enchants) || [6, 7, 8, 9, 10, 11]);
+      const offEnchants = offList.map((n) => ({ value: String(n), label: '+' + n }));
+      const offLocked = !pouchSlot && noEnchantWeapon(row.offName);
+      const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? (pouchSlot ? 0 : 9)), offEnchants);
+      return `<td class="left grow" colspan="2"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', allowTypes: offAllowedTypes(row.name) })}</div></div></td>`;
     })();
     return `<tr data-id="${row.id}" class="${state.selectedId === row.id ? 'pick' : ''}">
       <td>${rank}</td>

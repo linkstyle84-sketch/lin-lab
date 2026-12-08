@@ -548,6 +548,8 @@ body.class-elf .knight-only { display: none; }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .hero-id { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .weapon-art { width: 64px; height: 64px; object-fit: none; image-rendering: auto; flex: none; background: #101010; border: 1px solid var(--line-dim); box-sizing: content-box; }
+.hero-arts { display: flex; gap: 6px; flex: none; }
+.hero-arts .weapon-art { width: 52px; height: 52px; }
 .kicker { color: var(--text); font-size: 14px; letter-spacing: 0; }
 .hero h3 { margin: 4px 0; font-size: 26px; font-weight: 400; color: var(--gold); }
 .hero h3 .num { font-size: 26px; }
@@ -600,8 +602,12 @@ button.dps-cell:hover { color: var(--gold-2); }
   border: 1px solid var(--line);
 }
 span.cmp-thumb { display: block; }
+.cmp-thumbs { display: flex; gap: 4px; flex: none; align-items: center; }
+.cmp-thumbs .cmp-thumb { width: 48px; height: 48px; }
 .cmp-rank { font-size: 26px; color: var(--gold-2); text-align: center; }
-.cmp-label { font-size: 20px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-label { font-size: 20px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; min-width: 0; }
+.cmp-label:has(.cmp-dual-line) { white-space: normal; }
+.cmp-label .cmp-dual-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmp-label .num { font-size: 20px; }
 .cmp-line .bar-track { height: 26px; }
 .cmp-score { font-size: 26px; text-align: right; min-width: 72px; }
@@ -1050,7 +1056,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.59 · 2026년 12월 9일 00:28</p>
+      <p class="ver-stamp" title="배포 버전">v4.60 · 2026년 12월 9일 08:48</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -2745,6 +2751,76 @@ function weaponIcon(name, className) {
 
 function weaponThumb(name) {
   return weaponIcon(name, 'cmp-thumb');
+}
+
+function weaponCalcLines(result, view, heading, dualPart) {
+  if (!result || result.empty) return [heading, '무기를 고르면 계산이 여기에 나옵니다.'];
+  if (result.missing) return [heading, `+${result.enchant} ${result.name} 이 무기DB에 없습니다.`];
+  const p = result.parts;
+  const statName = isKnightLike(state.cls) || result.type !== '활' ? 'STR' : 'DEX';
+  const weaponDice = view.large ? p.weaponDiceLarge : p.weaponDice;
+  const arrowDice = view.large ? p.arrowDiceLarge : p.arrowDice;
+  const dice = view.large ? p.diceLarge : p.diceSmall;
+  const avg = result[view.avg];
+  const undeadBlocked = !!view.undead && !dualPart && !hasUndead(result);
+  const dmgBits = [p.maxDice
+    ? `최대 주사위 ${fmtNum(weaponDice)} = ${fmtNum(dice)}`
+    : `주사위 (${fmtNum(weaponDice)}+${fmtNum(arrowDice)}+1)/2 = ${fmtNum(dice)}`];
+  if (view.undead && p.undeadAvg > 0) dmgBits.push(`언데드 평균 ${fmtNum(p.undeadAvg)} (1~${fmtNum(p.undeadMax)})`);
+  if (p.flat) dmgBits.push(`추타 ${fmtNum(p.flat)}`);
+  if (p.encStep) dmgBits.push(`강화 +${fmtNum(p.encStep)}`);
+  if (p.encTier) dmgBits.push(`${p.encTier === 5 ? '11강' : '10강'} 추타 +${fmtNum(p.encTier)}`);
+  if (p.spell) dmgBits.push(`발동 ${fmtNum(p.spell)}`);
+  if (p.buffDmg) dmgBits.push(`버프 ${fmtNum(p.buffDmg)}`);
+  if (p.levelDmg) dmgBits.push(`레벨 ${fmtNum(p.levelDmg)}`);
+  if (p.statDmg) dmgBits.push(`${statName} ${fmtNum(p.statDmg)}`);
+  if (p.dr) dmgBits.push(`리덕 -${fmtNum(p.dr)}`);
+  const lines = [heading];
+  lines.push(undeadBlocked
+    ? `${view.hit} 1타 — (언데드 추타 없음)`
+    : `${view.hit} 1타 ${fmtNum(avg)} = ${dmgBits.join(' + ')}`);
+  const accBits = [`무기 ${fmtNum(p.weaponAcc)}`];
+  if (p.encStep) accBits.push(`강화 +${fmtNum(p.encStep)}`);
+  if (p.buffAcc) accBits.push(`버프 ${fmtNum(p.buffAcc)}`);
+  if (p.levelAcc) accBits.push(`레벨 ${fmtNum(p.levelAcc)}`);
+  if (p.statAcc) accBits.push(`${statName} ${fmtNum(p.statAcc)}`);
+  lines.push(`명중 ${fmtNum(result.acc)} = ${accBits.join(' + ')}`);
+  const facts = weaponFactLine(result);
+  if (facts) lines.push(facts);
+  if (result.weaponNote) lines.push(result.weaponNote);
+  if (result.pierceApplied) {
+    lines.push(`관통 적용: 입력 AC ${fmtNum(result.acInput)} → 계산 AC ${fmtNum(result.acUsed)} (+${fmtNum(result.pierceApplied)})`);
+  } else if (state.combatMode === 'hunt' && result.name === '벡드코빈') {
+    lines.push('사냥 모드: 관통 미적용');
+  }
+  if (result.hitNote) lines.push('명중률 데이터 없음');
+  else if (result.erApplied) lines.push(`명중률 ${result.hitRate.toFixed(1)}% = 테이블 ${result.tableHit.toFixed(1)}% − ER ${fmtNum(state.er)}`);
+  else if (result.hitRate != null) lines.push(`명중률 ${result.hitRate.toFixed(1)}%`);
+  const soloDps = (result.aps != null && result.hitRate != null && !undeadBlocked)
+    ? dpsOf(avg, result.hitRate, result.aps)
+    : Number(result[state.detailKey] ?? result.dpsSmall);
+  if (undeadBlocked) lines.push(`${view.label} 없음`);
+  else if (result.apsNote === '활만' || result.apsNote === '근거리만') lines.push(`공속 ${result.apsNote}. 이 무기는 이 클래스 DPS에 넣지 않습니다.`);
+  else if (result.aps == null || result.hitRate == null) lines.push('이 변신에는 이 무기 공속이 없습니다.');
+  else lines.push(`단독 DPS ${fmtNum(avg)} × 명중률 ${result.hitRate.toFixed(1)}% × 공속 ${fmtAps(result.aps)} = ${soloDps.toFixed(1)}`);
+  return lines;
+}
+
+function compareWeaponLabel(result) {
+  if (!result || result.missing || result.empty) return '무기 없음';
+  if (result.dual && result.dual.off) {
+    const off = result.dual.off;
+    return `<span class="cmp-dual-line">${paintNums(`주 +${result.enchant} ${result.name}`)}</span><span class="cmp-dual-line">${paintNums(`보 +${off.enchant} ${off.name}`)}</span>`;
+  }
+  return paintNums(`+${result.enchant} ${result.name}`);
+}
+
+function compareWeaponThumb(result) {
+  if (!result || result.missing || result.empty) return weaponThumb('');
+  if (result.dual && result.dual.off) {
+    return `<span class="cmp-thumbs">${weaponThumb(result.name)}${weaponThumb(result.dual.off.name)}</span>`;
+  }
+  return weaponThumb(result.name);
 }
 
 function barHtml(label, value, max) {

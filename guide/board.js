@@ -1642,6 +1642,52 @@
         openPost(deepId, { history: 'replace' });
         say('수정 초안을 불러오지 못했습니다.');
       });
+    } else if (deepId && qs('restore_draft') && /^[a-z0-9-]+$/.test(qs('restore_draft'))) {
+      /* 초안 JSON으로 제목·본문 복구 (로그인 작성자/연구소장) */
+      loadList({ keepUrl: true, silent: true });
+      var restoreName = qs('restore_draft');
+      Promise.all([
+        fetch('drafts/' + restoreName + '.json', { cache: 'no-store' }).then(function (res) {
+          if (!res.ok) throw new Error('draft');
+          return res.json();
+        }),
+        fetchPostRemote(deepId)
+      ]).then(function (out) {
+        var draft = out[0];
+        var post = out[1] && (out[1].post || out[1]);
+        if (!draft || !draft.title || !post || !post.id) throw new Error('draft');
+        if (!session() || !requireToken()) {
+          openPost(deepId, { history: 'replace' });
+          say('로그인 후 본문을 복구할 수 있습니다.');
+          return;
+        }
+        if (!isOwner(post) && !(window.DgMember && DgMember.isLabDirector && DgMember.isLabDirector(session()))) {
+          openPost(deepId, { history: 'replace' });
+          say('작성자만 초안으로 복구할 수 있습니다.');
+          return;
+        }
+        say('수정했던 안내문(목표·목록)으로 복구하는 중입니다…');
+        return DgMember.call({
+          action: 'board_update',
+          id: post.id,
+          title: draft.title,
+          body: draft.body || '',
+          images: Array.isArray(post.images) ? post.images : []
+        }).then(function (res) {
+          var saved = res && res.post ? res.post : null;
+          if (saved) {
+            saved.body = draft.body || '';
+            saved.title = draft.title;
+            writePostCache(saved);
+          }
+          openPost(deepId, { history: 'replace' });
+          say('본문을 복구했습니다.');
+          loadList({ silent: true });
+        });
+      }).catch(function () {
+        openPost(deepId, { history: 'replace' });
+        say('본문 복구에 실패했습니다. 로그인 후 다시 시도해 주세요.');
+      });
     } else if (deepId && qs('set_prefix') === '팁') {
       loadList({ keepUrl: true, silent: true });
       fetchPostRemote(deepId).then(function (res) {

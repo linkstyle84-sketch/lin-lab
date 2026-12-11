@@ -1145,7 +1145,7 @@
   <script src="member.js?v=83"></script>
   <script src="db-stack.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
-  <script src="db-buffs.js?v=20261211a"></script>
+  <script src="db-buffs.js?v=20261211b"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js"></script>
@@ -1914,34 +1914,45 @@
       var enchant = Number(raw.enchant) || 0;
       return { name: name, enchant: enchant, weapon: lookupWeaponCombat(name, enchant) };
     }
+    /* melee: 근거리 무기만. ranged: 활만. any: 근/원거리 공통 수치 */
+    function buffAttackKind(b) {
+      if (!b) return 'any';
+      if (b.melee) return 'melee';
+      if (b.group === 'elf_ranged' || b.pickOne === 'elf_ranged') return 'ranged';
+      var note = String(b.note || '').replace(/\s+/g, '');
+      var hasMelee = note.indexOf('근거리') >= 0 || note.indexOf('근/원') >= 0;
+      var hasRanged = note.indexOf('원거리') >= 0 || note.indexOf('근/원') >= 0;
+      if (hasMelee && hasRanged) return 'any';
+      if (hasRanged) return 'ranged';
+      if (hasMelee) return 'melee';
+      return 'any';
+    }
     function buffCombatBonus() {
       var on = ensureBuffs();
       var list = buffsForClass(selectedCls);
       var out = { dmg: 0, acc: 0, meleeDmg: 0, meleeAcc: 0, rangedDmg: 0, rangedAcc: 0, sp: 0, undead: 0, maxDice: false };
       list.forEach(function (b) {
         if (!on[b.id]) return;
-        if (b.maxDice) out.maxDice = true;
         var dmg = Number(b.dmg) || 0;
         var acc = Number(b.acc) || 0;
-        var sp = Number(b.sp) || 0;
-        if (b.melee) {
+        var kind = buffAttackKind(b);
+        if (b.maxDice && kind === 'melee') out.maxDice = true;
+        if (kind === 'melee') {
           out.meleeDmg += dmg;
           out.meleeAcc += acc;
-        } else if (b.group === 'elf_ranged') {
-          out.dmg += dmg;
-          out.acc += acc;
+        } else if (kind === 'ranged') {
           out.rangedDmg += dmg;
           out.rangedAcc += acc;
         } else {
           out.dmg += dmg;
           out.acc += acc;
         }
-        out.sp += sp;
+        out.sp += Number(b.sp) || 0;
         out.undead += Number(b.undead) || 0;
       });
       var doll = dollBonus();
-      out.dmg += doll.dmg + doll.rangedDmg;
-      out.acc += doll.acc + doll.rangedAcc;
+      out.dmg += doll.dmg;
+      out.acc += doll.acc;
       out.meleeDmg += doll.meleeDmg;
       out.meleeAcc += doll.meleeAcc;
       out.rangedDmg += doll.rangedDmg;
@@ -1964,6 +1975,7 @@
       var enchant = slotEnchant('weapon', weaponRaw);
       var w = lookupWeaponCombat(weaponName, enchant);
       var isBow = !!(w && w.t === '활');
+      var meleeWeapon = !!(w && !isBow);
       var meleeElf = cls === '요정' && !isBow;
       var statCls = meleeElf ? '기사' : cls;
       var statValue = cls === '기사' ? str : (isBow ? dex : str);
@@ -1983,8 +1995,9 @@
       var encTier = (!w || blocked) ? 0 : (enchant >= 11 ? 5 : enchant >= 10 ? 2 : 0);
       var flat = w ? (Number(w.f) || 0) : 0;
       var weaponSpell = w ? (Number(w.spell) || 0) : 0;
-      var buffDmg = buffs.dmg - (isBow ? 0 : buffs.rangedDmg) + (isBow ? 0 : buffs.meleeDmg);
-      var buffAcc = buffs.acc - (isBow ? 0 : buffs.rangedAcc) + (isBow ? 0 : buffs.meleeAcc);
+      /* 근거리 버프는 검요정(활이 아닌 무기)만, 원거리 버프는 활만 */
+      var buffDmg = buffs.dmg + (meleeWeapon ? buffs.meleeDmg : 0) + (isBow ? buffs.rangedDmg : 0);
+      var buffAcc = buffs.acc + (meleeWeapon ? buffs.meleeAcc : 0) + (isBow ? buffs.rangedAcc : 0);
       var gearDmg = gearOptSum(isBow ? '원거리 대미지' : '근거리 대미지', false);
       var gearAcc = gearOptSum(isBow ? '원거리 명중' : '근거리 명중', false);
       var totalExtra = flat + encStep + encTier + weaponSpell + buffDmg + gearDmg + levelDmg + (statRow.dmg || 0);
@@ -2001,12 +2014,12 @@
       }
       undeadBase += Number(buffs.undead) || 0;
       var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : encStep) : 0;
-      var atkMin = w ? Math.max(0, (buffs.maxDice && !isBow ? small : 1) + totalExtra) : null;
+      var atkMin = w ? Math.max(0, (buffs.maxDice && meleeWeapon ? small : 1) + totalExtra) : null;
       var atkMax = w ? Math.max(0, small + totalExtra) : null;
       var undMin = null;
       var undMax = null;
       if (w && undeadMax > 0) {
-        undMin = Math.max(0, (buffs.maxDice && !isBow ? small : 1) + totalExtra + 1);
+        undMin = Math.max(0, (buffs.maxDice && meleeWeapon ? small : 1) + totalExtra + 1);
         undMax = Math.max(0, small + totalExtra + undeadMax);
       }
       return {
@@ -2806,6 +2819,8 @@
       if (!b || !b.i) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
+      /* 글로잉·브레이브 오라는 요정(검요정 적용)·군주 마법. 기사·도적·마법사 목록에는 넣지 않는다 */
+      if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주';
       if (scope === 'thief') return cls === '도적';
       if (cls === '기사') return scope === 'common' || scope === 'knight';
       if (cls === '요정') {

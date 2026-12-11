@@ -213,6 +213,7 @@
     }
     .sheet-top .top-btn.danger { color: #f0b4a0; }
     .sheet-top .top-btn.danger:hover { border-color: #f0b4a0; color: #ffd2c4; }
+    .sheet-top .top-btn[hidden] { display: none; }
     #level { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
     .sheet-body {
       display: grid;
@@ -1052,7 +1053,7 @@
           </div>
           <input id="level" type="number" min="1" max="99" step="1" aria-hidden="true" tabindex="-1">
           <div class="sheet-top-actions">
-            <button type="button" class="top-btn" id="btn-save">저장</button>
+            <button type="button" class="top-btn" id="btn-save" hidden>저장</button>
             <button type="button" class="top-btn danger" id="btn-clear">삭제</button>
           </div>
         </div>
@@ -1231,6 +1232,9 @@
     };
     var FIELDS = ['level','exp','hp','hpMax','mp','mpMax','ac','weight','food','str','dex','con','int','wis','cha','magicLevel','magicBonus','resistEarth','resistWater','resistFire','resistWind','er'];
     var sheet = null;
+    var savedPrint = {};
+    var savedCaptured = {};
+    var suspendSaveBtn = 0;
     var token = '';
     var painted = false;
     var pendingCloudSave = false;
@@ -2531,6 +2535,8 @@
         fillForm(blankSheetForClass(selectedCls));
         say(selectedCls + ' 초기 상태입니다. 저장하면 클래스별로 보관됩니다.');
       }
+      if (!savedCaptured[selectedCls]) markClean(selectedCls);
+      else syncSaveButton();
       store.activeCls = selectedCls;
       writeCharacterStore(store);
       paintMainMarks();
@@ -2638,9 +2644,12 @@
         }
         statOverlayEl.appendChild(el);
       });
+      syncSaveButton();
     }
 
     function fillForm(data) {
+      suspendSaveBtn++;
+      try {
       sheet = Object.assign(DgMember.defaultSheet(), data || {});
       sheet.gear = Object.assign(DgMember.defaultSheet().gear, (data && data.gear) || {});
       sheet.elixir = Object.assign(
@@ -2670,6 +2679,9 @@
       recomputeAc();
       paintStatOverlays();
       paintSideRail();
+      } finally {
+        suspendSaveBtn--;
+      }
     }
 
     function readForm() {
@@ -2694,6 +2706,84 @@
       next.mpObserved = (sheet && sheet.mpObserved != null) ? sheet.mpObserved : '';
       sheet = next;
       return next;
+    }
+
+    function gearPrintBit(g) {
+      if (!g) return '';
+      if (typeof g === 'string') return g;
+      var opt = g.opt || g.o || '';
+      if (Array.isArray(opt)) opt = opt.filter(Boolean).join(', ');
+      return [
+        g.id != null ? g.id : '',
+        g.name || g.n || '',
+        Number(g.enchant) || 0,
+        String(opt),
+        g.ac != null ? g.ac : ''
+      ].join('\u001f');
+    }
+    function sheetPrint(form) {
+      var buffs = [];
+      var on = (form && form.buffs) || {};
+      Object.keys(on).forEach(function (id) { if (on[id]) buffs.push(id); });
+      buffs.sort();
+      var gear = {};
+      var src = (form && form.gear) || {};
+      Object.keys(src).sort().forEach(function (key) { gear[key] = gearPrintBit(src[key]); });
+      var elixir = {};
+      var lvBonus = {};
+      STAT_IDS.forEach(function (id) {
+        elixir[id] = Number(form && form.elixir && form.elixir[id]) || 0;
+        lvBonus[id] = Number(form && form.lvBonus && form.lvBonus[id]) || 0;
+      });
+      var xf = form && form.transform;
+      var obs = function (v) {
+        if (v === '' || v == null) return '';
+        var n = Number(v);
+        return Number.isFinite(n) ? n : '';
+      };
+      return JSON.stringify({
+        cls: (form && form.cls) || selectedCls,
+        level: Number(form && form.level) || 0,
+        food: Number(form && form.food) || 0,
+        alignment: (form && form.alignment) || '',
+        str: Number(form && form.str) || 0,
+        dex: Number(form && form.dex) || 0,
+        con: Number(form && form.con) || 0,
+        int: Number(form && form.int) || 0,
+        wis: Number(form && form.wis) || 0,
+        cha: Number(form && form.cha) || 0,
+        weaponEnchant: Number(form && form.weaponEnchant) || 0,
+        hpObserved: obs(form && form.hpObserved),
+        mpObserved: obs(form && form.mpObserved),
+        elixir: elixir,
+        lvBonus: lvBonus,
+        buffs: buffs,
+        gear: gear,
+        transform: !xf ? '' : (typeof xf === 'string' ? xf : (xf.id || xf.name || ''))
+      });
+    }
+    function currentPrint() {
+      return sheetPrint(readForm());
+    }
+    function syncSaveButton() {
+      var btn = document.getElementById('btn-save');
+      if (!btn) return;
+      if (suspendSaveBtn || !savedCaptured[selectedCls]) {
+        btn.hidden = true;
+        return;
+      }
+      btn.hidden = currentPrint() === savedPrint[selectedCls];
+    }
+    function markClean(cls) {
+      var key = cls || selectedCls;
+      if (key !== selectedCls) return;
+      savedPrint[key] = currentPrint();
+      savedCaptured[key] = true;
+      syncSaveButton();
+    }
+    function forgetSaveBaselines() {
+      savedPrint = {};
+      savedCaptured = {};
     }
 
     function slotEnchant(slot, value) {
@@ -2919,6 +3009,7 @@
       ensureElixir();
       ensureBuffs();
       sideRailEl.innerHTML = '';
+      syncSaveButton();
       ELIXIR_ROWS.forEach(function (row) {
         var e = elixirOf(row.id);
         var wrap = document.createElement('div');
@@ -3358,6 +3449,7 @@
     function paintGear() {
       gearEl.innerHTML = '';
       SLOTS.forEach(function (slot) { paintOneSlot(slot, gearEl); });
+      syncSaveButton();
     }
 
     function hasCatFilter(key) {
@@ -3820,18 +3912,23 @@
       saveLocal(payload);
       paintMainMarks();
       if (!DgMember.connected()) {
+        markClean(selectedCls);
         say('저장했습니다. DPS 측정기에는 반영됩니다. (클라우드 키 미설정)');
         alertPopup('저장되었습니다.');
         return;
       }
       if (!DgMember.getSession()) {
+        markClean(selectedCls);
         say('이 기기에는 반영됐습니다. 계정 저장은 로그인 후 가능합니다.');
         alertPopup('저장되었습니다.');
         return;
       }
       var storeNow = readCharacterStore();
       saveToCloud(payload, storeNow.mainCls || '')
-        .then(function () { return alertPopup('저장되었습니다.'); })
+        .then(function () {
+          markClean(selectedCls);
+          return alertPopup('저장되었습니다.');
+        })
         .catch(function (err) { say(err.message); });
     });
 
@@ -3840,7 +3937,9 @@
         if (!ok) return;
         function done() {
           DgMember.clearCharacterCache();
+          forgetSaveBaselines();
           fillForm(DgMember.defaultSheet());
+          markClean(selectedCls);
           say('내 캐릭터를 삭제했습니다.');
         }
         if (DgMember.getSession() && DgMember.connected()) {
@@ -3878,8 +3977,10 @@
         } else {
           fillForm(DgMember.defaultSheet());
         }
+        markClean(selectedCls);
       } else {
         fillForm(DgMember.defaultSheet());
+        markClean(selectedCls);
       }
       paintMainMarks();
       if (DgMember.connected()) {
@@ -3891,6 +3992,7 @@
           var main = (DgMember.mainPayload && DgMember.mainPayload(store)) || null;
           if (main) DgMember.writeDpsLocal(main);
           fillForm((edit && edit.sheet) || DgMember.defaultSheet());
+          markClean(selectedCls);
           paintMainMarks();
           say('계정 캐릭터를 불러왔습니다.');
         }).catch(function () {});

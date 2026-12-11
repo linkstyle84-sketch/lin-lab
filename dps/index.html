@@ -1056,7 +1056,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       </div>
     </div>
     <div class="top-right">
-      <p class="ver-stamp" title="배포 버전">v4.60 · 2026년 12월 9일 08:48</p>
+      <p class="ver-stamp" title="배포 버전">v4.61 · 2026년 12월 11일 13:36</p>
       <div class="top-actions">
         <button type="button" class="ghost" id="openSetup">처음 설정 하기</button>
         <button type="button" class="ghost" id="openCompare">무기비교</button>
@@ -3201,11 +3201,12 @@ function refresh() {
   const statCls = state.cls === '요정' && state.elfStatMode === 'str' ? '기사' : growthCls;
   const statG = growthOf(DB, statCls, state.level, statShown);
   const extra = Number(state.extraDmg) || 0;
+  const levelDmgShown = state.cls === '군주' ? 0 : levelG.levelDmg;
   const statName = isKnightLike(state.cls) || (state.cls === '요정' && state.elfStatMode === 'str') ? '힘' : '덱스';
   const pair = (a, b) => `<span>${paintNums(a)}</span><span>${paintNums(b)}</span>`;
-  document.getElementById('levelBonus').innerHTML = pair(`렙추타 ${fmtPlus(levelG.levelDmg)}`, `렙명중 ${fmtPlus(levelG.levelAcc)}`);
+  document.getElementById('levelBonus').innerHTML = pair(`렙추타 ${fmtPlus(levelDmgShown)}`, `렙명중 ${fmtPlus(levelG.levelAcc)}`);
   document.getElementById('statBonus').innerHTML = pair(`${statName}추타 ${fmtPlus(statG.statDmg)}`, `${statName}명중 ${fmtPlus(statG.statAcc)}`);
-  document.getElementById('baseSummary').innerHTML = paintNums(`추타 ${fmtNum(levelG.levelDmg + statG.statDmg + extra)} · 명중 ${fmtNum(levelG.levelAcc + statG.statAcc)}`);
+  document.getElementById('baseSummary').innerHTML = paintNums(`추타 ${fmtNum(levelDmgShown + statG.statDmg + extra)} · 명중 ${fmtNum(levelG.levelAcc + statG.statAcc)}`);
   document.getElementById('atkSummary').innerHTML = paintNums(`추타 ${fmtNum(sums.buffDmg - extra + sums.meleeDmg + (sums.buffSp || 0))} · 명중 ${fmtNum(sums.buffAcc + sums.meleeAcc)}`);
   renderArrows();
   renderMaterials();

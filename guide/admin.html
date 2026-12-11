@@ -293,7 +293,7 @@
                 <p class="sub">올해 · 주요 도구 합산</p>
               </div>
             </div>
-            <p class="note">사용량은 페이지 로드 기준입니다. 지난 달은 해당 월에 쌓인 값이며, 연간은 집계 추가 이후부터 쌓입니다.</p>
+            <p class="note" id="usage-note">사용량은 페이지 로드 기준입니다. 지난 달은 해당 월에 쌓인 값이며, 연간은 집계 추가 이후부터 쌓입니다.</p>
             <div class="scroll" id="usage-list"></div>
           </section>
         </div>
@@ -304,7 +304,7 @@
   <script src="member-config.js"></script>
   <link rel="stylesheet" href="rank-badges.css?v=2">
   <script src="member.js?v=83"></script>
-  <script src="/count.js?v=6"></script>
+  <script src="/count.js?v=7"></script>
   <script>
   (function () {
     /* 주의: 전역 변수명 status 금지 — window.status 와 충돌하면 안내 문구가 안 보임 */
@@ -417,6 +417,8 @@
         return Promise.resolve();
       }
       var keys = USAGE_TOOLS.map(function (t) { return t.key; });
+      var note = document.getElementById('usage-note');
+      if (note) note.textContent = '집계를 불러오는 중입니다. 도구가 많아 잠시 걸립니다.';
       return LinCount.readManyPeriods(keys).then(function (list) {
         var byKey = {};
         (list || []).forEach(function (row) { byKey[row.key] = row; });
@@ -424,12 +426,12 @@
           var p = byKey[t.key] || {};
           return {
             label: t.label,
-            day: p.day || 0,
-            week: p.week || 0,
-            month: p.month || 0,
-            lastMonth: p.lastMonth || 0,
-            year: p.year || 0,
-            total: p.total || 0
+            day: p.day,
+            week: p.week,
+            month: p.month,
+            lastMonth: p.lastMonth,
+            year: p.year,
+            total: p.total
           };
         });
         var summaryKeys = {
@@ -438,21 +440,28 @@
           'stat-str': 1, 'stat-dex': 1, 'stat-con': 1, 'stat-int': 1, board: 1
         };
         var day = 0, week = 0, month = 0, lastMonth = 0, year = 0;
+        var saw = { day: false, week: false, month: false, lastMonth: false, year: false };
+        function add(sum, key, n) {
+          if (n == null || !isFinite(n)) return sum;
+          saw[key] = true;
+          return sum + n;
+        }
         rows.forEach(function (row, i) {
           var key = USAGE_TOOLS[i].key;
           if (!summaryKeys[key]) return;
-          day += row.day;
-          week += row.week;
-          month += row.month;
-          lastMonth += row.lastMonth;
-          year += row.year;
+          day = add(day, 'day', row.day);
+          week = add(week, 'week', row.week);
+          month = add(month, 'month', row.month);
+          lastMonth = add(lastMonth, 'lastMonth', row.lastMonth);
+          year = add(year, 'year', row.year);
         });
-        document.getElementById('stat-day').textContent = fmt(day);
-        document.getElementById('stat-week').textContent = fmt(week);
-        document.getElementById('stat-month').textContent = fmt(month);
-        document.getElementById('stat-last-month').textContent = fmt(lastMonth);
-        document.getElementById('stat-year').textContent = fmt(year);
+        document.getElementById('stat-day').textContent = saw.day ? fmt(day) : '—';
+        document.getElementById('stat-week').textContent = saw.week ? fmt(week) : '—';
+        document.getElementById('stat-month').textContent = saw.month ? fmt(month) : '—';
+        document.getElementById('stat-last-month').textContent = saw.lastMonth ? fmt(lastMonth) : '—';
+        document.getElementById('stat-year').textContent = saw.year ? fmt(year) : '—';
         paintUsageTable(rows);
+        if (note) note.textContent = '사용량은 페이지 로드 기준입니다. 지난 달은 해당 월에 쌓인 값이며, 연간은 집계 추가 이후부터 쌓입니다. 조회에 실패하면 — 로 남고, 0은 아직 기록이 없는 칸입니다.';
       }).catch(function () {
         document.getElementById('stat-day').textContent = '—';
         document.getElementById('stat-week').textContent = '—';

@@ -48,30 +48,75 @@
       year: base + '-y-' + seoulYear()
     };
   }
+  /* abacus 한도: 10초당 30회. 관리 화면은 도구×기간이라 한 번에 넘기면 429가 나고, 실패를 0으로 보면 트래픽이 없는 것처럼 보인다. */
+  var jobs = [];
+  var running = 0;
+  var MAX_RUN = 1;
+  var GAP_MS = 380;
+  function pump() {
+    if (running >= MAX_RUN || !jobs.length) return;
+    var job = jobs.shift();
+    running += 1;
+    job().then(function () {
+      setTimeout(function () {
+        running -= 1;
+        pump();
+      }, GAP_MS);
+    }, function () {
+      setTimeout(function () {
+        running -= 1;
+        pump();
+      }, GAP_MS);
+    });
+  }
+  function enqueue(task) {
+    return new Promise(function (resolve) {
+      jobs.push(function () {
+        return task().then(resolve, function () { resolve(null); });
+      });
+      pump();
+    });
+  }
+  function fetchCount(kind, key, attempt) {
+    attempt = attempt || 0;
+    return fetch(url(kind, key), { cache: 'no-store', keepalive: kind === 'hit' }).then(function (res) {
+      if (res.status === 429 && attempt < 5) {
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            resolve(fetchCount(kind, key, attempt + 1));
+          }, 800 * (attempt + 1));
+        });
+      }
+      return res;
+    });
+  }
+  function valueOf(res) {
+    if (!res) return null;
+    if (res.status === 404) return 0;
+    if (!res.ok) return null;
+    return res.json().then(function (data) {
+      return typeof data.value === 'number' ? data.value : null;
+    }).catch(function () { return null; });
+  }
   function hit(key, once) {
     if (!live()) return Promise.resolve(null);
     var mark = 'lin-dps-user-' + key;
     try {
       if (once && localStorage.getItem(mark)) return read(key);
     } catch (e) {}
-    return fetch(url('hit', key), { cache: 'no-store', keepalive: true }).then(function (res) {
-      if (!res.ok) return null;
-      if (once) {
-        try { localStorage.setItem(mark, '1'); } catch (e) {}
-      }
-      return res.json().then(function (data) {
-        return typeof data.value === 'number' ? data.value : null;
+    return enqueue(function () {
+      return fetchCount('hit', key, 0).then(function (res) {
+        if (res && res.ok && once) {
+          try { localStorage.setItem(mark, '1'); } catch (e) {}
+        }
+        return valueOf(res);
       });
-    }).catch(function () { return null; });
+    });
   }
   function read(key) {
-    return fetch(url('get', key), { cache: 'no-store' }).then(function (res) {
-      if (res.status === 404) return 0;
-      if (!res.ok) return null;
-      return res.json().then(function (data) {
-        return typeof data.value === 'number' ? data.value : null;
-      });
-    }).catch(function () { return null; });
+    return enqueue(function () {
+      return fetchCount('get', key, 0).then(valueOf);
+    });
   }
   /* 총·일·주·월·연 카운터를 함께 증가 (홈/도구 방문용). 지난 달은 조회만 */
   function hitSite(base, once) {
@@ -97,12 +142,12 @@
       read(keys.year)
     ]).then(function (vals) {
       return {
-        total: vals[0] == null ? 0 : vals[0],
-        day: vals[1] == null ? 0 : vals[1],
-        week: vals[2] == null ? 0 : vals[2],
-        month: vals[3] == null ? 0 : vals[3],
-        lastMonth: vals[4] == null ? 0 : vals[4],
-        year: vals[5] == null ? 0 : vals[5],
+        total: vals[0],
+        day: vals[1],
+        week: vals[2],
+        month: vals[3],
+        lastMonth: vals[4],
+        year: vals[5],
         keys: keys
       };
     });
@@ -113,12 +158,12 @@
       return readPeriods(base).then(function (p) {
         return {
           key: base,
-          total: p.total || 0,
-          day: p.day || 0,
-          week: p.week || 0,
-          month: p.month || 0,
-          lastMonth: p.lastMonth || 0,
-          year: p.year || 0
+          total: p.total,
+          day: p.day,
+          week: p.week,
+          month: p.month,
+          lastMonth: p.lastMonth,
+          year: p.year
         };
       });
     }));

@@ -2014,14 +2014,28 @@
       }
       undeadBase += Number(buffs.undead) || 0;
       var undeadMax = undeadBase > 0 ? undeadBase + (blocked ? 0 : encStep) : 0;
-      var atkMin = w ? Math.max(0, (buffs.maxDice && meleeWeapon ? small : 1) + totalExtra) : null;
-      var atkMax = w ? Math.max(0, small + totalExtra) : null;
+      function hitSpan(dice, undead) {
+        if (!w || !dice) return null;
+        var lo = (buffs.maxDice && meleeWeapon ? dice : 1) + totalExtra;
+        var hi = dice + totalExtra;
+        if (undead && undeadMax > 0) {
+          lo += 1;
+          hi += undeadMax;
+        }
+        return Math.max(0, lo) + '~' + Math.max(0, hi);
+      }
+      var atkMin = w && small ? Math.max(0, (buffs.maxDice && meleeWeapon ? small : 1) + totalExtra) : null;
+      var atkMax = w && small ? Math.max(0, small + totalExtra) : null;
       var undMin = null;
       var undMax = null;
-      if (w && undeadMax > 0) {
+      if (w && small && undeadMax > 0) {
         undMin = Math.max(0, (buffs.maxDice && meleeWeapon ? small : 1) + totalExtra + 1);
         undMax = Math.max(0, small + totalExtra + undeadMax);
       }
+      var spanSmall = hitSpan(small, false);
+      var spanLarge = hitSpan(large, false);
+      var spanUndeadSmall = undeadMax > 0 ? hitSpan(small, true) : null;
+      var spanUndeadLarge = undeadMax > 0 ? hitSpan(large, true) : null;
       return {
         weaponName: weaponName,
         enchant: enchant,
@@ -2047,6 +2061,10 @@
         atkMax: atkMax,
         undMin: undMin,
         undMax: undMax,
+        spanSmall: spanSmall,
+        spanLarge: spanLarge,
+        spanUndeadSmall: spanUndeadSmall,
+        spanUndeadLarge: spanUndeadLarge,
         encStep: encStep
       };
     }
@@ -2093,18 +2111,18 @@
         return '<div class="line"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>';
       }
       var html = '';
+      function rangeText(v) { return v || '—'; }
       html += block('내 캐릭터 상세',
-        line('합계 추타', signed(atk.totalExtra)) +
-        line('합계 명중', signed(atk.totalAcc)) +
-        line('기본 공격 대미지 범위', atk.weapon ? (atk.atkMin + '~' + atk.atkMax) : '—') +
-        line('기본 공격 언데드 대미지 범위', (atk.weapon && atk.undeadMax > 0) ? (atk.undMin + '~' + atk.undMax) : '—') +
-        line('마법 공격 대미지 범위', '<span class="muted">준비중</span>') +
-        line('대미지 감소', dmgReduce ? signed(dmgReduce) : '0') +
-        line('세트 효과', activeSets().length
-          ? activeSets().map(function (s) {
-            return escapeHtml(s.fx) + (s.note ? ' <span class="muted">(' + escapeHtml(s.note) + ' 미반영)</span>' : '');
-          }).join('<br>')
-          : '<span class="muted">없음</span>')
+        line('⚔️ 합계 추타', signed(atk.totalExtra)) +
+        line('🎯 합계 명중', signed(atk.totalAcc)) +
+        line('🗡️ 일반 작은 대상 대미지 범위', rangeText(atk.spanSmall)) +
+        line('🐲 일반 큰 대상 대미지 범위', rangeText(atk.spanLarge)) +
+        line('💀 언데드 작은 대상 대미지 범위', rangeText(atk.spanUndeadSmall)) +
+        line('☠️ 언데드 큰 대상 대미지 범위', rangeText(atk.spanUndeadLarge)) +
+        line('🛡️ 합계 AC', signed(num('ac'))) +
+        line('🪨 합계 대미지 리덕션', signed(dmgReduce)) +
+        line('🔮 합계 MR', mr + '%') +
+        line('💨 합계 ER', String(Number.isFinite(er) ? er : 0))
       );
       var acGear = (sheet && sheet.gear) || {};
       var acOn = ensureBuffs();

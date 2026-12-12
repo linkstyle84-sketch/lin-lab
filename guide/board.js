@@ -1,6 +1,7 @@
 (function () {
   var ADMIN_EMAIL = 'linkstyle84@gmail.com';
   var BOARDS = {
+    notice: { title: '공지사항', note: '연구소 공지입니다. 글은 연구소장만 작성합니다.' },
     tips: { title: '팁 & 노하우 게시판', note: '사냥·제작·운영 팁을 공유하는 게시판입니다.' },
     lab: { title: '도건 연구일지', note: '도건의 실험·연구 기록과 연구일지를 올리는 게시판입니다.' },
     experiment: { title: '리니지 실험요청', note: '리니지 클래식 실험·검증 요청을 올리는 게시판입니다.' },
@@ -259,6 +260,11 @@
     titleEl.textContent = meta.title;
     noteEl.textContent = meta.note;
     document.title = meta.title + ' · 도건 린클 연구소';
+    if (board === 'notice' && btnWrite) {
+      var noticeSession = session();
+      var noticeOk = noticeSession && noticeSession.email && noticeSession.email.toLowerCase() === ADMIN_EMAIL;
+      btnWrite.hidden = !noticeOk;
+    }
 
     var token = (DgMember.getIdToken && DgMember.getIdToken()) || '';
     var images = [];
@@ -1123,6 +1129,10 @@
     btnWrite.addEventListener('click', function () {
       if (!session()) {
         location.href = 'join.html#login';
+        return;
+      }
+      if (board === 'notice' && !(session().email && session().email.toLowerCase() === ADMIN_EMAIL)) {
+        say('공지사항은 연구소장만 작성할 수 있습니다.');
         return;
       }
       openCompose(null);

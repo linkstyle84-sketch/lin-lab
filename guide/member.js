@@ -1155,6 +1155,9 @@
       var images = normalizePostImages(payload.images);
       if (!title) throw new Error('제목을 입력해 주세요.');
       if (!body) throw new Error('내용을 입력해 주세요.');
+      if (String(payload.board || '') === 'notice' && !isLabDirector(info.email)) {
+        throw new Error('공지사항은 연구소장만 작성할 수 있습니다.');
+      }
       return sb().from('posts').insert({
         board: payload.board,
         title: title,

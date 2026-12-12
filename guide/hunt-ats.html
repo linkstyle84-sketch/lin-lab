@@ -129,7 +129,7 @@
     </nav>
     <h1>ATS 사냥 시뮬레이터</h1>
     <p class="lead">버땅 일반 · 버땅 심연 · 그신 1층을 1시간 기준으로 비교합니다. 여기서 바꾼 무기·방어구·버프·인형·스탯은 <b>내 캐릭터에 저장되지 않습니다.</b></p>
-    <p class="note">각 서버마다 사냥터의 유저수가 다르기에 「다음 몬스터까지 이동」 시간은 상황에 맞게 다이얼로 조절해 주세요. 예시: 버땅 일반 2초 / 버땅 심연 3초 / 그신 1층 1초</p>
+    <p class="note">각 서버마다 사냥터의 유저수가 다르기에 「다음 몬스터까지 이동」 칸수를 다이얼로 조절해 주세요. 시간은 그 칸수를 이동속도로 나눈 값입니다. 기본은 15칸에 5.24초, 도적 플리커스텝은 15칸에 4.58초입니다. 예시: 버땅 일반 2칸 / 버땅 심연 3칸 / 그신 1층 1칸</p>
     <div id="need-login" class="gate" hidden>
       <p>이 시뮬레이터는 회원만 사용할 수 있습니다. 회원가입 후 로그인해 주세요.</p>
       <p class="row"><a class="btn" href="join.html#join">회원가입</a><a class="btn" href="join.html#login">로그인</a></p>
@@ -188,8 +188,10 @@
   <script src="db-transforms.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
   <script>
-    var CELLS_PER_SEC = 15 / 5.24;
-    var FLICKER_CELLS_PER_SEC = 15 / 4.58;
+    var SEC_PER_15 = 5.24;
+    var FLICKER_SEC_PER_15 = 4.58;
+    var CELLS_PER_SEC = 15 / SEC_PER_15;
+    var FLICKER_CELLS_PER_SEC = 15 / FLICKER_SEC_PER_15;
     var SLOTS = [
       { key: 'necklace', label: '목걸이', l: 53.51, t: 15.10, w: 15.20, h: 11.52, cats: ['목걸이'] },
       { key: 'helmet', label: '투구', l: 69.01, t: 9.91, w: 15.20, h: 11.52, cats: ['투구'] },
@@ -231,7 +233,7 @@
       return { level: lv, need: EXP_NEED[lv], estimated: false };
     }
     var ZONES = [
-      { id: 'normal', name: '버땅 일반', ac: -55, move: 3,
+      { id: 'normal', name: '버땅 일반', ac: -55, move: 3, /* move = 다음 몬스터까지 칸수 */
         mobs: [
           { name: '바포', size: 'small', hp: 284, exp: 1275, ats: 7.9 },
           { name: '베레스', size: 'small', hp: 287, exp: 1300, ats: 8.0 },
@@ -600,13 +602,25 @@
     function cellsPerSec() {
       return flickerOn() ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
     }
+    function moveCells(zone) {
+      var n = Math.round(Number(zone && zone.move));
+      if (!isFinite(n) || n < 0) n = 0;
+      if (n > 15) n = 15;
+      return n;
+    }
+    function hopSeconds(cells) {
+      var rate = cellsPerSec();
+      return rate > 0 ? cells / rate : 0;
+    }
     function runZone(p, zone) {
       var cycles = [];
+      var cellsOne = moveCells(zone);
+      var hop = hopSeconds(cellsOne);
       var rows = zone.mobs.map(function (mob) {
         var dist = p.swing(zone.ac, mob.size);
         var swings = expectedSwings(dist, mob.hp);
         var combat = p.aps > 0 ? swings / p.aps : Infinity;
-        var cycle = combat + zone.move;
+        var cycle = combat + hop;
         cycles.push(cycle);
         return { mob: mob, swings: swings, combat: combat, dmg: meanOf(dist) * swings };
       });
@@ -620,11 +634,13 @@
       var bar = expNeed(sheet.level);
       return {
         zone: zone,
+        cellsOne: cellsOne,
+        hop: hop,
         hit: p.hit(zone.ac),
         rows: rows,
         kills: kills,
-        moveSec: kills * zone.move,
-        cells: kills * zone.move * cellsPerSec(),
+        moveSec: kills * hop,
+        cells: kills * cellsOne,
         combatSec: kills * avgCombat,
         avgCombat: avgCombat,
         damage: kills * avgHp,
@@ -643,13 +659,13 @@
           '<div class="muted">AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등</div>' +
           '<div class="zone-body"></div>' +
           '<label class="muted move-cap"></label>' +
-          '<input type="range" min="0" max="15" step="0.1" data-zone="' + z.id + '" value="' + z.move + '">' +
+          '<input type="range" min="0" max="15" step="1" data-zone="' + z.id + '" value="' + moveCells(z) + '">' +
           '<div class="zone-mobs"></div></article>';
       }).join('');
       document.querySelectorAll('#zones input[type=range]').forEach(function (el) {
         el.addEventListener('input', function () {
           var z = ZONES.filter(function (x) { return x.id === el.dataset.zone; })[0];
-          z.move = Number(el.value);
+          z.move = moveCells({ move: el.value });
           paint();
         });
       });
@@ -682,7 +698,7 @@
           '<div class="metric"><span>몬스터 타격시간</span><b>' + fmtTime(r.combatSec) + '<br><span class="muted">1마리 ' + r.avgCombat.toFixed(2) + '초</span></b></div>' +
           '<div class="metric"><span>누적 대미지</span><b>' + Math.round(r.damage).toLocaleString('ko-KR') + '<br><span class="muted">처치 HP 합계</span></b></div>' +
           '<div class="metric"><span>경험치 (' + r.level + '레벨)</span><b>+' + r.exp.toFixed(4) + '%<br><span class="muted">' + Math.round(r.expRaw).toLocaleString('ko-KR') + ' EXP' + (r.expEstimated ? ' · 필요량 추산' : '') + '</span></b></div>';
-        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.zone.move.toFixed(1) + '초 · 약 ' + (r.zone.move * cellsPerSec()).toFixed(1) + '칸' + (flickerOn() ? ' · 플리커' : '');
+        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.cellsOne + '칸 · ' + r.hop.toFixed(2) + '초' + (flickerOn() ? ' · 플리커' : '');
         card.querySelector('.zone-mobs').innerHTML =
           '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
           r.rows.map(function (row) {

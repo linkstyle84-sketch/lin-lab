@@ -547,7 +547,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v5.21 · 2026년 12월 12일 13:10</p>
+      <p class="site-ver" title="사이트 반영 버전">v5.22 · 2026년 12월 12일 13:46</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -601,10 +601,6 @@
             <a class="board-link" href="/guide/board.html?b=lab-video">
               <img class="board-ico" src="/guide/board-ui/icon-lab-video.png" alt="">
               <span>도건 실험영상</span>
-            </a>
-            <a class="board-link" href="/guide/board.html?b=lin-video">
-              <img class="board-ico" src="/guide/board-ui/icon-lin-video.png" alt="">
-              <span>린저씨 실험영상</span>
             </a>
             <a class="board-link board-link-2line" href="/guide/board.html?b=feedback">
               <img class="board-ico" src="/guide/board-ui/icon-feedback.png" alt="">
@@ -754,7 +750,7 @@
           }).catch(function () {});
         }
         if (DgMember.connected && DgMember.connected() && DgMember.prefetchBoardList) {
-          var boards = ['tips', 'lab', 'experiment', 'lab-video', 'lin-video', 'free', 'ask', 'feedback'];
+          var boards = ['tips', 'lab', 'experiment', 'lab-video', 'free', 'ask', 'feedback'];
           boards.forEach(function (board, i) {
             window.setTimeout(function () {
               DgMember.prefetchBoardList(board).catch(function () {});

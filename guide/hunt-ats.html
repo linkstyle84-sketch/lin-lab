@@ -144,29 +144,38 @@
       { key: 'ring1', label: '반지좌', cats: ['반지'] },
       { key: 'ring2', label: '반지우', cats: ['반지'] }
     ];
+    /* 인덱스 = 현재 레벨. 값은 다음 레벨까지 필요 EXP. 54레벨부터는 표의 추산. */
+    var EXP_NEED = [0,3,16,50,113,245,485,898,1584,2685,4407,7043,11005,16865,25408,37702,55190,79799,114083,161403,226142,313974,432193,590100,799479,1075145,1435599,1903780,2507936,3282607,4269738,5519907,7093682,9063076,11513098,14543375,18269802,22826176,28365775,35062787,35413415,35774602,36244146,36854552,37648081,38679668,40020732,41764114,44030511,46976827,50807038,55786313,62259370,70674343];
+    var EXP_NEED_ESTIMATE = 450000000;
+    function expNeed(level) {
+      var lv = Math.round(Number(level) || 1);
+      if (lv < 1) lv = 1;
+      if (lv >= EXP_NEED.length) return { level: lv, need: EXP_NEED_ESTIMATE, estimated: true };
+      return { level: lv, need: EXP_NEED[lv], estimated: false };
+    }
     var ZONES = [
       { id: 'normal', name: '버땅 일반', ac: -55, move: 3,
         mobs: [
-          { name: '바포', size: 'large', hp: 281, exp: 0.00360, ats: 7.9 },
-          { name: '베레스', size: 'small', hp: 287, exp: 0.00367, ats: 8.0 },
-          { name: '서큐', size: 'small', hp: 291, exp: 0.00368, ats: 8.1 },
-          { name: '데몬', size: 'large', hp: 329, exp: 0.00410, ats: 9.2 },
-          { name: '레서데몬', size: 'small', hp: 252, exp: 0.00365, ats: 7.1 }
+          { name: '바포', size: 'small', hp: 284, exp: 1275, ats: 7.9 },
+          { name: '베레스', size: 'small', hp: 287, exp: 1300, ats: 8.0 },
+          { name: '서큐', size: 'small', hp: 291, exp: 1303, ats: 8.1 },
+          { name: '데몬', size: 'small', hp: 333, exp: 1452, ats: 9.2 },
+          { name: '레서데몬', size: 'small', hp: 252, exp: 1293, ats: 7.1 }
         ] },
       { id: 'abyss', name: '버땅 심연', ac: -70, move: 3,
         mobs: [
-          { name: '바포', size: 'large', hp: 249, exp: 0.00430, ats: 8.2 },
-          { name: '베레스', size: 'small', hp: 249, exp: 0.00443, ats: 8.1 },
-          { name: '서큐', size: 'small', hp: 255, exp: 0.00430, ats: 8.3 },
-          { name: '데몬', size: 'large', hp: 274, exp: 0.00477, ats: 8.9 },
-          { name: '레서데몬', size: 'small', hp: 215, exp: 0.00430, ats: 7.1 }
+          { name: '바포', size: 'small', hp: 252, exp: 1523, ats: 8.2 },
+          { name: '베레스', size: 'small', hp: 249, exp: 1569, ats: 8.1 },
+          { name: '서큐', size: 'small', hp: 255, exp: 1523, ats: 8.3 },
+          { name: '데몬', size: 'small', hp: 277, exp: 1689, ats: 8.9 },
+          { name: '레서데몬', size: 'small', hp: 215, exp: 1523, ats: 7.1 }
         ] },
       { id: 'temple', name: '그신 1층', ac: -75, move: 3,
         mobs: [
-          { name: '창', size: 'small', hp: 274, exp: 0.00550, ats: 10.1 },
-          { name: '서큐', size: 'small', hp: 239, exp: 0.00550, ats: 8.9 },
-          { name: '날개', size: 'small', hp: 274, exp: 0.00550, ats: 10.1 },
-          { name: '말', size: 'large', hp: 255, exp: 0.00580, ats: 9.6 }
+          { name: '창', size: 'small', hp: 274, exp: 1948, ats: 10.1 },
+          { name: '서큐', size: 'small', hp: 239, exp: 1948, ats: 8.9 },
+          { name: '날개', size: 'large', hp: 271, exp: 1948, ats: 10.1 },
+          { name: '말', size: 'large', hp: 255, exp: 2054, ats: 9.6 }
         ] }
     ];
     var LIZ = ['리자드맨의 갑옷', '리자드맨의 부츠', '리자드맨의 장갑'];
@@ -523,6 +532,8 @@
       var avgDmg = rows.reduce(function (a, r) { return a + r.dmg; }, 0) / rows.length;
       var avgExp = rows.reduce(function (a, r) { return a + r.mob.exp; }, 0) / rows.length;
       var avgHp = rows.reduce(function (a, r) { return a + r.mob.hp; }, 0) / rows.length;
+      var gained = kills * avgExp;
+      var bar = expNeed(sheet.level);
       return {
         zone: zone,
         hit: p.hit(zone.ac),
@@ -534,7 +545,10 @@
         avgCombat: avgCombat,
         damage: kills * avgHp,
         rolled: kills * avgDmg,
-        exp: kills * avgExp
+        expRaw: gained,
+        exp: bar.need ? gained / bar.need * 100 : 0,
+        level: bar.level,
+        expEstimated: bar.estimated
       };
     }
     function ensureZones() {
@@ -583,12 +597,12 @@
           '<div class="metric"><span>총 이동시간</span><b>' + fmtTime(r.moveSec) + '<br><span class="muted">' + Math.round(r.cells).toLocaleString('ko-KR') + '칸</span></b></div>' +
           '<div class="metric"><span>몬스터 타격시간</span><b>' + fmtTime(r.combatSec) + '<br><span class="muted">1마리 ' + r.avgCombat.toFixed(2) + '초</span></b></div>' +
           '<div class="metric"><span>누적 대미지</span><b>' + Math.round(r.damage).toLocaleString('ko-KR') + '<br><span class="muted">처치 HP 합계</span></b></div>' +
-          '<div class="metric"><span>경험치 (40레벨)</span><b>+' + r.exp.toFixed(4) + '%</b></div>';
+          '<div class="metric"><span>경험치 (' + r.level + '레벨)</span><b>+' + r.exp.toFixed(4) + '%<br><span class="muted">' + Math.round(r.expRaw).toLocaleString('ko-KR') + ' EXP' + (r.expEstimated ? ' · 필요량 추산' : '') + '</span></b></div>';
         card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.zone.move.toFixed(1) + '초 · 약 ' + (r.zone.move * CELLS_PER_SEC).toFixed(1) + '칸';
         card.querySelector('.zone-mobs').innerHTML =
-          '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
+          '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
           r.rows.map(function (row) {
-            return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작은') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
+            return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작은') + '</td><td>' + row.mob.exp.toLocaleString('ko-KR') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
           }).join('') + '</tbody></table>';
       });
       paintCmp(results);
@@ -602,7 +616,7 @@
         '<h2>사냥터 비교 · 1시간</h2>' +
         '<div class="row"><select id="cmp-a">' + opts + '</select><b>−</b><select id="cmp-b">' + opts + '</select></div>' +
         '<div id="cmp-body"></div>' +
-        '<p class="muted">HP는 +9 요정족 단검 한 자루(쌍단검 아님), 명중 +87, 언데드 30~51 / 큰 30~50, 사냥터 AC 명중률로 실측 타수를 역산한 값입니다. 데몬·바포·그신 말은 큰 대상, 나머지는 작은 대상입니다. 경험치는 도적 40레벨 실측입니다.</p>';
+        '<p class="muted">경험치 %는 몬스터 실제 EXP를, 설정한 레벨에서 다음 레벨까지 필요한 경험치로 나눈 값입니다. 1~53레벨은 클래식 경험치 표, 54레벨부터는 표의 추산 4억 5천만 EXP입니다. 심연 베레스는 경험치 표에 없어 40레벨 실측 0.00443%로 1,569 EXP를 넣었습니다. 그신 날개·말은 큰 대상이고 나머지 측정 몬스터는 작은 대상입니다.</p>';
       document.getElementById('cmp-a').value = prevA;
       document.getElementById('cmp-b').value = prevB;
       function draw() {
@@ -616,11 +630,12 @@
           ['타격시간(초)', a.combatSec, b.combatSec, 0, '초', -1],
           ['1마리 평균 타격(초)', a.avgCombat, b.avgCombat, 2, '초', -1],
           ['누적 대미지', a.damage, b.damage, 0, '', 1],
-          ['경험치 %p', a.exp, b.exp, 4, '%p', 1]
+          ['경험치 ' + a.level + '레벨 %p', a.exp, b.exp, 4, '%p', 1],
+          ['획득 EXP', a.expRaw, b.expRaw, 0, '', 1]
         ];
         var expGap = a.exp - b.exp;
-        var who = Math.abs(expGap) < 0.00005 ? '두 사냥터 경험치가 같습니다.' :
-          (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.';
+        var who = Math.abs(expGap) < 0.00005 ? (a.level + '레벨 기준 두 사냥터 경험치가 같습니다.') :
+          (a.level + '레벨 기준 ' + (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.');
         document.getElementById('cmp-body').innerHTML =
           '<p class="banner">' + esc(who) + '</p>' +
           '<table><thead><tr><th>항목</th><th>' + esc(a.zone.name) + '</th><th>' + esc(b.zone.name) + '</th><th>A − B</th></tr></thead><tbody>' +

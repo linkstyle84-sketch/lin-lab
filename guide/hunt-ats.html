@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATS 사냥 시뮬레이터 | 도건 린클 연구소</title>
+  <link rel="stylesheet" href="topnav.css?v=1">
+  <style>
+    :root {
+      --bg: #0c0a08; --ink: #f6edd6; --muted: #cbb994; --gold: #e4c36a;
+      --line: rgba(228, 195, 106, 0.28); --panel: #1a1612; --good: #9fdfb0; --bad: #ff9b8a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Malgun Gothic", sans-serif; }
+    a { color: var(--gold); }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 14px 48px; }
+    h1 { margin: 8px 0 4px; font-size: 26px; color: var(--gold); }
+    .lead { color: var(--muted); margin: 0 0 14px; }
+    .gate, .panel, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .btn {
+      border: 1px solid var(--line); background: rgba(228, 195, 106, 0.1); color: var(--ink);
+      border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 800; cursor: pointer;
+    }
+    button.primary { color: #1a1408; background: var(--gold); }
+    button:hover { border-color: var(--gold); }
+    .note { color: #e7c56a; font-size: 13px; }
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    label.stat { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; }
+    input[type="number"], select, input[type="search"] {
+      background: #0d0b09; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+    }
+    input[type="number"] { width: 84px; }
+    .slots { display: grid; gap: 6px; margin-top: 8px; }
+    .slot { display: grid; grid-template-columns: 64px 1fr auto; gap: 6px; align-items: center; }
+    .slot b { color: var(--muted); font-weight: 700; }
+    .enc { display: flex; gap: 4px; align-items: center; }
+    .enc button { padding: 2px 8px; }
+    .buffs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 220px; overflow: auto; }
+    .buffs button { width: 36px; height: 36px; padding: 2px; background: #0d0b09; }
+    .buffs button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .buffs img { width: 28px; height: 28px; image-rendering: pixelated; display: block; }
+    .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 8px; font-weight: 800; }
+    .spec span { color: var(--muted); font-weight: 700; }
+    .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 980px) { .zones { grid-template-columns: 1fr; } }
+    .zone h2 { margin: 0 0 6px; font-size: 18px; color: var(--gold); }
+    .zone.win { box-shadow: 0 0 0 1px var(--gold); }
+    .metric { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; }
+    .metric b { text-align: right; }
+    input[type="range"] { width: 100%; accent-color: var(--gold); }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 4px 3px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .cmp { margin-top: 12px; }
+    .cmp h2 { margin: 0 0 8px; color: var(--gold); }
+    .up { color: var(--good); } .down { color: var(--bad); }
+    .banner { font-size: 18px; font-weight: 900; margin: 8px 0; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 20; }
+    .modal[hidden] { display: none; }
+    .modal .box { width: min(520px, 94vw); max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 12px; }
+    .pick { display: block; width: 100%; text-align: left; margin: 3px 0; background: #0d0b09; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="site-topnav" aria-label="바로가기">
+      <a href="/">홈</a><span class="sep">·</span>
+      <a href="character.html">내 캐릭터</a><span class="sep">·</span>
+      <a href="/dps/">무기DPS</a>
+    </nav>
+    <h1>ATS 사냥 시뮬레이터</h1>
+    <p class="lead">버땅 일반 · 버땅 심연 · 그신 1층을 1시간 기준으로 비교합니다. 여기서 바꾼 무기·방어구·버프·인형·스탯은 <b>내 캐릭터에 저장되지 않습니다.</b></p>
+    <div id="need-login" class="gate" hidden>
+      <p>이 시뮬레이터는 회원만 사용할 수 있습니다. 회원가입 후 로그인해 주세요.</p>
+      <p class="row"><a class="btn" href="join.html#join">회원가입</a><a class="btn" href="join.html#login">로그인</a></p>
+    </div>
+    <div id="app" hidden>
+      <div class="layout">
+        <section class="card" id="editor">
+          <div class="row">
+            <button type="button" class="primary" id="btn-load">내 캐릭터 불러오기</button>
+            <span class="muted" id="who">대표 캐릭터를 불러오세요</span>
+          </div>
+          <p class="note" id="load-msg"></p>
+          <div id="editor-body" hidden>
+            <label class="stat">레벨 <input id="level" type="number" min="1" max="99"></label>
+            <label class="stat">STR <input id="str" type="number" min="1" max="60"></label>
+            <label class="stat">DEX <input id="dex" type="number" min="1" max="60"></label>
+            <p class="muted">STR·DEX는 내 캐릭터 입력값입니다. 엘릭서와 레벨 보너스는 이 숫자에 이미 들어 있고, 장비·버프 스탯은 유효 STR에 따로 더합니다.</p>
+            <label class="stat">변신
+              <select id="transform"></select>
+            </label>
+            <label class="stat">인형
+              <select id="doll"></select>
+            </label>
+            <div class="slots" id="slots"></div>
+            <p class="muted" style="margin:10px 0 0">버프 (눌러서 켜고 끕니다)</p>
+            <div class="buffs" id="buffs"></div>
+            <div class="spec" id="spec"></div>
+          </div>
+        </section>
+        <section>
+          <div class="zones" id="zones"></div>
+          <section class="card cmp" id="cmp"></section>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="modal" hidden>
+    <div class="box">
+      <div class="row" style="justify-content:space-between">
+        <b id="modal-title">장비</b>
+        <button type="button" id="modal-close">닫기</button>
+      </div>
+      <input id="modal-q" type="search" placeholder="이름 검색" style="width:100%;margin:8px 0">
+      <button type="button" class="pick" id="modal-clear">장착 해제</button>
+      <div id="modal-list"></div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="member-config.js"></script>
+  <script src="member.js?v=83"></script>
+  <script src="db-combat.js"></script>
+  <script src="db-buffs.js?v=20261211b"></script>
+  <script src="db-dolls.js"></script>
+  <script src="db-transforms.js"></script>
+  <script src="db-gear.js?v=20260508pouch"></script>
+  <script>
+    var CELLS_PER_SEC = 15 / 5.24;
+    var SLOTS = [
+      { key: 'weapon', label: '무기', cats: ['단검', '한손검', '양손검', '창', '둔기', '활', '지팡이'] },
+      { key: 'shield', label: '보조', cats: ['방패', '가더', '파우치', '단검'] },
+      { key: 'helmet', label: '투구', cats: ['투구'] },
+      { key: 'armor', label: '갑옷', cats: ['갑옷'] },
+      { key: 'shirt', label: '티', cats: ['티셔츠'] },
+      { key: 'cloak', label: '망토', cats: ['망토'] },
+      { key: 'gloves', label: '장갑', cats: ['장갑'] },
+      { key: 'boots', label: '신발', cats: ['부츠'] },
+      { key: 'belt', label: '벨트', cats: ['벨트'] },
+      { key: 'necklace', label: '목걸이', cats: ['목걸이'] },
+      { key: 'ring1', label: '반지좌', cats: ['반지'] },
+      { key: 'ring2', label: '반지우', cats: ['반지'] }
+    ];
+    var ZONES = [
+      { id: 'normal', name: '버땅 일반', ac: -55, move: 3,
+        mobs: [
+          { name: '바포', size: 'large', hp: 281, exp: 0.00360, ats: 7.9 },
+          { name: '베레스', size: 'small', hp: 287, exp: 0.00367, ats: 8.0 },
+          { name: '서큐', size: 'small', hp: 291, exp: 0.00368, ats: 8.1 },
+          { name: '데몬', size: 'large', hp: 329, exp: 0.00410, ats: 9.2 },
+          { name: '레서데몬', size: 'small', hp: 252, exp: 0.00365, ats: 7.1 }
+        ] },
+      { id: 'abyss', name: '버땅 심연', ac: -70, move: 3,
+        mobs: [
+          { name: '바포', size: 'large', hp: 249, exp: 0.00430, ats: 8.2 },
+          { name: '베레스', size: 'small', hp: 249, exp: 0.00443, ats: 8.1 },
+          { name: '서큐', size: 'small', hp: 255, exp: 0.00430, ats: 8.3 },
+          { name: '데몬', size: 'large', hp: 274, exp: 0.00477, ats: 8.9 },
+          { name: '레서데몬', size: 'small', hp: 215, exp: 0.00430, ats: 7.1 }
+        ] },
+      { id: 'temple', name: '그신 1층', ac: -75, move: 3,
+        mobs: [
+          { name: '창', size: 'small', hp: 274, exp: 0.00550, ats: 10.1 },
+          { name: '서큐', size: 'small', hp: 239, exp: 0.00550, ats: 8.9 },
+          { name: '날개', size: 'small', hp: 274, exp: 0.00550, ats: 10.1 },
+          { name: '말', size: 'large', hp: 255, exp: 0.00580, ats: 9.6 }
+        ] }
+    ];
+    var LIZ = ['리자드맨의 갑옷', '리자드맨의 부츠', '리자드맨의 장갑'];
+    var SET_BONUS = [
+      { n: ['난쟁이족 철 투구', '난쟁이족 망토', '난쟁이족 둥근 방패'], fx: 'AC -1, 최대 HP +5' },
+      { n: ['오크족 투구', '오크족 고리 갑옷', '오크족 망토', '우럭하이 방패'], fx: 'AC -3' },
+      { n: ['가죽모자', '가죽조끼', '가죽샌달', '가죽방패'], fx: 'AC -3' },
+      { n: ['징박은 가죽모자', '징박은 가죽조끼', '징박은 가죽샌달', '징박은 가죽방패'], fx: 'AC -3' },
+      { n: ['해골투구', '뼈갑옷', '골각방패'], fx: 'AC -2, 최대 HP +10' },
+      { n: ['강철 면갑', '강철 판금 갑옷', '강철 부츠', '강철 장갑', '강철 방패'], fx: 'AC -3' },
+      { n: ['마법사 모자', '마법사 옷'], fx: 'MP회복 +1, 최대 MP +50' },
+      { n: ['데스나이트의 투구', '데스나이트의 갑옷', '데스나이트의 부츠', '데스나이트의 장갑'], fx: 'AC -4' },
+      { n: ['푸른 해적 두건', '푸른 해적 가죽갑옷', '푸른 해적 부츠', '푸른 해적 장갑'], fx: 'INT +1, AC -1, 최대 HP +10' },
+      { n: ['반왕의 투구', '반왕의 갑옷', '반왕의 부츠', '반왕의 건틀릿'], fx: 'HP회복 +7, AC -3' },
+      { n: ['케레니스의 서클릿', '케레니스의 로브', '케레니스의 부츠', '케레니스의 장갑'], fx: 'MP회복 +12, AC -2, 최대 MP +100' },
+      { n: ['커츠의 투구', '커츠의 갑옷', '커츠의 부츠', '커츠의 장갑'], fx: 'AC -4' },
+      { n: ['짙푸른 해적 두건', '짙푸른 해적 가죽갑옷', '짙푸른 해적 부츠', '짙푸른 해적 장갑'], fx: 'AC -7' },
+      { n: ['리자드맨의 투구'].concat(LIZ), fx: 'SP +1, 근거리 대미지 +1, 원거리 대미지 +1, AC -2' },
+      { n: ['리자드맨의 검사 투구'].concat(LIZ), fx: '올스탯 +1, AC -2' },
+      { n: ['리자드맨의 궁수 투구'].concat(LIZ), fx: '올스탯 +1, AC -2' },
+      { n: ['리자드맨의 마법사 투구'].concat(LIZ), fx: '올스탯 +1, AC -2' },
+      { n: ['항마의 반지', '항마의 목걸이', '항마의 벨트'], fx: 'MR +5' },
+      { n: ['멸마의 반지', '멸마의 목걸이', '멸마의 벨트'], fx: 'MR +10' },
+      { n: ['수호의 반지', '수호의 목걸이', '수호의 벨트'], fx: 'AC -1' }
+    ];
+    var sheet = null;
+    var cls = '';
+    var hitDb = null;
+    var apsDb = null;
+    var editKey = '';
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+    function gearName(g) {
+      if (!g) return '';
+      return typeof g === 'string' ? g : (g.name || g.n || '');
+    }
+    function numInput(id) {
+      var n = Number(document.getElementById(id).value);
+      return Number.isFinite(n) ? n : 0;
+    }
+    function growth(table, which, value) {
+      var row = table && table[String(Math.trunc(Number(value)) || 0)];
+      if (!row) return { dmg: 0, acc: 0 };
+      if (which === '기사') return { dmg: Number(row.knightDmg) || 0, acc: Number(row.knightAcc) || 0 };
+      return { dmg: Number(row.elfDmg) || 0, acc: Number(row.elfAcc) || 0 };
+    }
+    function findWeapon(name, enchant) {
+      var db = window.DBCOMBAT;
+      if (!db || !name) return null;
+      var w = db.weapons[String(Number(enchant) || 0) + ' ' + name] || db.weapons['0 ' + name];
+      if (w) return w;
+      var srcs = [window.DBGEAR || {}, window.DBITEMS || {}];
+      for (var s = 0; s < srcs.length; s++) {
+        var keys = Object.keys(srcs[s]);
+        for (var i = 0; i < keys.length; i++) {
+          var it = srcs[s][keys[i]];
+          if (it && it.n === name && Array.isArray(it.s) && it.s.length >= 2) {
+            return { n: name, t: it.c || '한손검', s: it.s[0], l: it.s[1], a: 0, u: 0, f: 0, spell: 0, m: it.m || '', ne: false };
+          }
+        }
+      }
+      return null;
+    }
+    function optOf(g) {
+      if (!g || typeof g !== 'object') {
+        var name = gearName(g);
+        if (!name) return '';
+        var src = window.DBGEAR || {};
+        var ids = Object.keys(src);
+        for (var i = 0; i < ids.length; i++) if (src[ids[i]] && src[ids[i]].n === name) {
+          var o = src[ids[i]].o;
+          return Array.isArray(o) ? o.join(', ') : String(o || '');
+        }
+        return '';
+      }
+      var opt = g.opt || g.o || '';
+      if (Array.isArray(opt)) return opt.filter(Boolean).join(', ');
+      if (opt) return String(opt);
+      return optOf(gearName(g));
+    }
+    function classOpt(opt) {
+      return String(opt || '').split(',').map(function (part) {
+        var m = part.match(/^\s*(군주|기사|요정|마법사|도적)\s*착용\s*시\s*(.+?)\s*(?:보너스\s*)?([+-]\d+)\s*$/);
+        if (!m) return part;
+        return m[1] === cls ? (' ' + m[2] + ' ' + m[3]) : '';
+      }).filter(function (p) { return p.trim(); }).join(',');
+    }
+    function setTexts() {
+      var names = SLOTS.map(function (s) { return gearName(sheet.gear[s.key]); }).filter(Boolean);
+      var out = [];
+      SET_BONUS.forEach(function (set) {
+        if (set.n.every(function (n) { return names.indexOf(n) !== -1; })) {
+          out.push(set.fx.replace(/올스탯\s*\+(\d+)/, function (_, v) {
+            return ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].map(function (k) { return k + ' +' + v; }).join(', ');
+          }));
+        }
+      });
+      return out;
+    }
+    function optSum(label, includeWeapon) {
+      var re = new RegExp('(?:^|,)\\s*' + label + '\\s*([+-]\\d+)', 'g');
+      var sum = 0;
+      function eat(text, weapon) {
+        if (weapon && !includeWeapon) return;
+        var m;
+        re.lastIndex = 0;
+        while ((m = re.exec(classOpt(text)))) sum += Number(m[1]) || 0;
+      }
+      SLOTS.forEach(function (s) {
+        eat(optOf(sheet.gear[s.key]), s.key === 'weapon');
+      });
+      setTexts().forEach(function (t) { eat(t, false); });
+      return sum;
+    }
+    function buffKind(b) {
+      if (!b) return 'any';
+      if (b.melee) return 'melee';
+      if (b.group === 'elf_ranged' || b.pickOne === 'elf_ranged') return 'ranged';
+      var note = String(b.note || '').replace(/\s+/g, '');
+      var melee = note.indexOf('근거리') >= 0 || note.indexOf('근/원') >= 0;
+      var ranged = note.indexOf('원거리') >= 0 || note.indexOf('근/원') >= 0;
+      if (melee && ranged) return 'any';
+      if (ranged) return 'ranged';
+      if (melee) return 'melee';
+      return 'any';
+    }
+    function buffAllowed(b) {
+      if (!b || !b.i) return false;
+      var scope = b.scope || 'common';
+      if (scope === 'victim') return false;
+      if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주';
+      if (scope === 'thief') return cls === '도적';
+      if (cls === '기사') return scope === 'common' || scope === 'knight';
+      if (cls === '요정') return scope === 'elf' || (scope === 'common' && !({ '브레스오브파이어': 1, '버서커스': 1 }[b.id]));
+      return scope === 'common';
+    }
+    function dollOf() {
+      var raw = sheet.gear && sheet.gear.doll;
+      var id = !raw ? '' : (typeof raw === 'string' ? raw : (raw.id || ''));
+      var list = window.DBDOLLS || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+    function readStats() {
+      sheet.level = numInput('level');
+      sheet.str = numInput('str');
+      sheet.dex = numInput('dex');
+      sheet.transform = document.getElementById('transform').value || '';
+      var dollId = document.getElementById('doll').value;
+      if (!dollId) sheet.gear.doll = '';
+      else {
+        var d = (window.DBDOLLS || []).filter(function (x) { return x.id === dollId; })[0];
+        sheet.gear.doll = d ? { id: d.id, name: d.n, icon: d.i || '' } : '';
+      }
+    }
+    function effStat(id) {
+      var base = Number(sheet[id]) || 0;
+      var gear = id === 'str' ? optSum('STR', true) : (id === 'dex' ? optSum('DEX', true) : 0);
+      var buff = 0;
+      (window.DBBUFFS || []).forEach(function (b) {
+        if (!sheet.buffs[b.id] || !buffAllowed(b)) return;
+        if (id === 'str') buff += Number(b.str) || 0;
+        if (id === 'dex') buff += Number(b.dex) || 0;
+        if (b.rankStat && ((cls === '요정' && id === 'dex') || (cls !== '요정' && cls !== '마법사' && id === 'str'))) buff += Number(b.rankStat) || 1;
+      });
+      return base + gear + buff;
+    }
+    function lookupHit(ac, acc) {
+      var row = hitDb && hitDb[String(ac)];
+      if (!row) return 0.95;
+      var keys = Object.keys(row).map(Number);
+      var lo = Math.min.apply(null, keys);
+      var hi = Math.max.apply(null, keys);
+      var v = row[String(Math.min(hi, Math.max(lo, Math.round(acc))))];
+      return (v == null ? 95 : Number(v)) / 100;
+    }
+    function lookupAps(transform, type) {
+      var row = apsDb && apsDb[transform || '노변신'];
+      if (!row && transform) row = apsDb && apsDb['Lv1 ' + transform];
+      if (!row) row = apsDb && apsDb['노변신'];
+      if (!row) return 0;
+      var key = (cls === '요정' ? '요정_' : '기사_') + type;
+      return Number(row[key]) || 0;
+    }
+    function side(w, enchant) {
+      var blocked = !!(w && w.ne);
+      var enc = blocked ? 0 : Math.max(0, Number(enchant) || 0);
+      var tier = blocked ? 0 : (enc >= 11 ? 5 : enc >= 10 ? 2 : 0);
+      var mat = (w && w.m) || '';
+      var undeadBase = 0;
+      if (w && w.t !== '활') {
+        if (mat === '은' || mat === '미스릴' || mat === '오리하루콘') undeadBase = (Number(w.u) || 0) > 0 ? Number(w.u) : 10;
+        else undeadBase = Number(w.u) || 0;
+      }
+      return { w: w, enc: enc, tier: tier, undeadBase: undeadBase, acc: Number(w && w.a) || 0, flat: Number(w && w.f) || 0, spell: Number(w && w.spell) || 0 };
+    }
+    function profile() {
+      if (!sheet) return null;
+      readStats();
+      var combatCls = cls === '요정' ? '요정' : '기사';
+      var wName = gearName(sheet.gear.weapon);
+      var wEnc = Number(sheet.weaponEnchant) || 0;
+      if (sheet.gear.weapon && typeof sheet.gear.weapon === 'object') wEnc = Number(sheet.gear.weapon.enchant) || wEnc;
+      var w = findWeapon(wName, wEnc);
+      if (!w || w.t === '활' || w.t === '지팡이') return { error: '근거리 무기를 장착해 주세요.' };
+      var melee = true;
+      var isBow = false;
+      var str = effStat('str');
+      var dex = effStat('dex');
+      var level = Math.max(1, Number(sheet.level) || 1);
+      var levelRow = growth(window.DBCOMBAT.levels, combatCls, level);
+      var statValue = combatCls === '기사' ? str : (isBow ? dex : str);
+      var statCls = (cls === '요정' && melee) ? '기사' : combatCls;
+      var statRow = growth(window.DBCOMBAT.stats, statCls, statValue);
+      var levelDmg = 0;
+      if (cls !== '군주') levelDmg = combatCls === '기사' ? levelRow.dmg : 0;
+      var buff = { dmg: 0, acc: 0, meleeDmg: 0, meleeAcc: 0, undead: 0, maxDice: false };
+      (window.DBBUFFS || []).forEach(function (b) {
+        if (!sheet.buffs[b.id] || !buffAllowed(b)) return;
+        var kind = buffKind(b);
+        var dmg = Number(b.dmg) || 0;
+        var acc = Number(b.acc) || 0;
+        if (kind === 'melee') { buff.meleeDmg += dmg; buff.meleeAcc += acc; if (b.maxDice) buff.maxDice = true; }
+        else if (kind === 'ranged') { /* 근거리 무기에는 원거리 버프를 넣지 않음 */ }
+        else { buff.dmg += dmg; buff.acc += acc; }
+        buff.undead += Number(b.undead) || 0;
+      });
+      var doll = dollOf();
+      if (doll) {
+        buff.dmg += Number(doll.dmg) || 0;
+        buff.acc += Number(doll.acc) || 0;
+        buff.meleeDmg += Number(doll.meleeDmg) || 0;
+        buff.meleeAcc += Number(doll.meleeAcc) || 0;
+      }
+      var main = side(w, wEnc);
+      var undeadMax = (main.undeadBase + buff.undead) > 0 ? main.undeadBase + buff.undead + main.enc : 0;
+      var extra = main.flat + main.enc + main.tier + main.spell + buff.dmg + buff.meleeDmg + optSum('근거리 대미지', false) + levelDmg + (statRow.dmg || 0);
+      var acc = main.acc + main.enc + buff.acc + buff.meleeAcc + optSum('근거리 명중', false) + levelRow.acc + (statRow.acc || 0);
+      var off = null;
+      var offName = gearName(sheet.gear.shield);
+      var offW = findWeapon(offName, sheet.gear.shield && sheet.gear.shield.enchant);
+      if (cls === '도적' && sheet.buffs['듀얼대거'] && offW && offW.t === '단검' && w.t === '단검' && !/파우치/.test(offName)) {
+        var offEnc = Number(sheet.gear.shield.enchant) || 0;
+        var o = side(offW, offEnc);
+        var oUndead = (o.undeadBase + buff.undead) > 0 ? o.undeadBase + buff.undead + o.enc : 0;
+        off = {
+          diceS: Number(offW.s) || 1,
+          diceL: Number(offW.l) || Number(offW.s) || 1,
+          extra: o.flat + o.enc + o.tier + o.spell + buff.dmg + buff.meleeDmg + optSum('근거리 대미지', false) + levelDmg + (statRow.dmg || 0),
+          acc: o.acc + o.enc + buff.acc + buff.meleeAcc + optSum('근거리 명중', false) + levelRow.acc + (statRow.acc || 0),
+          undeadMax: oUndead
+        };
+      }
+      var lv = level;
+      var dual = off ? Math.min(0.23, lv < 15 ? 0.15 : 0.15 + Math.floor((lv - 15) / 5) * 0.01) : 0;
+      var aps = lookupAps(sheet.transform || '노변신', w.t);
+      function connect(dice, extraN, undead, hit) {
+        var dLo = buff.maxDice ? dice : 1;
+        var uLo = undead > 0 ? 1 : 0;
+        var uHi = undead > 0 ? undead : 0;
+        var nd = dice - dLo + 1;
+        var nu = undead > 0 ? (uHi - uLo + 1) : 1;
+        var n = nd * nu;
+        var out = [];
+        for (var d = dLo; d <= dice; d++) {
+          for (var u = uLo; u <= uHi; u++) {
+            var v = Math.max(0, d + u + extraN);
+            out[v] = (out[v] || 0) + 1 / n;
+          }
+        }
+        return { dist: out, hit: hit };
+      }
+      function swing(ac, size) {
+        var dice = size === 'large' ? (Number(w.l) || Number(w.s) || 1) : (Number(w.s) || 1);
+        var mainHit = lookupHit(ac, acc);
+        var mainD = connect(dice, extra, undeadMax, mainHit);
+        var out = [];
+        function add(i, p) { out[i] = (out[i] || 0) + p; }
+        if (!off) {
+          add(0, 1 - mainHit);
+          mainD.dist.forEach(function (p, i) { if (p) add(i, p * mainHit); });
+          return out;
+        }
+        var offDice = size === 'large' ? off.diceL : off.diceS;
+        var offHit = lookupHit(ac, off.acc);
+        var pSub = dual * offHit;
+        var subD = connect(offDice, off.extra, off.undeadMax, offHit);
+        add(0, (1 - mainHit) * (1 - pSub));
+        mainD.dist.forEach(function (p, i) { if (p) add(i, p * mainHit * (1 - pSub)); });
+        subD.dist.forEach(function (p, i) { if (p) add(i, p * pSub * (1 - mainHit)); });
+        mainD.dist.forEach(function (p, i) {
+          if (!p) return;
+          subD.dist.forEach(function (q, j) { if (q) add(i + j, p * q * mainHit * pSub); });
+        });
+        return out;
+      }
+      var lo = (buff.maxDice ? Number(w.s) : 1) + extra + (undeadMax > 0 ? 1 : 0);
+      var hiS = (Number(w.s) || 1) + extra + undeadMax;
+      var hiL = (Number(w.l) || Number(w.s) || 1) + extra + undeadMax;
+      return {
+        error: '',
+        label: (wEnc ? ('+' + wEnc + ' ') : '') + wName + (off ? ' · 쌍단검' : ''),
+        acc: acc,
+        extra: extra,
+        aps: aps,
+        range: Math.round(lo) + '~' + Math.round(hiS) + ' / 큰 ' + Math.round(lo) + '~' + Math.round(hiL),
+        hit: function (ac) { return lookupHit(ac, acc); },
+        swing: swing
+      };
+    }
+    function expectedSwings(dist, hp) {
+      var p0 = dist[0] || 0;
+      if (p0 >= 0.999) return Infinity;
+      var f = new Float64Array(hp + 1);
+      for (var h = 1; h <= hp; h++) {
+        var s = 1;
+        for (var x = 1; x < dist.length; x++) {
+          var p = dist[x];
+          if (p) s += p * (h > x ? f[h - x] : 0);
+        }
+        f[h] = s / (1 - p0);
+      }
+      return f[hp];
+    }
+    function meanOf(dist) {
+      var m = 0;
+      dist.forEach(function (p, i) { if (p) m += p * i; });
+      return m;
+    }
+    function fmtTime(sec) {
+      sec = Math.max(0, sec);
+      var m = Math.floor(sec / 60);
+      var s = Math.round(sec - m * 60);
+      if (s === 60) { m += 1; s = 0; }
+      return m + '분 ' + s + '초';
+    }
+    function runZone(p, zone) {
+      var cycles = [];
+      var rows = zone.mobs.map(function (mob) {
+        var dist = p.swing(zone.ac, mob.size);
+        var swings = expectedSwings(dist, mob.hp);
+        var combat = p.aps > 0 ? swings / p.aps : Infinity;
+        var cycle = combat + zone.move;
+        cycles.push(cycle);
+        return { mob: mob, swings: swings, combat: combat, dmg: meanOf(dist) * swings };
+      });
+      var avgCycle = cycles.reduce(function (a, b) { return a + b; }, 0) / cycles.length;
+      var kills = avgCycle > 0 ? 3600 / avgCycle : 0;
+      var avgCombat = rows.reduce(function (a, r) { return a + r.combat; }, 0) / rows.length;
+      var avgDmg = rows.reduce(function (a, r) { return a + r.dmg; }, 0) / rows.length;
+      var avgExp = rows.reduce(function (a, r) { return a + r.mob.exp; }, 0) / rows.length;
+      var avgHp = rows.reduce(function (a, r) { return a + r.mob.hp; }, 0) / rows.length;
+      return {
+        zone: zone,
+        hit: p.hit(zone.ac),
+        rows: rows,
+        kills: kills,
+        moveSec: kills * zone.move,
+        cells: kills * zone.move * CELLS_PER_SEC,
+        combatSec: kills * avgCombat,
+        avgCombat: avgCombat,
+        damage: kills * avgHp,
+        rolled: kills * avgDmg,
+        exp: kills * avgExp
+      };
+    }
+    function ensureZones() {
+      if (document.getElementById('zone-normal')) return;
+      document.getElementById('zones').innerHTML = ZONES.map(function (z) {
+        return '<article class="card zone" id="zone-' + z.id + '">' +
+          '<h2>' + esc(z.name) + '</h2>' +
+          '<div class="muted">AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등</div>' +
+          '<div class="zone-body"></div>' +
+          '<label class="muted move-cap"></label>' +
+          '<input type="range" min="0" max="15" step="0.1" data-zone="' + z.id + '" value="' + z.move + '">' +
+          '<div class="zone-mobs"></div></article>';
+      }).join('');
+      document.querySelectorAll('#zones input[type=range]').forEach(function (el) {
+        el.addEventListener('input', function () {
+          var z = ZONES.filter(function (x) { return x.id === el.dataset.zone; })[0];
+          z.move = Number(el.value);
+          paint();
+        });
+      });
+    }
+    function paint() {
+      if (!sheet) return;
+      var p = profile();
+      var spec = document.getElementById('spec');
+      if (p.error) {
+        spec.innerHTML = '<span>' + esc(p.error) + '</span>';
+        return;
+      }
+      spec.innerHTML =
+        '<div><span>무기</span><br>' + esc(p.label) + '</div>' +
+        '<div><span>공속</span><br>' + (p.aps ? p.aps.toFixed(3) : '—') + '</div>' +
+        '<div><span>합계 추타</span><br>+' + p.extra + '</div>' +
+        '<div><span>합계 명중</span><br>+' + p.acc + '</div>' +
+        '<div><span>언데드 범위</span><br>' + esc(p.range) + '</div>' +
+        '<div><span>유효 STR</span><br>' + effStat('str') + '</div>';
+      ensureZones();
+      var results = ZONES.map(function (z) { return runZone(p, z); });
+      var best = results.slice().sort(function (a, b) { return b.exp - a.exp; })[0];
+      results.forEach(function (r) {
+        var card = document.getElementById('zone-' + r.zone.id);
+        card.className = 'card zone' + (r.zone.id === best.zone.id ? ' win' : '');
+        card.querySelector('.zone-body').innerHTML =
+          '<div class="metric"><span>명중률</span><b>' + (r.hit * 100).toFixed(1) + '%</b></div>' +
+          '<div class="metric"><span>몬스터 처치수</span><b>' + Math.round(r.kills).toLocaleString('ko-KR') + '마리</b></div>' +
+          '<div class="metric"><span>총 이동시간</span><b>' + fmtTime(r.moveSec) + '<br><span class="muted">' + Math.round(r.cells).toLocaleString('ko-KR') + '칸</span></b></div>' +
+          '<div class="metric"><span>몬스터 타격시간</span><b>' + fmtTime(r.combatSec) + '<br><span class="muted">1마리 ' + r.avgCombat.toFixed(2) + '초</span></b></div>' +
+          '<div class="metric"><span>누적 대미지</span><b>' + Math.round(r.damage).toLocaleString('ko-KR') + '<br><span class="muted">처치 HP 합계</span></b></div>' +
+          '<div class="metric"><span>경험치 (40레벨)</span><b>+' + r.exp.toFixed(4) + '%</b></div>';
+        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.zone.move.toFixed(1) + '초 · 약 ' + (r.zone.move * CELLS_PER_SEC).toFixed(1) + '칸';
+        card.querySelector('.zone-mobs').innerHTML =
+          '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
+          r.rows.map(function (row) {
+            return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작은') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      });
+      paintCmp(results);
+    }
+    function paintCmp(results) {
+      var box = document.getElementById('cmp');
+      var opts = ZONES.map(function (z) { return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
+      var prevA = (document.getElementById('cmp-a') || {}).value || 'normal';
+      var prevB = (document.getElementById('cmp-b') || {}).value || 'temple';
+      box.innerHTML =
+        '<h2>사냥터 비교 · 1시간</h2>' +
+        '<div class="row"><select id="cmp-a">' + opts + '</select><b>−</b><select id="cmp-b">' + opts + '</select></div>' +
+        '<div id="cmp-body"></div>' +
+        '<p class="muted">HP는 +9 요정족 단검 한 자루(쌍단검 아님), 명중 +87, 언데드 30~51 / 큰 30~50, 사냥터 AC 명중률로 실측 타수를 역산한 값입니다. 데몬·바포·그신 말은 큰 대상, 나머지는 작은 대상입니다. 경험치는 도적 40레벨 실측입니다.</p>';
+      document.getElementById('cmp-a').value = prevA;
+      document.getElementById('cmp-b').value = prevB;
+      function draw() {
+        var a = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-a').value; })[0];
+        var b = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-b').value; })[0];
+        var lines = [
+          ['명중률', (a.hit * 100), (b.hit * 100), 1, '%', 1],
+          ['몬스터 처치수', a.kills, b.kills, 0, '마리', 1],
+          ['총 이동시간(초)', a.moveSec, b.moveSec, 0, '초', 0],
+          ['총 이동칸', a.cells, b.cells, 0, '칸', 0],
+          ['타격시간(초)', a.combatSec, b.combatSec, 0, '초', -1],
+          ['1마리 평균 타격(초)', a.avgCombat, b.avgCombat, 2, '초', -1],
+          ['누적 대미지', a.damage, b.damage, 0, '', 1],
+          ['경험치 %p', a.exp, b.exp, 4, '%p', 1]
+        ];
+        var expGap = a.exp - b.exp;
+        var who = Math.abs(expGap) < 0.00005 ? '두 사냥터 경험치가 같습니다.' :
+          (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.';
+        document.getElementById('cmp-body').innerHTML =
+          '<p class="banner">' + esc(who) + '</p>' +
+          '<table><thead><tr><th>항목</th><th>' + esc(a.zone.name) + '</th><th>' + esc(b.zone.name) + '</th><th>A − B</th></tr></thead><tbody>' +
+          lines.map(function (ln) {
+            var d = ln[1] - ln[2];
+            var better = ln[5] ? d * ln[5] : 0;
+            var clsName = better > 0.0001 ? 'up' : (better < -0.0001 ? 'down' : '');
+            function f(v) { return ln[3] === 0 ? Math.round(v).toLocaleString('ko-KR') : Number(v).toFixed(ln[3]); }
+            return '<tr><td>' + ln[0] + '</td><td>' + f(ln[1]) + ln[4] + '</td><td>' + f(ln[2]) + ln[4] + '</td><td class="' + clsName + '">' + (d > 0 ? '+' : '') + f(d) + ln[4] + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }
+      document.getElementById('cmp-a').addEventListener('change', draw);
+      document.getElementById('cmp-b').addEventListener('change', draw);
+      draw();
+    }
+    function paintSlots() {
+      document.getElementById('slots').innerHTML = SLOTS.map(function (s) {
+        var g = sheet.gear[s.key];
+        var name = gearName(g) || '없음';
+        var enc = g && typeof g === 'object' ? (Number(g.enchant) || 0) : 0;
+        if (s.key === 'weapon' && !enc) enc = Number(sheet.weaponEnchant) || 0;
+        return '<div class="slot"><b>' + s.label + '</b><span>' + esc(name) + '</span><span class="enc">' +
+          '<button type="button" data-enc="' + s.key + '" data-dir="-1">−</button><b>+' + enc + '</b>' +
+          '<button type="button" data-enc="' + s.key + '" data-dir="1">+</button>' +
+          '<button type="button" data-pick="' + s.key + '">변경</button></span></div>';
+      }).join('');
+    }
+    function paintBuffs() {
+      var host = document.getElementById('buffs');
+      var list = (window.DBBUFFS || []).filter(buffAllowed);
+      host.innerHTML = list.map(function (b) {
+        var on = sheet.buffs[b.id] ? ' on' : '';
+        return '<button type="button" class="' + on + '" data-buff="' + esc(b.id) + '" title="' + esc(b.n || b.id) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+      }).join('');
+    }
+    function fillSelects() {
+      var tf = document.getElementById('transform');
+      var cur = sheet.transform && (sheet.transform.id || sheet.transform.name || sheet.transform);
+      if (typeof cur !== 'string') cur = '';
+      tf.innerHTML = '<option value="">노변신</option>' + (window.DBTRANSFORMS || []).filter(function (t) {
+        return t && t.id && t.id !== '노변신';
+      }).map(function (t) {
+        return '<option value="' + esc(t.id) + '">' + esc(t.n || t.id) + '</option>';
+      }).join('');
+      tf.value = cur || '';
+      sheet.transform = tf.value;
+      var doll = document.getElementById('doll');
+      var dollId = sheet.gear.doll && (sheet.gear.doll.id || (typeof sheet.gear.doll === 'string' ? sheet.gear.doll : ''));
+      doll.innerHTML = '<option value="">없음</option>' + (window.DBDOLLS || []).map(function (d) {
+        return '<option value="' + esc(d.id) + '">' + esc(d.n) + '</option>';
+      }).join('');
+      doll.value = dollId || '';
+      document.getElementById('level').value = sheet.level || 1;
+      document.getElementById('str').value = sheet.str || 0;
+      document.getElementById('dex').value = sheet.dex || 0;
+    }
+    function openPick(key) {
+      editKey = key;
+      var slot = SLOTS.filter(function (s) { return s.key === key; })[0];
+      document.getElementById('modal-title').textContent = slot.label + ' 선택';
+      document.getElementById('modal-q').value = '';
+      document.getElementById('modal').hidden = false;
+      renderPick();
+    }
+    function renderPick() {
+      var slot = SLOTS.filter(function (s) { return s.key === editKey; })[0];
+      var q = document.getElementById('modal-q').value.trim();
+      var cats = slot.cats.slice();
+      if (editKey === 'shield' && cls !== '도적') cats = cats.filter(function (c) { return c !== '단검'; });
+      var src = window.DBGEAR || {};
+      var rows = [];
+      Object.keys(src).forEach(function (id) {
+        var it = src[id];
+        if (!it || !it.n || cats.indexOf(it.c) === -1) return;
+        if (it.k && it.k.length && it.k.indexOf(cls) === -1) return;
+        if (q && it.n.indexOf(q) === -1) return;
+        rows.push({ gearId: id, it: it });
+      });
+      rows.sort(function (a, b) { return a.it.n.localeCompare(b.it.n, 'ko'); });
+      document.getElementById('modal-list').innerHTML = rows.slice(0, 80).map(function (row) {
+        return '<button type="button" class="pick" data-id="' + esc(row.gearId) + '">' + esc(row.it.n) + '</button>';
+      }).join('') || '<p class="muted">검색 결과가 없습니다.</p>';
+      document.querySelectorAll('#modal-list .pick').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var it = src[btn.dataset.id];
+          if (!it) return;
+          var prev = sheet.gear[editKey];
+          var enc = prev && typeof prev === 'object' ? (Number(prev.enchant) || 0) : 0;
+          var max = it.max != null ? Number(it.max) : 15;
+          if (editKey === 'weapon' && max > 0) max = Math.max(max, 11);
+          if (enc > max) enc = max;
+          sheet.gear[editKey] = {
+            id: btn.dataset.id, name: it.n, icon: it.i || '', cat: it.c || '',
+            ac: it.a, max: max, opt: Array.isArray(it.o) ? it.o.join(', ') : (it.o || ''), enchant: enc
+          };
+          if (editKey === 'weapon') sheet.weaponEnchant = enc;
+          document.getElementById('modal').hidden = true;
+          paintSlots();
+          paint();
+        });
+      });
+    }
+    function bindEditor() {
+      ['level', 'str', 'dex', 'transform', 'doll'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', function () { paintSlots(); paint(); });
+        document.getElementById(id).addEventListener('change', function () { paintSlots(); paint(); });
+      });
+      document.getElementById('slots').addEventListener('click', function (e) {
+        var pick = e.target.closest('[data-pick]');
+        if (pick) { openPick(pick.dataset.pick); return; }
+        var encBtn = e.target.closest('[data-enc]');
+        if (!encBtn) return;
+        var key = encBtn.dataset.enc;
+        var g = sheet.gear[key];
+        if (!g || typeof g !== 'object') return;
+        var dir = Number(encBtn.dataset.dir);
+        var max = g.max != null ? Number(g.max) : 15;
+        if (key === 'weapon' && max > 0) max = Math.max(max, 11);
+        g.enchant = Math.max(0, Math.min(max, (Number(g.enchant) || 0) + dir));
+        if (key === 'weapon') sheet.weaponEnchant = g.enchant;
+        paintSlots();
+        paint();
+      });
+      document.getElementById('buffs').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-buff]');
+        if (!btn) return;
+        var id = btn.dataset.buff;
+        var b = (window.DBBUFFS || []).filter(function (x) { return x.id === id; })[0];
+        var next = !sheet.buffs[id];
+        sheet.buffs[id] = next;
+        if (next && b && (b.group || b.pickOne)) {
+          var g = b.group || b.pickOne;
+          (window.DBBUFFS || []).forEach(function (o) {
+            if (o.id !== id && (o.group === g || o.pickOne === g)) sheet.buffs[o.id] = false;
+          });
+        }
+        paintBuffs();
+        paint();
+      });
+      document.getElementById('modal-q').addEventListener('input', renderPick);
+      document.getElementById('modal-close').addEventListener('click', function () { document.getElementById('modal').hidden = true; });
+      document.getElementById('modal-clear').addEventListener('click', function () {
+        if (!editKey) return;
+        sheet.gear[editKey] = '';
+        if (editKey === 'weapon') sheet.weaponEnchant = 0;
+        document.getElementById('modal').hidden = true;
+        paintSlots();
+        paint();
+      });
+    }
+    function showSheet(nextCls, nextSheet) {
+      cls = nextCls;
+      sheet = JSON.parse(JSON.stringify(nextSheet));
+      if (!sheet.gear) sheet.gear = {};
+      if (!sheet.buffs) sheet.buffs = {};
+      if (!sheet.elixir) sheet.elixir = {};
+      document.getElementById('editor-body').hidden = false;
+      document.getElementById('who').textContent = cls + ' · 대표 캐릭터 (이 페이지에서만 수정)';
+      fillSelects();
+      paintSlots();
+      paintBuffs();
+      paint();
+    }
+    function loadMine() {
+      var msg = document.getElementById('load-msg');
+      msg.textContent = '불러오는 중…';
+      var M = window.DgMember;
+      var session = M.getSession();
+      function take(store) {
+        var main = M.getMainCls ? M.getMainCls(store) : (store.mainCls || '');
+        var pack = main && store.characters && store.characters[main];
+        if (!main || !pack || !pack.sheet) {
+          msg.innerHTML = '대표 캐릭터가 없습니다. <a href="character.html">내 캐릭터</a>에서 저장한 뒤 「이 클래스를 대표 캐릭터로」를 눌러 주세요.';
+          return;
+        }
+        if (pack.sheet.cls === '마법사' || (!pack.sheet.gear || !gearName(pack.sheet.gear.weapon))) {
+          msg.textContent = '근거리 무기가 있는 대표 캐릭터를 불러와 주세요.';
+        }
+        msg.textContent = '불러왔습니다. 여기서 바꾼 내용은 저장되지 않습니다.';
+        showSheet(pack.sheet.cls || main, pack.sheet);
+      }
+      var cache = M.getCharacterCache && M.getCharacterCache();
+      if (cache && cache.data && (!cache.email || cache.email === session.email)) {
+        var cached = M.normalizeCharacterStore(cache.data);
+        if (cached && cached.characters && Object.keys(cached.characters).length) {
+          take(cached);
+          return;
+        }
+      }
+      if (!M.connected || !M.connected()) {
+        msg.innerHTML = '저장된 내 캐릭터가 없습니다. <a href="character.html">내 캐릭터</a>에서 저장해 주세요.';
+        return;
+      }
+      M.call({ action: 'character_load' }).then(function (data) {
+        var store = M.normalizeCharacterStore(data.store || data.character || {});
+        if (M.setCharacterCache) M.setCharacterCache(session.email, store, data.updated_at);
+        take(store);
+      }).catch(function () {
+        msg.innerHTML = '캐릭터를 불러오지 못했습니다. <a href="character.html">내 캐릭터</a>에서 저장 후 다시 눌러 주세요.';
+      });
+    }
+    function bootEngine() {
+      return fetch('/dps/index.html', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (html) {
+        var start = html.indexOf('\nconst DB = ');
+        var end = html.indexOf('\n', start + 1);
+        var line = html.slice(start + '\nconst DB = '.length, end).trim().replace(/;$/, '');
+        var db = JSON.parse(line);
+        hitDb = db.hit;
+        apsDb = db.aps;
+      });
+    }
+    document.getElementById('btn-load').addEventListener('click', loadMine);
+    bindEditor();
+    var wait = setInterval(function () {
+      if (!window.DgMember) return;
+      clearInterval(wait);
+      var session = DgMember.getSession();
+      if (!session || !session.email) {
+        document.getElementById('need-login').hidden = false;
+        return;
+      }
+      document.getElementById('app').hidden = false;
+      bootEngine().then(function () {
+        if (sheet) paint();
+      }).catch(function () {
+        document.getElementById('load-msg').textContent = '명중·공속 데이터를 불러오지 못했습니다.';
+      });
+    }, 100);
+  </script>
+  <script src="/count.js?v=7"></script>
+  <script>if (window.LinCount && LinCount.hitSite) LinCount.hitSite('hunt', false);</script>
+</body>
+</html>

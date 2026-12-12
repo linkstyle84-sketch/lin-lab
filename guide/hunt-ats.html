@@ -233,7 +233,7 @@
       return { level: lv, need: EXP_NEED[lv], estimated: false };
     }
     var ZONES = [
-      { id: 'normal', name: '버땅 일반', ac: -55, move: 3, /* move = 다음 몬스터까지 칸수 */
+      { id: 'normal', name: '버땅 일반', ac: -55, move: 5, /* move = 다음 몬스터까지 칸수 */
         mobs: [
           { name: '바포', size: 'small', hp: 284, exp: 1275, ats: 7.9 },
           { name: '베레스', size: 'small', hp: 287, exp: 1300, ats: 8.0 },
@@ -241,7 +241,7 @@
           { name: '데몬', size: 'small', hp: 333, exp: 1452, ats: 9.2 },
           { name: '레서데몬', size: 'small', hp: 252, exp: 1293, ats: 7.1 }
         ] },
-      { id: 'abyss', name: '버땅 심연', ac: -70, move: 3,
+      { id: 'abyss', name: '버땅 심연', ac: -70, move: 5,
         mobs: [
           { name: '바포', size: 'small', hp: 252, exp: 1523, ats: 8.2 },
           { name: '베레스', size: 'small', hp: 249, exp: 1569, ats: 8.1 },
@@ -249,7 +249,7 @@
           { name: '데몬', size: 'small', hp: 277, exp: 1689, ats: 8.9 },
           { name: '레서데몬', size: 'small', hp: 215, exp: 1523, ats: 7.1 }
         ] },
-      { id: 'temple', name: '그신 1층', ac: -75, move: 3,
+      { id: 'temple', name: '그신 1층', ac: -75, move: 5,
         mobs: [
           { name: '창', size: 'small', hp: 274, exp: 1948, ats: 10.1 },
           { name: '서큐', size: 'small', hp: 239, exp: 1948, ats: 8.9 },
@@ -605,7 +605,7 @@
     function moveCells(zone) {
       var n = Math.round(Number(zone && zone.move));
       if (!isFinite(n) || n < 0) n = 0;
-      if (n > 15) n = 15;
+      if (n > 10) n = 10;
       return n;
     }
     function hopSeconds(cells) {
@@ -659,7 +659,7 @@
           '<div class="muted">AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등</div>' +
           '<div class="zone-body"></div>' +
           '<label class="muted move-cap"></label>' +
-          '<input type="range" min="0" max="15" step="1" data-zone="' + z.id + '" value="' + moveCells(z) + '">' +
+          '<input type="range" min="0" max="10" step="1" data-zone="' + z.id + '" value="' + moveCells(z) + '">' +
           '<div class="zone-mobs"></div></article>';
       }).join('');
       document.querySelectorAll('#zones input[type=range]').forEach(function (el) {

@@ -23,6 +23,9 @@
       border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 800; cursor: pointer;
     }
     button.primary { color: #1a1408; background: var(--gold); }
+    button.zone-tab.on { color: #1a1408; background: var(--gold); }
+    #btn-save[hidden] { display: none; }
+    .zone.is-on { outline: 1px solid var(--gold); outline-offset: -1px; }
     button:hover { border-color: var(--gold); }
     .note { color: #e7c56a; font-size: 13px; }
     .layout { display: grid; grid-template-columns: minmax(520px, 680px) 1fr; gap: 12px; margin-top: 12px; }
@@ -128,7 +131,7 @@
       <a href="/dps/">무기DPS</a>
     </nav>
     <h1>ATS 사냥 시뮬레이터</h1>
-    <p class="lead">버땅 일반 · 버땅 심연 · 그신 1층을 1시간 기준으로 비교합니다. 여기서 바꾼 무기·방어구·버프·인형·스탯은 <b>내 캐릭터에 저장되지 않습니다.</b></p>
+    <p class="lead">불러오면 대표 캐릭터가 세 사냥터에 들어갑니다. 사냥터를 고른 뒤 장비를 바꾸면 그 사냥터만 저장합니다. <b>내 캐릭터에는 저장되지 않습니다.</b></p>
     <p class="note">각 서버마다 사냥터의 유저수가 다르기에 「다음 몬스터까지 이동」 칸수를 다이얼로 조절해 주세요. 시간은 그 칸수를 이동속도로 나눈 값입니다. 기본은 15칸에 5.24초, 도적 플리커스텝은 15칸에 4.58초입니다. 예시: 버땅 일반 2칸 / 버땅 심연 3칸 / 그신 1층 1칸</p>
     <div id="need-login" class="gate" hidden>
       <p>이 시뮬레이터는 회원만 사용할 수 있습니다. 회원가입 후 로그인해 주세요.</p>
@@ -139,11 +142,13 @@
         <section class="card" id="editor">
           <div class="row">
             <button type="button" class="primary" id="btn-load">내 캐릭터 불러오기</button>
+            <button type="button" class="primary" id="btn-save" hidden disabled>저장</button>
             <span class="muted" id="who">대표 캐릭터를 불러오세요</span>
           </div>
           <p class="note" id="load-msg"></p>
           <div id="editor-body" hidden>
-            <p class="note">장비창에서 바꾼 무기·방어구·버프·인형·스탯은 이 시뮬에만 적용되고, 내 캐릭터에는 저장되지 않습니다.</p>
+            <div class="row" id="zone-tabs"></div>
+            <p class="note">고른 사냥터의 무기·방어구·버프·인형·스탯만 바꿉니다. 저장해도 내 캐릭터에는 들어가지 않습니다.</p>
             <div class="paper-stage">
               <aside class="side-rail" id="side-rail" aria-label="엘릭서·버프·인형"></aside>
               <div class="doll-wrap">
@@ -282,6 +287,9 @@
     ];
     var sheet = null;
     var cls = '';
+    var active = 'normal';
+    var zoneSheets = {};
+    var zoneSaved = {};
     var hitDb = null;
     var apsDb = null;
     var editKey = '';
@@ -596,11 +604,12 @@
       if (s === 60) { m += 1; s = 0; }
       return m + '분 ' + s + '초';
     }
-    function flickerOn() {
-      return cls === '도적' && !!(sheet && sheet.buffs && sheet.buffs['플리커스텝']);
+    function flickerOn(target) {
+      var s = target || sheet;
+      return cls === '도적' && !!(s && s.buffs && s.buffs['플리커스텝']);
     }
-    function cellsPerSec() {
-      return flickerOn() ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
+    function cellsPerSec(target) {
+      return flickerOn(target) ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
     }
     function moveCells(zone) {
       var n = Math.round(Number(zone && zone.move));
@@ -608,14 +617,14 @@
       if (n > 10) n = 10;
       return n;
     }
-    function hopSeconds(cells) {
-      var rate = cellsPerSec();
+    function hopSeconds(cells, target) {
+      var rate = cellsPerSec(target);
       return rate > 0 ? cells / rate : 0;
     }
     function runZone(p, zone) {
       var cycles = [];
       var cellsOne = moveCells(zone);
-      var hop = hopSeconds(cellsOne);
+      var hop = hopSeconds(cellsOne, sheet);
       var rows = zone.mobs.map(function (mob) {
         var dist = p.swing(zone.ac, mob.size);
         var swings = expectedSwings(dist, mob.hp);
@@ -636,6 +645,7 @@
         zone: zone,
         cellsOne: cellsOne,
         hop: hop,
+        flicker: flickerOn(sheet),
         hit: p.hit(zone.ac),
         rows: rows,
         kills: kills,
@@ -656,7 +666,7 @@
       document.getElementById('zones').innerHTML = ZONES.map(function (z) {
         return '<article class="card zone" id="zone-' + z.id + '">' +
           '<h2>' + esc(z.name) + '</h2>' +
-          '<div class="muted">AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등</div>' +
+          '<div class="muted zone-ac">AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등</div>' +
           '<div class="zone-body"></div>' +
           '<label class="muted move-cap"></label>' +
           '<input type="range" min="0" max="10" step="1" data-zone="' + z.id + '" value="' + moveCells(z) + '">' +
@@ -666,31 +676,133 @@
         el.addEventListener('input', function () {
           var z = ZONES.filter(function (x) { return x.id === el.dataset.zone; })[0];
           z.move = moveCells({ move: el.value });
+          persistZones();
           paint();
         });
       });
     }
+    function prepSheet(raw) {
+      var s = JSON.parse(JSON.stringify(raw || {}));
+      if (!s.gear) s.gear = {};
+      if (!s.buffs) s.buffs = {};
+      if (!s.elixir) s.elixir = {};
+      return s;
+    }
+    function snapSheet(s) { return JSON.stringify(s); }
+    function zoneById(id) { return ZONES.filter(function (z) { return z.id === id; })[0]; }
+    function zoneDirty(id) {
+      return !!(zoneSheets[id] && zoneSaved[id] && snapSheet(zoneSheets[id]) !== zoneSaved[id]);
+    }
+    function withSheet(target, fn) {
+      var prev = sheet;
+      sheet = target;
+      try { return fn(); }
+      finally { sheet = prev; }
+    }
+    function storageKey() {
+      var session = window.DgMember && DgMember.getSession && DgMember.getSession();
+      if (!session || !session.email) return '';
+      return 'lin-ats-zones:' + session.email;
+    }
+    function persistZones() {
+      try {
+        var key = storageKey();
+        if (!key || !zoneSheets.normal) return;
+        var zones = {};
+        var saved = {};
+        var moves = {};
+        ZONES.forEach(function (z) {
+          zones[z.id] = zoneSheets[z.id];
+          saved[z.id] = zoneSaved[z.id];
+          moves[z.id] = z.move;
+        });
+        localStorage.setItem(key, JSON.stringify({ cls: cls, zones: zones, saved: saved, moves: moves }));
+      } catch (e) {}
+    }
+    function restoreZones() {
+      try {
+        var key = storageKey();
+        if (!key) return false;
+        var data = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!data || !data.zones || !data.zones.normal) return false;
+        cls = data.cls || cls;
+        ZONES.forEach(function (z) {
+          if (data.moves && data.moves[z.id] != null) z.move = moveCells({ move: data.moves[z.id] });
+          zoneSheets[z.id] = prepSheet(data.zones[z.id] || data.zones.normal);
+          zoneSaved[z.id] = data.saved && data.saved[z.id] ? data.saved[z.id] : snapSheet(zoneSheets[z.id]);
+        });
+        active = 'normal';
+        sheet = zoneSheets.normal;
+        document.getElementById('editor-body').hidden = false;
+        document.getElementById('who').textContent = cls + ' · 저장된 사냥터 세팅';
+        return true;
+      } catch (e) { return false; }
+    }
+    function paintTabs() {
+      var host = document.getElementById('zone-tabs');
+      if (!host) return;
+      host.innerHTML = ZONES.map(function (z) {
+        return '<button type="button" class="zone-tab' + (z.id === active ? ' on' : '') + '" data-zone-tab="' + z.id + '">' + esc(z.name) + '</button>';
+      }).join('');
+    }
+    function showSave() {
+      var btn = document.getElementById('btn-save');
+      if (!btn) return;
+      var on = zoneDirty(active);
+      btn.hidden = !on;
+      btn.disabled = !on;
+      var z = zoneById(active);
+      btn.textContent = (z ? z.name : '') + ' 저장';
+    }
+    function selectZone(id) {
+      if (!zoneSheets[id]) return;
+      active = id;
+      sheet = zoneSheets[id];
+      paintDoll();
+      paint();
+    }
     function paint() {
       if (!sheet) return;
+      paintTabs();
+      showSave();
       var p = profile();
       var spec = document.getElementById('spec');
-      if (p.error) {
-        spec.innerHTML = '<span>' + esc(p.error) + '</span>';
-        return;
+      if (!p || p.error) {
+        spec.innerHTML = '<span>' + esc((p && p.error) || '근거리 무기를 장착해 주세요.') + '</span>';
+      } else {
+        spec.innerHTML =
+          '<div><span>무기</span><br>' + esc(p.label) + '</div>' +
+          '<div><span>공속</span><br>' + (p.aps ? p.aps.toFixed(3) : '—') + '</div>' +
+          '<div><span>합계 추타</span><br>+' + p.extra + '</div>' +
+          '<div><span>합계 명중</span><br>+' + p.acc + '</div>' +
+          '<div><span>언데드 범위</span><br>' + esc(p.range) + '</div>' +
+          '<div><span>유효 STR</span><br>' + effStat('str') + '</div>';
       }
-      spec.innerHTML =
-        '<div><span>무기</span><br>' + esc(p.label) + '</div>' +
-        '<div><span>공속</span><br>' + (p.aps ? p.aps.toFixed(3) : '—') + '</div>' +
-        '<div><span>합계 추타</span><br>+' + p.extra + '</div>' +
-        '<div><span>합계 명중</span><br>+' + p.acc + '</div>' +
-        '<div><span>언데드 범위</span><br>' + esc(p.range) + '</div>' +
-        '<div><span>유효 STR</span><br>' + effStat('str') + '</div>';
       ensureZones();
-      var results = ZONES.map(function (z) { return runZone(p, z); });
+      var results = [];
+      ZONES.forEach(function (z) {
+        var target = zoneSheets[z.id];
+        if (!target) return;
+        var row = withSheet(target, function () {
+          var zp = profile();
+          if (!zp || zp.error) return null;
+          return runZone(zp, z);
+        });
+        if (row) results.push(row);
+      });
       var best = results.slice().sort(function (a, b) { return b.exp - a.exp; })[0];
-      results.forEach(function (r) {
-        var card = document.getElementById('zone-' + r.zone.id);
-        card.className = 'card zone' + (r.zone.id === best.zone.id ? ' win' : '');
+      ZONES.forEach(function (z) {
+        var card = document.getElementById('zone-' + z.id);
+        if (!card) return;
+        var r = results.filter(function (x) { return x.zone.id === z.id; })[0];
+        var flag = zoneSaved[z.id] ? (zoneDirty(z.id) ? '변경됨' : '저장됨') : '';
+        card.className = 'card zone' + (best && r && r.zone.id === best.zone.id ? ' win' : '') + (z.id === active ? ' is-on' : '');
+        var ac = card.querySelector('.zone-ac');
+        if (ac) ac.textContent = 'AC ' + z.ac + ' · 몬스터 ' + z.mobs.length + '종 균등' + (flag ? ' · ' + flag : '');
+        if (!r) {
+          card.querySelector('.zone-body').innerHTML = '<p class="muted">근거리 무기를 장착해 주세요.</p>';
+          return;
+        }
         card.querySelector('.zone-body').innerHTML =
           '<div class="metric"><span>명중률</span><b>' + (r.hit * 100).toFixed(1) + '%</b></div>' +
           '<div class="metric"><span>몬스터 처치수</span><b>' + Math.round(r.kills).toLocaleString('ko-KR') + '마리</b></div>' +
@@ -698,7 +810,7 @@
           '<div class="metric"><span>몬스터 타격시간</span><b>' + fmtTime(r.combatSec) + '<br><span class="muted">1마리 ' + r.avgCombat.toFixed(2) + '초</span></b></div>' +
           '<div class="metric"><span>누적 대미지</span><b>' + Math.round(r.damage).toLocaleString('ko-KR') + '<br><span class="muted">처치 HP 합계</span></b></div>' +
           '<div class="metric"><span>경험치 (' + r.level + '레벨)</span><b>+' + r.exp.toFixed(4) + '%<br><span class="muted">' + Math.round(r.expRaw).toLocaleString('ko-KR') + ' EXP' + (r.expEstimated ? ' · 필요량 추산' : '') + '</span></b></div>';
-        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.cellsOne + '칸 · ' + r.hop.toFixed(2) + '초' + (flickerOn() ? ' · 플리커' : '');
+        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.cellsOne + '칸 · ' + r.hop.toFixed(2) + '초' + (r.flicker ? ' · 플리커' : '');
         card.querySelector('.zone-mobs').innerHTML =
           '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
           r.rows.map(function (row) {
@@ -722,6 +834,10 @@
       function draw() {
         var a = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-a').value; })[0];
         var b = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-b').value; })[0];
+        if (!a || !b) {
+          document.getElementById('cmp-body').innerHTML = '<p class="muted">비교할 사냥터에 근거리 무기가 있어야 합니다.</p>';
+          return;
+        }
         var lines = [
           ['명중률', (a.hit * 100), (b.hit * 100), 1, '%', 1],
           ['몬스터 처치수', a.kills, b.kills, 0, '마리', 1],
@@ -730,12 +846,13 @@
           ['타격시간(초)', a.combatSec, b.combatSec, 0, '초', -1],
           ['1마리 평균 타격(초)', a.avgCombat, b.avgCombat, 2, '초', -1],
           ['누적 대미지', a.damage, b.damage, 0, '', 1],
-          ['경험치 ' + a.level + '레벨 %p', a.exp, b.exp, 4, '%p', 1],
+          ['경험치 %p', a.exp, b.exp, 4, '%p', 1],
           ['획득 EXP', a.expRaw, b.expRaw, 0, '', 1]
         ];
         var expGap = a.exp - b.exp;
-        var who = Math.abs(expGap) < 0.00005 ? (a.level + '레벨 기준 두 사냥터 경험치가 같습니다.') :
-          (a.level + '레벨 기준 ' + (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.');
+        var lvNote = a.level === b.level ? (a.level + '레벨 기준 ') : '';
+        var who = Math.abs(expGap) < 0.00005 ? (lvNote + '두 사냥터 경험치가 같습니다.') :
+          (lvNote + (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.');
         document.getElementById('cmp-body').innerHTML =
           '<p class="banner">' + esc(who) + '</p>' +
           '<table><thead><tr><th>항목</th><th>' + esc(a.zone.name) + '</th><th>' + esc(b.zone.name) + '</th><th>A − B</th></tr></thead><tbody>' +
@@ -937,6 +1054,8 @@
     }
     function bindEditor() {
       document.getElementById('editor').addEventListener('click', function (e) {
+        var tab = e.target.closest('[data-zone-tab]');
+        if (tab) { selectZone(tab.dataset.zoneTab); return; }
         var slot = e.target.closest('[data-slot]');
         if (slot) { openModal('gear', slot.dataset.slot); return; }
         var stat = e.target.closest('[data-stat]');
@@ -1004,12 +1123,16 @@
     }
     function showSheet(nextCls, nextSheet) {
       cls = nextCls;
-      sheet = JSON.parse(JSON.stringify(nextSheet));
-      if (!sheet.gear) sheet.gear = {};
-      if (!sheet.buffs) sheet.buffs = {};
-      if (!sheet.elixir) sheet.elixir = {};
+      var base = prepSheet(nextSheet);
+      ZONES.forEach(function (z) {
+        zoneSheets[z.id] = prepSheet(base);
+        zoneSaved[z.id] = snapSheet(zoneSheets[z.id]);
+      });
+      active = 'normal';
+      sheet = zoneSheets.normal;
       document.getElementById('editor-body').hidden = false;
-      document.getElementById('who').textContent = cls + ' · 대표 캐릭터 (이 페이지에서만 수정)';
+      document.getElementById('who').textContent = cls + ' · 세 사냥터에 넣음';
+      persistZones();
       paintDoll();
       paint();
     }
@@ -1028,7 +1151,7 @@
         if (pack.sheet.cls === '마법사' || (!pack.sheet.gear || !gearName(pack.sheet.gear.weapon))) {
           msg.textContent = '근거리 무기가 있는 대표 캐릭터를 불러와 주세요.';
         }
-        msg.textContent = '불러왔습니다. 여기서 바꾼 내용은 저장되지 않습니다.';
+        msg.textContent = '대표 캐릭터를 버땅 일반, 버땅 심연, 그신 1층에 넣었습니다. 장비를 바꾸면 그 사냥터 저장 버튼이 나타납니다.';
         showSheet(pack.sheet.cls || main, pack.sheet);
       }
       var cache = M.getCharacterCache && M.getCharacterCache();
@@ -1062,6 +1185,14 @@
       });
     }
     document.getElementById('btn-load').addEventListener('click', loadMine);
+    document.getElementById('btn-save').addEventListener('click', function () {
+      if (!sheet || !zoneDirty(active)) return;
+      zoneSaved[active] = snapSheet(sheet);
+      var z = zoneById(active);
+      document.getElementById('load-msg').textContent = (z ? z.name : '사냥터') + ' 세팅을 저장했습니다. 내 캐릭터에는 들어가지 않습니다.';
+      persistZones();
+      paint();
+    });
     bindEditor();
     var wait = setInterval(function () {
       if (!window.DgMember) return;
@@ -1073,7 +1204,8 @@
       }
       document.getElementById('app').hidden = false;
       bootEngine().then(function () {
-        if (sheet) paint();
+        if (!sheet) restoreZones();
+        if (sheet) { paintDoll(); paint(); }
       }).catch(function () {
         document.getElementById('load-msg').textContent = '명중·공속 데이터를 불러오지 못했습니다.';
       });

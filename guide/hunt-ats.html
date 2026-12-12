@@ -679,7 +679,7 @@
         card.querySelector('.zone-mobs').innerHTML =
           '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
           r.rows.map(function (row) {
-            return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작은') + '</td><td>' + row.mob.exp.toLocaleString('ko-KR') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
+            return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작') + '</td><td>' + row.mob.exp.toLocaleString('ko-KR') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
           }).join('') + '</tbody></table>';
       });
       paintCmp(results);

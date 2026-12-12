@@ -1753,36 +1753,6 @@
       var lv = Math.trunc(num('level')) || 0;
       return Math.min(23, 15 + Math.max(0, Math.floor((lv - 15) / 5)));
     }
-    /* 켜 둔 MP 소모 버프 상시 유지에 필요한 64초당 MP (인형 MP 회복 차감) */
-    function buffMpNeed64() {
-      var on = ensureBuffs();
-      var need = 0;
-      buffsForClass(selectedCls).forEach(function (b) {
-        if (!on[b.id] || !b.mpCost || !b.dur) return;
-        need += b.mpCost * 64 / b.dur;
-      });
-      if (!need) return null;
-      var d = selectedDoll();
-      var full = d && d.id ? (findDoll(d.id) || d) : null;
-      var m = full && String(full.fx || '').match(/(\d+)초마다\s*MP\s*회복\s*\+(\d+)/);
-      var doll = m ? Number(m[2]) * 64 / Number(m[1]) : 0;
-      return { need: need, doll: doll, net: Math.max(0, need - doll) };
-    }
-    /* 64초 동안 엠틱 횟수: 전투 1 / 이동·전투 반반 1.5 / 이동 2 / 대기 4 */
-    function mpNeedLine(mpTick, line) {
-      var r = buffMpNeed64();
-      if (!r) return '';
-      var states = [['전투', 1], ['이동·전투 반반', 1.5], ['이동', 2], ['대기', 4]];
-      var parts = states.map(function (s) {
-        var req = Math.ceil(r.net / s[1]);
-        var ok = mpTick >= req;
-        return '<span style="color:' + (ok ? '#8fd18f' : '#ff8a7a') + '">' + s[0] + ' ' + req + '</span>';
-      });
-      var sub = '64초당 MP ' + (Math.round(r.need * 10) / 10) +
-        (r.doll ? (' − 인형 ' + (Math.round(r.doll * 10) / 10)) : '') +
-        ' = ' + (Math.round(r.net * 10) / 10);
-      return line('현 버프기준 요구 MP회복', parts.join(' · ') + ' <span class="muted">(' + sub + ')</span>');
-    }
     /* 버프 옵션 문구 합산 (예: 'HP 회복+2', 'MR+5%') — 띄어쓰기 무시 */
     function buffNoteSum(label) {
       var on = ensureBuffs();
@@ -2233,7 +2203,6 @@
         line('최대MP', String(displayMp)) +
         line('MP 회복(틱)', String(mpTick) +
           ' <span class="muted">(대기 16초 / 이동 32초 / 전투 64초)</span>') +
-        mpNeedLine(mpTick, line) +
         line('마법 방어력(MR)', mr + '%')
       );
       html += block('CHA ' + cha + ' 상세',

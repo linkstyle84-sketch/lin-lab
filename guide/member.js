@@ -1553,43 +1553,55 @@
       if (!isLabDirector(user)) {
         throw new Error('연구소장만 볼 수 있습니다.');
       }
-      function fromTable() {
-        return sb().from('members')
-          .select('google_sub,email,name,nickname,age14,joined_at,last_seen,grade')
-          .order('joined_at', { ascending: false })
-          .then(function (res) {
-            if (res.error && /grade|column/i.test(res.error.message || '')) {
-              return sb().from('members')
-                .select('google_sub,email,name,nickname,age14,joined_at,last_seen')
-                .order('joined_at', { ascending: false })
-                .then(function (res2) {
-                  if (res2.error) throw new Error(res2.error.message);
-                  return { ok: true, gradeSupported: false, members: mapMemberRows(res2.data || []), source: 'table' };
-                });
-            }
-            if (res.error) throw new Error(res.error.message);
-            return { ok: true, gradeSupported: true, members: mapMemberRows(res.data || []), source: 'table' };
-          });
-      }
-      return sb().rpc('admin_list_members').then(function (res) {
-        if (res.error) {
-          return fromTable().then(function (fallback) {
-            if (fallback.members && fallback.members.length) return fallback;
-            throw new Error(
-              (res.error && res.error.message ? res.error.message + ' · ' : '') +
-              '회원 목록을 불러오지 못했습니다. Supabase SQL Editor에서 guide/supabase-admin.sql 을 실행한 뒤 새로고침해 주세요.'
-            );
+      /* Supabase는 한 요청에 1000행까지만 준다. 다음 구간을 이어서 전체 회원을 모은다. */
+      var pageSize = 1000;
+      function collect(fetchPage) {
+        var all = [];
+        var seen = {};
+        function step(from) {
+          return fetchPage(from).then(function (res) {
+            if (res.error) throw new Error(res.error.message || '회원 목록 오류');
+            var rows = normalizeRpcMemberRows(res.data);
+            var fresh = [];
+            rows.forEach(function (row) {
+              var key = String((row && (row.email || row.google_sub)) || '').toLowerCase();
+              if (!key || seen[key]) return;
+              seen[key] = true;
+              fresh.push(row);
+            });
+            all = all.concat(fresh);
+            if (rows.length < pageSize || !fresh.length || from >= 50000) return all;
+            return step(from + pageSize);
           });
         }
-        var rows = normalizeRpcMemberRows(res.data);
+        return step(0);
+      }
+      function fromTable(withGrade) {
+        var cols = withGrade
+          ? 'google_sub,email,name,nickname,age14,joined_at,last_seen,grade'
+          : 'google_sub,email,name,nickname,age14,joined_at,last_seen';
+        return collect(function (from) {
+          return sb().from('members').select(cols).order('joined_at', { ascending: false }).range(from, from + pageSize - 1);
+        }).then(function (rows) {
+          return { ok: true, gradeSupported: withGrade, members: mapMemberRows(rows), source: 'table' };
+        });
+      }
+      function fromTableEither() {
+        return fromTable(true).catch(function (err) {
+          if (err && /grade|column/i.test(err.message || '')) return fromTable(false);
+          throw err;
+        });
+      }
+      return collect(function (from) {
+        return sb().rpc('admin_list_members').range(from, from + pageSize - 1);
+      }).then(function (rows) {
         return { ok: true, gradeSupported: true, members: mapMemberRows(rows), source: 'rpc' };
       }).catch(function (err) {
-        if (err && /supabase-admin\.sql|목록을 불러오지/.test(err.message || '')) throw err;
-        return fromTable().then(function (fallback) {
+        return fromTableEither().then(function (fallback) {
           if (fallback.members && fallback.members.length) return fallback;
           throw new Error(
             ((err && err.message) ? err.message + ' · ' : '') +
-            '회원 목록이 비어 있거나 권한이 없습니다. guide/supabase-admin.sql 을 실행해 주세요.'
+            '회원 목록을 불러오지 못했습니다. Supabase SQL Editor에서 guide/supabase-admin.sql 을 실행한 뒤 새로고침해 주세요.'
           );
         });
       });

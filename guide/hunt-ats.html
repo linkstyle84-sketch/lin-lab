@@ -189,6 +189,7 @@
   <script src="db-gear.js?v=20260508pouch"></script>
   <script>
     var CELLS_PER_SEC = 15 / 5.24;
+    var FLICKER_CELLS_PER_SEC = 15 / 4.58;
     var SLOTS = [
       { key: 'necklace', label: '목걸이', l: 53.51, t: 15.10, w: 15.20, h: 11.52, cats: ['목걸이'] },
       { key: 'helmet', label: '투구', l: 69.01, t: 9.91, w: 15.20, h: 11.52, cats: ['투구'] },
@@ -593,6 +594,12 @@
       if (s === 60) { m += 1; s = 0; }
       return m + '분 ' + s + '초';
     }
+    function flickerOn() {
+      return cls === '도적' && !!(sheet && sheet.buffs && sheet.buffs['플리커스텝']);
+    }
+    function cellsPerSec() {
+      return flickerOn() ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
+    }
     function runZone(p, zone) {
       var cycles = [];
       var rows = zone.mobs.map(function (mob) {
@@ -617,7 +624,7 @@
         rows: rows,
         kills: kills,
         moveSec: kills * zone.move,
-        cells: kills * zone.move * CELLS_PER_SEC,
+        cells: kills * zone.move * cellsPerSec(),
         combatSec: kills * avgCombat,
         avgCombat: avgCombat,
         damage: kills * avgHp,
@@ -675,7 +682,7 @@
           '<div class="metric"><span>몬스터 타격시간</span><b>' + fmtTime(r.combatSec) + '<br><span class="muted">1마리 ' + r.avgCombat.toFixed(2) + '초</span></b></div>' +
           '<div class="metric"><span>누적 대미지</span><b>' + Math.round(r.damage).toLocaleString('ko-KR') + '<br><span class="muted">처치 HP 합계</span></b></div>' +
           '<div class="metric"><span>경험치 (' + r.level + '레벨)</span><b>+' + r.exp.toFixed(4) + '%<br><span class="muted">' + Math.round(r.expRaw).toLocaleString('ko-KR') + ' EXP' + (r.expEstimated ? ' · 필요량 추산' : '') + '</span></b></div>';
-        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.zone.move.toFixed(1) + '초 · 약 ' + (r.zone.move * CELLS_PER_SEC).toFixed(1) + '칸';
+        card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.zone.move.toFixed(1) + '초 · 약 ' + (r.zone.move * cellsPerSec()).toFixed(1) + '칸' + (flickerOn() ? ' · 플리커' : '');
         card.querySelector('.zone-mobs').innerHTML =
           '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
           r.rows.map(function (row) {

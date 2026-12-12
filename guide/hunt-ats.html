@@ -13,7 +13,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Malgun Gothic", sans-serif; }
     a { color: var(--gold); }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 14px 48px; }
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 16px 14px 48px; }
     h1 { margin: 8px 0 4px; font-size: 26px; color: var(--gold); }
     .lead { color: var(--muted); margin: 0 0 14px; }
     .gate, .panel, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -25,22 +25,77 @@
     button.primary { color: #1a1408; background: var(--gold); }
     button:hover { border-color: var(--gold); }
     .note { color: #e7c56a; font-size: 13px; }
-    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 12px; margin-top: 12px; }
-    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
-    label.stat { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0; }
-    input[type="number"], select, input[type="search"] {
+    .layout { display: grid; grid-template-columns: minmax(520px, 680px) 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+    input[type="search"] {
       background: #0d0b09; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
     }
-    input[type="number"] { width: 84px; }
-    .slots { display: grid; gap: 6px; margin-top: 8px; }
-    .slot { display: grid; grid-template-columns: 64px 1fr auto; gap: 6px; align-items: center; }
-    .slot b { color: var(--muted); font-weight: 700; }
-    .enc { display: flex; gap: 4px; align-items: center; }
-    .enc button { padding: 2px 8px; }
-    .buffs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 220px; overflow: auto; }
-    .buffs button { width: 36px; height: 36px; padding: 2px; background: #0d0b09; }
-    .buffs button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-    .buffs img { width: 28px; height: 28px; image-rendering: pixelated; display: block; }
+    .paper-stage { display: flex; align-items: flex-start; justify-content: center; gap: 8px; container-type: inline-size; }
+    .side-rail {
+      --gear-ico: min(62px, calc((100cqi - 120px) * 0.152 * 0.78));
+      flex: 0 0 auto; width: calc(var(--gear-ico) + 44px);
+      display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px;
+    }
+    .side-row { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; }
+    .side-ctrl { display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .side-ico {
+      width: var(--gear-ico); height: var(--gear-ico); object-fit: contain; image-rendering: pixelated;
+      background: #000; border: 1px solid rgba(180,180,180,.35); border-radius: 2px;
+    }
+    button.side-step {
+      width: 18px; height: 18px; padding: 0; border-radius: 2px;
+      border: 1px solid rgba(160,160,160,.55); background: linear-gradient(180deg,#3a3a3a,#1a1a1a);
+      color: #f0f0f0; font-size: 11px;
+    }
+    button.side-step:disabled { opacity: .35; cursor: default; }
+    .side-label { width: 100%; color: var(--ink); font-size: 10px; font-weight: 800; text-align: center; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .side-label.has { color: var(--gold); }
+    button.side-pick { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; }
+    button.side-pick:hover .side-ico { border-color: var(--gold); }
+    .doll-wrap { width: min(100%, 520px); container-type: inline-size; }
+    .doll-stage { position: relative; width: 100%; }
+    .doll-bg { display: block; width: 100%; height: auto; border-radius: 8px; pointer-events: none; user-select: none; }
+    .stat-overlay, .gear { position: absolute; inset: 0; }
+    .stat-overlay { z-index: 3; pointer-events: none; }
+    .gear { z-index: 2; }
+    .stat-ctrl { position: absolute; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+    .stat-num {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-family: "Times New Roman", Georgia, serif; font-weight: 900;
+      font-size: clamp(14px, 2.6cqw, 20px); line-height: 1;
+      text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+    }
+    button.stat-btn {
+      width: clamp(16px, 3.4cqw, 24px); height: clamp(16px, 3.4cqw, 24px); padding: 0; border: 0; border-radius: 0;
+      background: transparent url("ui/stat-up.png") center / contain no-repeat; pointer-events: auto; image-rendering: pixelated;
+    }
+    button.stat-btn.down { background-image: url("ui/stat-down.png"); }
+    button.slot {
+      position: absolute; display: flex; align-items: center; justify-content: center;
+      padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ink);
+    }
+    button.slot:hover::after {
+      content: ""; position: absolute; inset: 3px; border: 1px solid rgba(228,195,106,.95); border-radius: 2px; pointer-events: none;
+    }
+    button.slot img { width: 78%; height: 78%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+    button.slot.empty { background: rgba(0,0,0,.18); overflow: hidden; }
+    button.slot .guide {
+      display: none; color: rgba(228,195,106,.78); font-size: 11px; font-weight: 900; line-height: 1.15; text-align: center;
+    }
+    button.slot.empty .guide { display: block; }
+    .pick-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left; background: #0d0b09; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 0 0 6px; cursor: pointer; color: var(--ink); }
+    .pick-row.on { border-color: var(--gold); }
+    .pick-row img { width: 32px; height: 32px; image-rendering: pixelated; }
+    .enc-mini { display: flex; gap: 4px; align-items: center; }
+    .enc-mini button { padding: 2px 8px; }
+    .icon-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+    .icon-grid button { width: 40px; height: 40px; padding: 2px; background: #0d0b09; }
+    .icon-grid button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .icon-grid img { width: 32px; height: 32px; image-rendering: pixelated; display: block; }
+    .weapon-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+    .weapon-cats[hidden] { display: none !important; }
+    button.weapon-cat { border-radius: 999px; padding: 4px 10px; font-size: 12px; background: #15110c; color: var(--muted); }
+    button.weapon-cat[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: rgba(228,195,106,.16); }
     .spec { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 8px; font-weight: 800; }
     .spec span { color: var(--muted); font-weight: 700; }
     .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -59,7 +114,8 @@
     .banner { font-size: 18px; font-weight: 900; margin: 8px 0; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 20; }
     .modal[hidden] { display: none; }
-    .modal .box { width: min(520px, 94vw); max-height: 80vh; overflow: auto; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 12px; }
+    .modal .box { width: min(520px, 94vw); max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 12px; }
+    #modal-list { overflow: auto; min-height: 0; }
     .pick { display: block; width: 100%; text-align: left; margin: 3px 0; background: #0d0b09; }
     .muted { color: var(--muted); }
   </style>
@@ -87,19 +143,17 @@
           </div>
           <p class="note" id="load-msg"></p>
           <div id="editor-body" hidden>
-            <label class="stat">레벨 <input id="level" type="number" min="1" max="99"></label>
-            <label class="stat">STR <input id="str" type="number" min="1" max="60"></label>
-            <label class="stat">DEX <input id="dex" type="number" min="1" max="60"></label>
-            <p class="muted">STR·DEX는 내 캐릭터 입력값입니다. 엘릭서와 레벨 보너스는 이 숫자에 이미 들어 있고, 장비·버프 스탯은 유효 STR에 따로 더합니다.</p>
-            <label class="stat">변신
-              <select id="transform"></select>
-            </label>
-            <label class="stat">인형
-              <select id="doll"></select>
-            </label>
-            <div class="slots" id="slots"></div>
-            <p class="muted" style="margin:10px 0 0">버프 (눌러서 켜고 끕니다)</p>
-            <div class="buffs" id="buffs"></div>
+            <p class="note">장비창에서 바꾼 무기·방어구·버프·인형·스탯은 이 시뮬에만 적용되고, 내 캐릭터에는 저장되지 않습니다.</p>
+            <div class="paper-stage">
+              <aside class="side-rail" id="side-rail" aria-label="엘릭서·버프·인형"></aside>
+              <div class="doll-wrap">
+                <div class="doll-stage">
+                  <img class="doll-bg" src="ui/character-status.png" alt="캐릭터 장비창" width="658" height="868">
+                  <div class="stat-overlay" id="stat-overlay"></div>
+                  <div class="gear" id="gear" aria-label="장비 슬롯"></div>
+                </div>
+              </div>
+            </div>
             <div class="spec" id="spec"></div>
           </div>
         </section>
@@ -117,8 +171,12 @@
         <button type="button" id="modal-close">닫기</button>
       </div>
       <input id="modal-q" type="search" placeholder="이름 검색" style="width:100%;margin:8px 0">
-      <button type="button" class="pick" id="modal-clear">장착 해제</button>
+      <div class="weapon-cats" id="modal-cats" hidden></div>
       <div id="modal-list"></div>
+      <div class="row" id="modal-actions" style="margin-top:8px">
+        <button type="button" id="modal-clear">장착 해제</button>
+        <button type="button" class="primary" id="modal-ok">장착</button>
+      </div>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -132,18 +190,35 @@
   <script>
     var CELLS_PER_SEC = 15 / 5.24;
     var SLOTS = [
-      { key: 'weapon', label: '무기', cats: ['단검', '한손검', '양손검', '창', '둔기', '활', '지팡이'] },
-      { key: 'shield', label: '보조', cats: ['방패', '가더', '파우치', '단검'] },
-      { key: 'helmet', label: '투구', cats: ['투구'] },
-      { key: 'armor', label: '갑옷', cats: ['갑옷'] },
-      { key: 'shirt', label: '티', cats: ['티셔츠'] },
-      { key: 'cloak', label: '망토', cats: ['망토'] },
-      { key: 'gloves', label: '장갑', cats: ['장갑'] },
-      { key: 'boots', label: '신발', cats: ['부츠'] },
-      { key: 'belt', label: '벨트', cats: ['벨트'] },
-      { key: 'necklace', label: '목걸이', cats: ['목걸이'] },
-      { key: 'ring1', label: '반지좌', cats: ['반지'] },
-      { key: 'ring2', label: '반지우', cats: ['반지'] }
+      { key: 'necklace', label: '목걸이', l: 53.51, t: 15.10, w: 15.20, h: 11.52, cats: ['목걸이'] },
+      { key: 'helmet', label: '투구', l: 69.01, t: 9.91, w: 15.20, h: 11.52, cats: ['투구'] },
+      { key: 'cloak', label: '망토', l: 73.11, t: 26.50, w: 15.20, h: 11.52, cats: ['망토'] },
+      { key: 'shirt', label: '티', l: 41.96, t: 26.62, w: 15.20, h: 11.52, cats: ['티셔츠'] },
+      { key: 'armor', label: '갑옷', l: 57.76, t: 26.50, w: 15.20, h: 11.52, cats: ['갑옷'] },
+      { key: 'ring1', label: '반지(좌)', l: 28.89, t: 38.25, w: 15.20, h: 11.52, cats: ['반지'] },
+      { key: 'weapon', label: '무기', l: 29.65, t: 50.58, w: 15.20, h: 11.52, cats: ['단검', '한손검', '양손검', '창', '둔기', '활', '지팡이'] },
+      { key: 'belt', label: '벨트', l: 59.58, t: 38.25, w: 15.20, h: 11.52, cats: ['벨트'] },
+      { key: 'ring2', label: '반지(우)', l: 71.44, t: 52.66, w: 15.20, h: 11.52, cats: ['반지'] },
+      { key: 'gloves', label: '장갑', l: 44.08, t: 44.36, w: 15.20, h: 11.52, cats: ['장갑'] },
+      { key: 'shield', label: '보조선택', l: 74.93, t: 41.37, w: 15.20, h: 11.52, cats: ['방패', '가더', '파우치', '단검'] },
+      { key: 'boots', label: '신발', l: 74.78, t: 76.27, w: 15.20, h: 11.52, cats: ['부츠'] }
+    ];
+    var STAT_POS = [
+      { id: 'level', l: 31.55, t: 5.46, w: 14.14, h: 3.66 },
+      { id: 'str', l: 14.70, t: 37.85, w: 13.2, h: 3.4 },
+      { id: 'dex', l: 14.70, t: 42.15, w: 13.2, h: 3.4 },
+      { id: 'con', l: 14.70, t: 46.55, w: 13.2, h: 3.4 },
+      { id: 'int', l: 14.70, t: 50.85, w: 13.2, h: 3.4 },
+      { id: 'wis', l: 14.70, t: 55.25, w: 13.2, h: 3.4 },
+      { id: 'cha', l: 14.70, t: 59.55, w: 13.2, h: 3.4 }
+    ];
+    var ELIXIR_ROWS = [
+      { id: 'str', label: 'STR엘릭서', icon: 'ui/elixir/elixir-str.png' },
+      { id: 'dex', label: 'DEX엘릭서', icon: 'ui/elixir/elixir-dex.png' },
+      { id: 'int', label: 'INT엘릭서', icon: 'ui/elixir/elixir-int.png' },
+      { id: 'con', label: 'CON엘릭서', icon: 'ui/elixir/elixir-con.png' },
+      { id: 'wis', label: 'WIS엘릭서', icon: 'ui/elixir/elixir-wis.png' },
+      { id: 'cha', label: 'CHA엘릭서', icon: 'ui/elixir/elixir-cha.png' }
     ];
     /* 인덱스 = 현재 레벨. 값은 다음 레벨까지 필요 EXP. 54레벨부터는 표의 추산. */
     var EXP_NEED = [0,3,16,50,113,245,485,898,1584,2685,4407,7043,11005,16865,25408,37702,55190,79799,114083,161403,226142,313974,432193,590100,799479,1075145,1435599,1903780,2507936,3282607,4269738,5519907,7093682,9063076,11513098,14543375,18269802,22826176,28365775,35062787,35413415,35774602,36244146,36854552,37648081,38679668,40020732,41764114,44030511,46976827,50807038,55786313,62259370,70674343];
@@ -207,6 +282,10 @@
     var hitDb = null;
     var apsDb = null;
     var editKey = '';
+    var pickedId = '';
+    var pickEnchant = 0;
+    var modalMode = 'gear';
+    var catFilter = '전체';
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -324,27 +403,24 @@
       for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
       return null;
     }
-    function readStats() {
-      sheet.level = numInput('level');
-      sheet.str = numInput('str');
-      sheet.dex = numInput('dex');
-      sheet.transform = document.getElementById('transform').value || '';
-      var dollId = document.getElementById('doll').value;
-      if (!dollId) sheet.gear.doll = '';
-      else {
-        var d = (window.DBDOLLS || []).filter(function (x) { return x.id === dollId; })[0];
-        sheet.gear.doll = d ? { id: d.id, name: d.n, icon: d.i || '' } : '';
-      }
+    function transformId() {
+      var raw = sheet && sheet.transform;
+      if (!raw) return '';
+      if (typeof raw === 'string') return raw === '노변신' ? '' : raw;
+      var id = raw.id || raw.name || raw.n || '';
+      return id === '노변신' ? '' : id;
     }
+    function readStats() {}
     function effStat(id) {
       var base = Number(sheet[id]) || 0;
-      var gear = id === 'str' ? optSum('STR', true) : (id === 'dex' ? optSum('DEX', true) : 0);
+      if (id === 'level') return base;
+      var gear = optSum(String(id).toUpperCase(), true);
       var buff = 0;
+      var rankKey = cls === '요정' ? 'dex' : (cls === '마법사' ? 'int' : 'str');
       (window.DBBUFFS || []).forEach(function (b) {
-        if (!sheet.buffs[b.id] || !buffAllowed(b)) return;
-        if (id === 'str') buff += Number(b.str) || 0;
-        if (id === 'dex') buff += Number(b.dex) || 0;
-        if (b.rankStat && ((cls === '요정' && id === 'dex') || (cls !== '요정' && cls !== '마법사' && id === 'str'))) buff += Number(b.rankStat) || 1;
+        if (!sheet.buffs || !sheet.buffs[b.id] || !buffAllowed(b)) return;
+        buff += Number(b[id]) || 0;
+        if (b.rankStat && rankKey === id) buff += Number(b.rankStat) || 1;
       });
       return base + gear + buff;
     }
@@ -436,7 +512,7 @@
       }
       var lv = level;
       var dual = off ? Math.min(0.23, lv < 15 ? 0.15 : 0.15 + Math.floor((lv - 15) / 5) * 0.01) : 0;
-      var aps = lookupAps(sheet.transform || '노변신', w.t);
+      var aps = lookupAps(transformId() || '노변신', w.t);
       function connect(dice, extraN, undead, hit) {
         var dLo = buff.maxDice ? dice : 1;
         var uLo = undead > 0 ? 1 : 0;
@@ -652,140 +728,256 @@
       document.getElementById('cmp-b').addEventListener('change', draw);
       draw();
     }
-    function paintSlots() {
-      document.getElementById('slots').innerHTML = SLOTS.map(function (s) {
+    function gearIcon(g) {
+      if (g && typeof g === 'object' && (g.icon || g.i)) return g.icon || g.i;
+      var name = gearName(g);
+      if (!name) return '';
+      var src = window.DBGEAR || {};
+      var ids = Object.keys(src);
+      for (var i = 0; i < ids.length; i++) if (src[ids[i]] && src[ids[i]].n === name) return src[ids[i]].i || '';
+      return '';
+    }
+    function paintDoll() {
+      if (!sheet) return;
+      var gear = document.getElementById('gear');
+      gear.innerHTML = SLOTS.map(function (s) {
         var g = sheet.gear[s.key];
-        var name = gearName(g) || '없음';
-        var enc = g && typeof g === 'object' ? (Number(g.enchant) || 0) : 0;
-        if (s.key === 'weapon' && !enc) enc = Number(sheet.weaponEnchant) || 0;
-        return '<div class="slot"><b>' + s.label + '</b><span>' + esc(name) + '</span><span class="enc">' +
-          '<button type="button" data-enc="' + s.key + '" data-dir="-1">−</button><b>+' + enc + '</b>' +
-          '<button type="button" data-enc="' + s.key + '" data-dir="1">+</button>' +
-          '<button type="button" data-pick="' + s.key + '">변경</button></span></div>';
+        var name = gearName(g);
+        var icon = gearIcon(g);
+        var style = 'left:' + s.l + '%;top:' + s.t + '%;width:' + s.w + '%;height:' + s.h + '%';
+        var inner = name ? (icon ? '<img alt="" src="item-icons/' + esc(icon) + '">' : '') : '<span class="guide">' + esc(s.label) + '<br>선택</span>';
+        return '<button type="button" class="slot' + (name ? '' : ' empty') + '" data-slot="' + s.key + '" style="' + style + '" title="' + esc(name || s.label) + '">' + inner + '</button>';
       }).join('');
+      var stats = document.getElementById('stat-overlay');
+      stats.innerHTML = STAT_POS.map(function (s) {
+        var shown = s.id === 'level' ? (Number(sheet.level) || 1) : effStat(s.id);
+        var style = 'left:' + s.l + '%;top:' + s.t + '%;width:' + s.w + '%;height:' + s.h + '%';
+        return '<div class="stat-ctrl" style="' + style + '">' +
+          '<button type="button" class="stat-btn down" data-stat="' + s.id + '" data-dir="-1" aria-label="' + s.id + ' 하락"></button>' +
+          '<span class="stat-num">' + shown + '</span>' +
+          '<button type="button" class="stat-btn" data-stat="' + s.id + '" data-dir="1" aria-label="' + s.id + ' 상승"></button></div>';
+      }).join('');
+      paintSide();
     }
-    function paintBuffs() {
-      var host = document.getElementById('buffs');
-      var list = (window.DBBUFFS || []).filter(buffAllowed);
-      host.innerHTML = list.map(function (b) {
-        var on = sheet.buffs[b.id] ? ' on' : '';
-        return '<button type="button" class="' + on + '" data-buff="' + esc(b.id) + '" title="' + esc(b.n || b.id) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+    function paintSide() {
+      var host = document.getElementById('side-rail');
+      var lv = Number(sheet.level) || 1;
+      host.innerHTML = ELIXIR_ROWS.map(function (row) {
+        var e = sheet.elixir && Number(sheet.elixir[row.id]) || 0;
+        return '<div class="side-row"><div class="side-ctrl">' +
+          '<button type="button" class="side-step" data-elixir="' + row.id + '" data-dir="-1">−</button>' +
+          '<img class="side-ico" alt="" src="' + row.icon + '">' +
+          '<button type="button" class="side-step" data-elixir="' + row.id + '" data-dir="1"' + (lv < 50 || e >= 25 ? ' disabled' : '') + '>+</button>' +
+          '</div><div class="side-label' + (e > 0 ? ' has' : '') + '">' + (e > 0 ? row.label + ' +' + e : row.label) + '</div></div>';
       }).join('');
+      var xfId = transformId();
+      var xf = (window.DBTRANSFORMS || []).filter(function (t) { return t.id === xfId; })[0];
+      var doll = dollOf();
+      host.innerHTML +=
+        '<div class="side-row"><button type="button" class="side-pick" data-side="buff"><img class="side-ico" alt="" src="ui/elixir/btn-buff.png"><div class="side-label">버프선택</div></button></div>' +
+        '<div class="side-row"><button type="button" class="side-pick" data-side="transform"><img class="side-ico" alt="" src="' + (xf && xf.i ? 'transforms/' + esc(xf.i) : 'ui/elixir/btn-transform.png?v=2') + '"><div class="side-label">' + esc(xf && xf.n ? xf.n : '변신 선택') + '</div></button></div>' +
+        '<div class="side-row"><button type="button" class="side-pick" data-side="doll"><img class="side-ico" alt="" src="' + (doll && doll.i ? 'dolls/' + esc(doll.i) : 'ui/elixir/btn-doll-pick.png') + '"><div class="side-label">' + esc(doll && doll.n ? doll.n : '인형 선택') + '</div></button></div>';
     }
-    function fillSelects() {
-      var tf = document.getElementById('transform');
-      var cur = sheet.transform && (sheet.transform.id || sheet.transform.name || sheet.transform);
-      if (typeof cur !== 'string') cur = '';
-      tf.innerHTML = '<option value="">노변신</option>' + (window.DBTRANSFORMS || []).filter(function (t) {
-        return t && t.id && t.id !== '노변신';
-      }).map(function (t) {
-        return '<option value="' + esc(t.id) + '">' + esc(t.n || t.id) + '</option>';
-      }).join('');
-      tf.value = cur || '';
-      sheet.transform = tf.value;
-      var doll = document.getElementById('doll');
-      var dollId = sheet.gear.doll && (sheet.gear.doll.id || (typeof sheet.gear.doll === 'string' ? sheet.gear.doll : ''));
-      doll.innerHTML = '<option value="">없음</option>' + (window.DBDOLLS || []).map(function (d) {
-        return '<option value="' + esc(d.id) + '">' + esc(d.n) + '</option>';
-      }).join('');
-      doll.value = dollId || '';
-      document.getElementById('level').value = sheet.level || 1;
-      document.getElementById('str').value = sheet.str || 0;
-      document.getElementById('dex').value = sheet.dex || 0;
+    function refreshEditor() { paintDoll(); paint(); }
+    function bumpStat(id, dir) {
+      var cur = Number(sheet[id]) || 0;
+      var next = cur + dir;
+      if (id === 'level') next = Math.max(1, Math.min(99, next));
+      else next = Math.max(1, Math.min(50, next));
+      if (next === cur) return;
+      sheet[id] = next;
+      refreshEditor();
     }
-    function openPick(key) {
-      editKey = key;
-      var slot = SLOTS.filter(function (s) { return s.key === key; })[0];
-      document.getElementById('modal-title').textContent = slot.label + ' 선택';
+    function bumpElixir(id, dir) {
+      if (!sheet.elixir) sheet.elixir = {};
+      var curE = Number(sheet.elixir[id]) || 0;
+      var lv = Number(sheet.level) || 1;
+      if (dir > 0) {
+        if (lv < 50 || curE >= 25) return;
+        sheet.elixir[id] = curE + 1;
+        sheet[id] = (Number(sheet[id]) || 0) + 1;
+      } else if (curE > 0) {
+        sheet.elixir[id] = curE - 1;
+        sheet[id] = Math.max(1, (Number(sheet[id]) || 0) - 1);
+      } else return;
+      refreshEditor();
+    }
+    function slotByKey(key) {
+      for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].key === key) return SLOTS[i];
+      return null;
+    }
+    function enchantMax(it) {
+      var max = it && it.max != null ? Number(it.max) : 15;
+      if (!Number.isFinite(max) || max < 0) max = 15;
+      var isWeapon = editKey === 'weapon' || (it && it.kind === 'weapon');
+      if (isWeapon && max > 0) max = 11;
+      return max;
+    }
+    function openModal(mode, key) {
+      modalMode = mode;
+      editKey = key || '';
+      pickedId = '';
+      pickEnchant = 0;
+      catFilter = '전체';
       document.getElementById('modal-q').value = '';
+      var titles = { gear: '장비 선택', buff: '버프 선택', transform: '변신 선택', doll: '인형 선택' };
+      var slot = slotByKey(key);
+      document.getElementById('modal-title').textContent = mode === 'gear' && slot ? slot.label + ' 선택' : titles[mode];
+      document.getElementById('modal-q').hidden = mode === 'buff';
+      document.getElementById('modal-ok').hidden = mode !== 'gear';
+      document.getElementById('modal-ok').textContent = '장착';
+      document.getElementById('modal-clear').hidden = mode === 'buff';
+      document.getElementById('modal-clear').textContent = mode === 'gear' ? '장착 해제' : (mode === 'doll' ? '소환 해제' : '변신 해제');
       document.getElementById('modal').hidden = false;
       renderPick();
     }
     function renderPick() {
-      var slot = SLOTS.filter(function (s) { return s.key === editKey; })[0];
       var q = document.getElementById('modal-q').value.trim();
+      var list = document.getElementById('modal-list');
+      var catsEl = document.getElementById('modal-cats');
+      catsEl.hidden = true;
+      catsEl.innerHTML = '';
+      if (modalMode === 'buff') {
+        list.innerHTML = '<div class="icon-grid">' + (window.DBBUFFS || []).filter(buffAllowed).map(function (b) {
+          return '<button type="button" class="' + (sheet.buffs[b.id] ? 'on' : '') + '" data-buff="' + esc(b.id) + '" title="' + esc(b.n || b.id) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+        }).join('') + '</div>';
+        return;
+      }
+      if (modalMode === 'doll' || modalMode === 'transform') {
+        var items = modalMode === 'doll' ? (window.DBDOLLS || []) : (window.DBTRANSFORMS || []).filter(function (t) { return t && t.id && t.id !== '노변신'; });
+        list.innerHTML = '<div class="icon-grid">' + items.filter(function (it) {
+          return !q || String(it.n || it.id).indexOf(q) !== -1;
+        }).map(function (it) {
+          var src = modalMode === 'doll' ? ('dolls/' + (it.i || '')) : ('transforms/' + (it.i || ''));
+          return '<button type="button" data-pick="' + esc(it.id) + '" title="' + esc(it.n || it.id) + '"><img alt="" src="' + esc(src) + '"></button>';
+        }).join('') + '</div>';
+        return;
+      }
+      var slot = slotByKey(editKey);
       var cats = slot.cats.slice();
       if (editKey === 'shield' && cls !== '도적') cats = cats.filter(function (c) { return c !== '단검'; });
+      if (editKey === 'weapon' || editKey === 'shield') {
+        catsEl.hidden = false;
+        catsEl.innerHTML = ['전체'].concat(cats).map(function (c) {
+          return '<button type="button" class="weapon-cat" data-cat="' + esc(c) + '" aria-pressed="' + (c === catFilter ? 'true' : 'false') + '">' + esc(c) + '</button>';
+        }).join('');
+      }
       var src = window.DBGEAR || {};
       var rows = [];
       Object.keys(src).forEach(function (id) {
         var it = src[id];
         if (!it || !it.n || cats.indexOf(it.c) === -1) return;
+        if (it.n === '오리하루콘 단검' || it.hidden) return;
+        if (editKey === 'weapon' && /화살/.test(it.n)) return;
+        if (catFilter !== '전체' && it.c !== catFilter) return;
         if (it.k && it.k.length && it.k.indexOf(cls) === -1) return;
         if (q && it.n.indexOf(q) === -1) return;
         rows.push({ gearId: id, it: it });
       });
       rows.sort(function (a, b) { return a.it.n.localeCompare(b.it.n, 'ko'); });
-      document.getElementById('modal-list').innerHTML = rows.slice(0, 80).map(function (row) {
-        return '<button type="button" class="pick" data-id="' + esc(row.gearId) + '">' + esc(row.it.n) + '</button>';
+      list.innerHTML = rows.slice(0, 80).map(function (row) {
+        var on = row.gearId === pickedId;
+        var enc = '';
+        if (on) {
+          var max = enchantMax(row.it);
+          if (pickEnchant > max) pickEnchant = max;
+          enc = '<span class="enc-mini"><button type="button" data-enc="-1">−</button><b>' + (max <= 0 ? '불가' : '+' + pickEnchant) + '</b><button type="button" data-enc="1">+</button></span>';
+        }
+        var icon = row.it.i ? '<img alt="" src="item-icons/' + esc(row.it.i) + '">' : '<span></span>';
+        return '<div class="pick-row' + (on ? ' on' : '') + '" data-id="' + esc(row.gearId) + '">' + icon + '<span>' + esc(row.it.n) + '</span>' + enc + '</div>';
       }).join('') || '<p class="muted">검색 결과가 없습니다.</p>';
-      document.querySelectorAll('#modal-list .pick').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var it = src[btn.dataset.id];
-          if (!it) return;
-          var prev = sheet.gear[editKey];
-          var enc = prev && typeof prev === 'object' ? (Number(prev.enchant) || 0) : 0;
-          var max = it.max != null ? Number(it.max) : 15;
-          if (editKey === 'weapon' && max > 0) max = Math.max(max, 11);
-          if (enc > max) enc = max;
-          sheet.gear[editKey] = {
-            id: btn.dataset.id, name: it.n, icon: it.i || '', cat: it.c || '',
-            ac: it.a, max: max, opt: Array.isArray(it.o) ? it.o.join(', ') : (it.o || ''), enchant: enc
-          };
-          if (editKey === 'weapon') sheet.weaponEnchant = enc;
-          document.getElementById('modal').hidden = true;
-          paintSlots();
-          paint();
-        });
-      });
+      var onRow = list.querySelector('.pick-row.on');
+      if (onRow) onRow.scrollIntoView({ block: 'nearest' });
+    }
+    function equipPicked() {
+      if (modalMode !== 'gear' || !pickedId) return;
+      var it = (window.DBGEAR || {})[pickedId];
+      if (!it) return;
+      var max = enchantMax(it);
+      var enc = Math.max(0, Math.min(max, pickEnchant));
+      sheet.gear[editKey] = {
+        id: pickedId, name: it.n, icon: it.i || '', cat: it.c || '',
+        ac: it.a, max: max, opt: Array.isArray(it.o) ? it.o.join(', ') : (it.o || ''), enchant: enc
+      };
+      if (editKey === 'weapon') sheet.weaponEnchant = enc;
+      document.getElementById('modal').hidden = true;
+      refreshEditor();
+    }
+    function clearCurrent() {
+      if (modalMode === 'gear' && editKey) {
+        sheet.gear[editKey] = '';
+        if (editKey === 'weapon') sheet.weaponEnchant = 0;
+      } else if (modalMode === 'doll') sheet.gear.doll = '';
+      else if (modalMode === 'transform') sheet.transform = '';
+      document.getElementById('modal').hidden = true;
+      refreshEditor();
     }
     function bindEditor() {
-      ['level', 'str', 'dex', 'transform', 'doll'].forEach(function (id) {
-        document.getElementById(id).addEventListener('input', function () { paintSlots(); paint(); });
-        document.getElementById(id).addEventListener('change', function () { paintSlots(); paint(); });
+      document.getElementById('editor').addEventListener('click', function (e) {
+        var slot = e.target.closest('[data-slot]');
+        if (slot) { openModal('gear', slot.dataset.slot); return; }
+        var stat = e.target.closest('[data-stat]');
+        if (stat) { bumpStat(stat.dataset.stat, Number(stat.dataset.dir)); return; }
+        var elixir = e.target.closest('[data-elixir]');
+        if (elixir) { bumpElixir(elixir.dataset.elixir, Number(elixir.dataset.dir)); return; }
+        var side = e.target.closest('[data-side]');
+        if (side) openModal(side.dataset.side);
       });
-      document.getElementById('slots').addEventListener('click', function (e) {
-        var pick = e.target.closest('[data-pick]');
-        if (pick) { openPick(pick.dataset.pick); return; }
-        var encBtn = e.target.closest('[data-enc]');
-        if (!encBtn) return;
-        var key = encBtn.dataset.enc;
-        var g = sheet.gear[key];
-        if (!g || typeof g !== 'object') return;
-        var dir = Number(encBtn.dataset.dir);
-        var max = g.max != null ? Number(g.max) : 15;
-        if (key === 'weapon' && max > 0) max = Math.max(max, 11);
-        g.enchant = Math.max(0, Math.min(max, (Number(g.enchant) || 0) + dir));
-        if (key === 'weapon') sheet.weaponEnchant = g.enchant;
-        paintSlots();
-        paint();
-      });
-      document.getElementById('buffs').addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-buff]');
-        if (!btn) return;
-        var id = btn.dataset.buff;
-        var b = (window.DBBUFFS || []).filter(function (x) { return x.id === id; })[0];
-        var next = !sheet.buffs[id];
-        sheet.buffs[id] = next;
-        if (next && b && (b.group || b.pickOne)) {
-          var g = b.group || b.pickOne;
-          (window.DBBUFFS || []).forEach(function (o) {
-            if (o.id !== id && (o.group === g || o.pickOne === g)) sheet.buffs[o.id] = false;
-          });
+      document.getElementById('modal-list').addEventListener('click', function (e) {
+        var buff = e.target.closest('[data-buff]');
+        if (buff) {
+          var id = buff.dataset.buff;
+          var b = (window.DBBUFFS || []).filter(function (x) { return x.id === id; })[0];
+          var next = !sheet.buffs[id];
+          sheet.buffs[id] = next;
+          if (next && b && (b.group || b.pickOne)) {
+            var g = b.group || b.pickOne;
+            (window.DBBUFFS || []).forEach(function (o) {
+              if (o.id !== id && (o.group === g || o.pickOne === g)) sheet.buffs[o.id] = false;
+            });
+          }
+          renderPick();
+          paint();
+          paintSide();
+          return;
         }
-        paintBuffs();
-        paint();
+        var pick = e.target.closest('[data-pick]');
+        if (pick && (modalMode === 'doll' || modalMode === 'transform')) {
+          var pid = pick.dataset.pick;
+          if (modalMode === 'doll') {
+            var d = (window.DBDOLLS || []).filter(function (x) { return x.id === pid; })[0];
+            if (d) sheet.gear.doll = { id: d.id, name: d.n, icon: d.i || '' };
+          } else sheet.transform = pid;
+          document.getElementById('modal').hidden = true;
+          refreshEditor();
+          return;
+        }
+        var enc = e.target.closest('[data-enc]');
+        if (enc) {
+          var it = (window.DBGEAR || {})[pickedId];
+          var max = enchantMax(it);
+          pickEnchant = Math.max(0, Math.min(max, pickEnchant + Number(enc.dataset.enc)));
+          renderPick();
+          return;
+        }
+        var row = e.target.closest('[data-id]');
+        if (!row) return;
+        pickedId = row.dataset.id;
+        var prev = sheet.gear[editKey];
+        var item = (window.DBGEAR || {})[pickedId];
+        pickEnchant = prev && typeof prev === 'object' && gearName(prev) === (item && item.n) ? (Number(prev.enchant) || 0) : 0;
+        renderPick();
+      });
+      document.getElementById('modal-cats').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        catFilter = btn.dataset.cat;
+        renderPick();
       });
       document.getElementById('modal-q').addEventListener('input', renderPick);
       document.getElementById('modal-close').addEventListener('click', function () { document.getElementById('modal').hidden = true; });
-      document.getElementById('modal-clear').addEventListener('click', function () {
-        if (!editKey) return;
-        sheet.gear[editKey] = '';
-        if (editKey === 'weapon') sheet.weaponEnchant = 0;
-        document.getElementById('modal').hidden = true;
-        paintSlots();
-        paint();
-      });
+      document.getElementById('modal-clear').addEventListener('click', clearCurrent);
+      document.getElementById('modal-ok').addEventListener('click', equipPicked);
     }
     function showSheet(nextCls, nextSheet) {
       cls = nextCls;
@@ -795,9 +987,7 @@
       if (!sheet.elixir) sheet.elixir = {};
       document.getElementById('editor-body').hidden = false;
       document.getElementById('who').textContent = cls + ' · 대표 캐릭터 (이 페이지에서만 수정)';
-      fillSelects();
-      paintSlots();
-      paintBuffs();
+      paintDoll();
       paint();
     }
     function loadMine() {

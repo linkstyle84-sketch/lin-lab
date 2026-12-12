@@ -307,6 +307,28 @@
       if (!g) return '';
       return typeof g === 'string' ? g : (g.name || g.n || '');
     }
+    function gearCat(g) {
+      if (!g || typeof g !== 'object') return '';
+      if (g.cat) return g.cat;
+      if (g.c) return g.c;
+      var src = window.DBGEAR || {};
+      if (g.id != null && src[g.id] && src[g.id].c) return src[g.id].c;
+      var name = gearName(g);
+      if (!name) return '';
+      var ids = Object.keys(src);
+      for (var i = 0; i < ids.length; i++) {
+        if (src[ids[i]] && src[ids[i]].n === name) return src[ids[i]].c || '';
+      }
+      var w = findWeapon(name, g.enchant);
+      return (w && w.t) || '';
+    }
+    function dropOffDaggerForSword(s) {
+      if (cls !== '도적' || !s || !s.gear) return false;
+      if (gearCat(s.gear.weapon) !== '한손검') return false;
+      if (gearCat(s.gear.shield) !== '단검') return false;
+      s.gear.shield = '';
+      return true;
+    }
     function numInput(id) {
       var n = Number(document.getElementById(id).value);
       return Number.isFinite(n) ? n : 0;
@@ -730,6 +752,10 @@
           if (data.moves && data.moves[z.id] != null) z.move = moveCells({ move: data.moves[z.id] });
           zoneSheets[z.id] = prepSheet(data.zones[z.id] || data.zones.normal);
           zoneSaved[z.id] = data.saved && data.saved[z.id] ? data.saved[z.id] : snapSheet(zoneSheets[z.id]);
+          var beforeDrop = snapSheet(zoneSheets[z.id]);
+          if (dropOffDaggerForSword(zoneSheets[z.id]) && zoneSaved[z.id] === beforeDrop) {
+            zoneSaved[z.id] = snapSheet(zoneSheets[z.id]);
+          }
         });
         active = 'normal';
         sheet = zoneSheets.normal;
@@ -1039,7 +1065,10 @@
         id: pickedId, name: it.n, icon: it.i || '', cat: it.c || '',
         ac: it.a, max: max, opt: Array.isArray(it.o) ? it.o.join(', ') : (it.o || ''), enchant: enc
       };
-      if (editKey === 'weapon') sheet.weaponEnchant = enc;
+      if (editKey === 'weapon') {
+        sheet.weaponEnchant = enc;
+        dropOffDaggerForSword(sheet);
+      }
       document.getElementById('modal').hidden = true;
       refreshEditor();
     }
@@ -1124,6 +1153,7 @@
     function showSheet(nextCls, nextSheet) {
       cls = nextCls;
       var base = prepSheet(nextSheet);
+      dropOffDaggerForSword(base);
       ZONES.forEach(function (z) {
         zoneSheets[z.id] = prepSheet(base);
         zoneSaved[z.id] = snapSheet(zoneSheets[z.id]);

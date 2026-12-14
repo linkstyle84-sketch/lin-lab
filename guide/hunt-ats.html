@@ -132,7 +132,7 @@
     </nav>
     <h1>ATS 사냥 시뮬레이터</h1>
     <p class="lead">불러오면 대표 캐릭터가 세 사냥터에 들어갑니다. 사냥터를 고른 뒤 장비를 바꾸면 그 사냥터만 저장합니다. <b>내 캐릭터에는 저장되지 않습니다.</b></p>
-    <p class="note">각 서버마다 사냥터의 유저수가 다르기에 「다음 몬스터까지 이동」 칸수를 다이얼로 조절해 주세요. 시간은 그 칸수를 이동속도로 나눈 값입니다. 기본은 15칸에 5.24초, 도적 플리커스텝은 15칸에 4.58초입니다. 예시: 버땅 일반 2칸 / 버땅 심연 3칸 / 그신 1층 1칸</p>
+    <p class="note">각 서버마다 사냥터의 유저수가 다르기에 「다음 몬스터까지 이동」 칸수를 다이얼로 조절해 주세요. 시간은 그 칸수를 이동속도로 나눈 값입니다. 헤이스트를 켜면 15칸에 5.24초, 도적 플리커스텝은 15칸에 4.58초입니다. 헤이스트를 끄면 촐기 25%를 빼서 더 느려집니다. 아드레날린은 배율 실측이 없어 공속에 넣지 않았습니다. 예시: 버땅 일반 2칸 / 버땅 심연 3칸 / 그신 1층 1칸</p>
     <div id="need-login" class="gate" hidden>
       <p>이 시뮬레이터는 회원만 사용할 수 있습니다. 회원가입 후 로그인해 주세요.</p>
       <p class="row"><a class="btn" href="join.html#join">회원가입</a><a class="btn" href="join.html#login">로그인</a></p>
@@ -188,7 +188,7 @@
   <script src="member-config.js"></script>
   <script src="member.js?v=83"></script>
   <script src="db-combat.js"></script>
-  <script src="db-buffs.js?v=20261211b"></script>
+  <script src="db-buffs.js?v=20261214c"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
@@ -422,6 +422,7 @@
     }
     function buffAllowed(b) {
       if (!b || !b.i) return false;
+      if (b.classes && b.classes.length && b.classes.indexOf(cls) < 0) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
       if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주';
@@ -547,6 +548,7 @@
       var lv = level;
       var dual = off ? Math.min(0.23, lv < 15 ? 0.15 : 0.15 + Math.floor((lv - 15) / 5) * 0.01) : 0;
       var aps = lookupAps(transformId() || '노변신', w.t);
+      if (!(sheet.buffs && sheet.buffs['헤이스트'])) aps = aps / 1.25;
       function connect(dice, extraN, undead, hit) {
         var dLo = buff.maxDice ? dice : 1;
         var uLo = undead > 0 ? 1 : 0;
@@ -632,7 +634,10 @@
       return cls === '도적' && !!(s && s.buffs && s.buffs['플리커스텝']);
     }
     function cellsPerSec(target) {
-      return flickerOn(target) ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
+      var rate = flickerOn(target) ? FLICKER_CELLS_PER_SEC : CELLS_PER_SEC;
+      var s = target || sheet;
+      if (!(s && s.buffs && s.buffs['헤이스트'])) rate = rate / 1.25;
+      return rate;
     }
     function moveCells(zone) {
       var n = Math.round(Number(zone && zone.move));
@@ -1006,7 +1011,7 @@
       catsEl.innerHTML = '';
       if (modalMode === 'buff') {
         list.innerHTML = '<div class="icon-grid">' + (window.DBBUFFS || []).filter(buffAllowed).map(function (b) {
-          return '<button type="button" class="' + (sheet.buffs[b.id] ? 'on' : '') + '" data-buff="' + esc(b.id) + '" title="' + esc(b.n || b.id) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+          return '<button type="button" class="' + (sheet.buffs[b.id] ? 'on' : '') + '" data-buff="' + esc(b.id) + '" title="' + esc((b.n || b.id) + (b.note ? ' · ' + b.note : '')) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
         }).join('') + '</div>';
         return;
       }

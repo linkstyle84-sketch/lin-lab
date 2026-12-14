@@ -1708,8 +1708,35 @@
       if (selectedCls === '도적') return Math.trunc(level / 4);
       return 0;
     }
+    /* 마법 방어 투구(장비 DB 이름 "투구", MR 옵션)는 인챈트당 MR +1. 마법 망토는 인챈트당 MR +2. 기본 옵션 MR과 따로 더한다. */
+    function pieceEnchantMr(g) {
+      if (!g || typeof g !== 'object') return 0;
+      var enc = Number(g.enchant) || 0;
+      if (enc <= 0) return 0;
+      var def = gearDef(g);
+      var name = String((def && def.n) || g.name || g.n || '').replace(/\s+/g, '');
+      var opt = g.opt || g.o || (def && def.o) || '';
+      if (Array.isArray(opt)) opt = opt.join(', ');
+      var icon = (def && def.i) || g.i || g.icon || '';
+      var rate = 0;
+      if (name === '마법망토') rate = 2;
+      else if (name === '마법방어투구' || icon === '1204.png' || (name === '투구' && /MR\s*[+-]\d+/.test(String(opt)))) rate = 1;
+      if (!rate) return 0;
+      var max = def && def.max != null ? Number(def.max) : enc;
+      if (!Number.isFinite(max)) max = enc;
+      return rate * Math.min(enc, max);
+    }
+    function gearEnchantMr() {
+      var gear = (sheet && sheet.gear) || {};
+      var sum = 0;
+      Object.keys(gear).forEach(function (key) {
+        if (key === 'doll') return;
+        sum += pieceEnchantMr(gear[key]);
+      });
+      return sum;
+    }
     function mrTotal() {
-      return mrByWis(effStat('wis')) + gearOptSum('MR', true) + buffNoteSum('MR') + levelMrBonus();
+      return mrByWis(effStat('wis')) + gearOptSum('MR', true) + gearEnchantMr() + buffNoteSum('MR') + levelMrBonus();
     }
     function buffErParts() {
       var on = ensureBuffs();
@@ -2095,7 +2122,7 @@
         line('☠️ 언데드 큰 대상 대미지 범위', rangeText(atk.spanUndeadLarge)) +
         line('🛡️ 합계 AC', signed(num('ac'))) +
         line('🪨 합계 대미지 리덕션', signed(dmgReduce)) +
-        line('🔮 합계 MR', mr + '%') +
+        line('🔮 합계 MR', mr + '%' + (gearEnchantMr() ? ' <span class="muted">(인챈트 MR +' + gearEnchantMr() + ')</span>' : '')) +
         line('💨 합계 ER', String(Number.isFinite(er) ? er : 0))
       );
       var acGear = (sheet && sheet.gear) || {};
@@ -2203,7 +2230,7 @@
         line('최대MP', String(displayMp)) +
         line('MP 회복(틱)', String(mpTick) +
           ' <span class="muted">(대기 16초 / 이동 32초 / 전투 64초)</span>') +
-        line('마법 방어력(MR)', mr + '%')
+        line('마법 방어력(MR)', mr + '%' + (gearEnchantMr() ? ' <span class="muted">(인챈트 MR +' + gearEnchantMr() + ')</span>' : ''))
       );
       html += block('CHA ' + cha + ' 상세',
         line('보유 가능 혈맹원', clanMembersByCha(cha, level) + '명') +

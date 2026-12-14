@@ -1382,7 +1382,7 @@ function summarize(db, profile) {
     }
     let scopeOk = b.scope === 'common' || !b.scope;
     if (b.scope === 'knight') scopeOk = profile.cls === '기사';
-    else if (b.scope === 'elf') scopeOk = profile.cls === '요정' || (profile.cls === '군주' && (b.id === '글로잉오라' || b.id === '브레이브오라'));
+    else if (b.scope === 'elf') scopeOk = profile.cls === '요정' || ((b.id === '글로잉오라' || b.id === '브레이브오라') && (profile.cls === '군주' || profile.cls === '기사' || profile.cls === '도적'));
     else if (b.scope === 'thief') scopeOk = profile.cls === '도적';
     if (b.classes && b.classes.length && b.classes.indexOf(profile.cls) < 0) scopeOk = false;
     if (!scopeOk || !on[b.id]) continue;
@@ -2359,9 +2359,10 @@ function classBuffOk(b, cls) {
 function availableBuffsFlat() {
   const { common, knight, elf, elfPick, thief } = splitBuffs();
   let list;
-  if (state.cls === '기사') list = knight.concat(common);
-  else if (state.cls === '군주') list = common.concat(elf.filter((b) => b.id === '글로잉오라' || b.id === '브레이브오라'));
-  else if (state.cls === '도적') list = thief.concat(common);
+  const aura = elf.filter((b) => b.id === '글로잉오라' || b.id === '브레이브오라');
+  if (state.cls === '기사') list = knight.concat(common, aura);
+  else if (state.cls === '군주') list = common.concat(aura);
+  else if (state.cls === '도적') list = thief.concat(common, aura);
   else if (state.elfStatMode === 'str') list = elfMeleeBuffs(common, elf);
   else list = elfPick.concat(elfCommonBuffs(common, elf));
   return list.filter((b) => classBuffOk(b, state.cls));

@@ -2897,8 +2897,8 @@
       if (b.classes && b.classes.length && b.classes.indexOf(cls) < 0) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
-      /* 글로잉·브레이브 오라는 요정(검요정 적용)·군주 마법. 기사·도적·마법사 목록에는 넣지 않는다 */
-      if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주';
+      /* 글로잉·브레이브 오라는 군주 마법. 혈맹원도 받으므로 기사·도적 목록에도 둔다. 마법사는 제외 */
+      if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주' || cls === '기사' || cls === '도적';
       if (scope === 'thief') return cls === '도적';
       if (cls === '기사') return scope === 'common' || scope === 'knight';
       if (cls === '요정') {

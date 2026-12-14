@@ -237,29 +237,30 @@
       if (lv >= EXP_NEED.length) return { level: lv, need: EXP_NEED_ESTIMATE, estimated: true };
       return { level: lv, need: EXP_NEED[lv], estimated: false };
     }
+    /* HP = floor(실측 유효타격 × 맞았을 때 1타 평균). 작 40.5, 큰 40. 명중률은 HP에 넣지 않는다. */
     var ZONES = [
       { id: 'normal', name: '버땅 일반', ac: -55, move: 5, /* move = 다음 몬스터까지 칸수 */
         mobs: [
-          { name: '바포', size: 'small', hp: 323, exp: 1275, ats: 8.9 },
-          { name: '베레스', size: 'small', hp: 326, exp: 1300, ats: 9.0 },
-          { name: '서큐', size: 'small', hp: 330, exp: 1303, ats: 9.1 },
-          { name: '데몬', size: 'small', hp: 372, exp: 1452, ats: 10.2 },
-          { name: '레서데몬', size: 'small', hp: 291, exp: 1293, ats: 8.1 }
+          { name: '바포', size: 'small', hp: 360, exp: 1275, ats: 8.9 },
+          { name: '베레스', size: 'small', hp: 364, exp: 1300, ats: 9.0 },
+          { name: '서큐', size: 'small', hp: 368, exp: 1303, ats: 9.1 },
+          { name: '데몬', size: 'small', hp: 413, exp: 1452, ats: 10.2 },
+          { name: '레서데몬', size: 'small', hp: 328, exp: 1293, ats: 8.1 }
         ] },
       { id: 'abyss', name: '버땅 심연', ac: -70, move: 5,
         mobs: [
-          { name: '바포', size: 'small', hp: 286, exp: 1523, ats: 9.2 },
-          { name: '베레스', size: 'small', hp: 283, exp: 1569, ats: 9.1 },
-          { name: '서큐', size: 'small', hp: 289, exp: 1523, ats: 9.3 },
-          { name: '데몬', size: 'small', hp: 310, exp: 1689, ats: 9.9 },
-          { name: '레서데몬', size: 'small', hp: 249, exp: 1523, ats: 8.1 }
+          { name: '바포', size: 'small', hp: 372, exp: 1523, ats: 9.2 },
+          { name: '베레스', size: 'small', hp: 368, exp: 1569, ats: 9.1 },
+          { name: '서큐', size: 'small', hp: 376, exp: 1523, ats: 9.3 },
+          { name: '데몬', size: 'small', hp: 400, exp: 1689, ats: 9.9 },
+          { name: '레서데몬', size: 'small', hp: 328, exp: 1523, ats: 8.1 }
         ] },
       { id: 'temple', name: '그신 1층', ac: -75, move: 5,
         mobs: [
-          { name: '창', size: 'small', hp: 302, exp: 1948, ats: 11.1 },
-          { name: '서큐', size: 'small', hp: 268, exp: 1948, ats: 9.9 },
-          { name: '날개', size: 'large', hp: 298, exp: 1948, ats: 11.1 },
-          { name: '말', size: 'large', hp: 284, exp: 2054, ats: 10.6 }
+          { name: '창', size: 'small', hp: 449, exp: 1948, ats: 11.1 },
+          { name: '서큐', size: 'small', hp: 400, exp: 1948, ats: 9.9 },
+          { name: '날개', size: 'large', hp: 444, exp: 1948, ats: 11.1 },
+          { name: '말', size: 'large', hp: 424, exp: 2054, ats: 10.6 }
         ] }
     ];
     var LIZ = ['리자드맨의 갑옷', '리자드맨의 부츠', '리자드맨의 장갑'];
@@ -838,7 +839,7 @@
           '<div class="metric"><span>경험치 (' + r.level + '레벨)</span><b>+' + r.exp.toFixed(4) + '%<br><span class="muted">' + Math.round(r.expRaw).toLocaleString('ko-KR') + ' EXP' + (r.expEstimated ? ' · 필요량 추산' : '') + '</span></b></div>';
         card.querySelector('.move-cap').textContent = '다음 몬스터까지 이동 ' + r.cellsOne + '칸 · ' + r.hop.toFixed(2) + '초' + (r.flicker ? ' · 플리커' : '');
         card.querySelector('.zone-mobs').innerHTML =
-          '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측</th></tr></thead><tbody>' +
+          '<table><thead><tr><th>몬스터</th><th>HP</th><th>크기</th><th>EXP</th><th>예상타수</th><th>실측 유효타</th></tr></thead><tbody>' +
           r.rows.map(function (row) {
             return '<tr><td>' + esc(row.mob.name) + '</td><td>' + row.mob.hp + '</td><td>' + (row.mob.size === 'large' ? '큰' : '작') + '</td><td>' + row.mob.exp.toLocaleString('ko-KR') + '</td><td>' + (Number.isFinite(row.swings) ? row.swings.toFixed(2) : '—') + '</td><td>' + row.mob.ats.toFixed(1) + '</td></tr>';
           }).join('') + '</tbody></table>';
@@ -854,7 +855,7 @@
         '<h2>사냥터 비교 · 1시간</h2>' +
         '<div class="row"><select id="cmp-a">' + opts + '</select><b>−</b><select id="cmp-b">' + opts + '</select></div>' +
         '<div id="cmp-body"></div>' +
-        '<p class="muted">경험치 %는 몬스터 실제 EXP를, 설정한 레벨에서 다음 레벨까지 필요한 경험치로 나눈 값입니다. 1~53레벨은 클래식 경험치 표, 54레벨부터는 표의 추산 4억 5천만 EXP입니다. 심연 베레스는 경험치 표에 없어 40레벨 실측 0.00443%로 1,569 EXP를 넣었습니다. 그신 날개·말은 큰 대상이고 나머지 측정 몬스터는 작은 대상입니다.</p>';
+        '<p class="muted">몬스터 HP는 실측 유효타격 × 맞았을 때 1타 평균을 소수 버림한 값입니다. 작은 몹 40.5, 큰 몹 40이고, 명중률은 HP에 넣지 않습니다. 예상타수는 불러온 캐릭터가 그 HP를 깎는 공격 횟수라 빗나감이 포함됩니다. 경험치 %는 몬스터 실제 EXP를, 설정한 레벨에서 다음 레벨까지 필요한 경험치로 나눈 값입니다. 1~53레벨은 클래식 경험치 표, 54레벨부터는 표의 추산 4억 5천만 EXP입니다. 심연 베레스는 경험치 표에 없어 40레벨 실측 0.00443%로 1,569 EXP를 넣었습니다. 그신 날개·말은 큰 대상이고 나머지 측정 몬스터는 작은 대상입니다.</p>';
       document.getElementById('cmp-a').value = prevA;
       document.getElementById('cmp-b').value = prevB;
       function draw() {

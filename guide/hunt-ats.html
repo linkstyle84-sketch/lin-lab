@@ -114,7 +114,8 @@
     .cmp { margin-top: 12px; }
     .cmp h2 { margin: 0 0 8px; color: var(--gold); }
     .up { color: var(--good); } .down { color: var(--bad); }
-    .banner { font-size: 18px; font-weight: 900; margin: 8px 0; }
+    .banner { font-size: 18px; font-weight: 900; margin: 8px 0 2px; }
+    .banner.sub { font-size: 14px; font-weight: 700; color: var(--muted); margin: 0 0 8px; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 20; }
     .modal[hidden] { display: none; }
     .modal .box { width: min(520px, 94vw); max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--gold); border-radius: 14px; padding: 12px; }
@@ -299,6 +300,12 @@
     var modalMode = 'gear';
     var catFilter = '전체';
 
+    function josa(name, batchim, open) {
+      var s = String(name || '');
+      var ch = s.charCodeAt(s.length - 1);
+      var has = ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0;
+      return s + (has ? batchim : open);
+    }
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -907,8 +914,16 @@
         var lvNote = a.level === b.level ? (a.level + '레벨 기준 ') : '';
         var who = Math.abs(expGap) < 0.00005 ? (lvNote + '두 사냥터 경험치가 같습니다.') :
           (lvNote + (expGap > 0 ? a.zone.name : b.zone.name) + '이 1시간에 경험치 ' + Math.abs(expGap).toFixed(4) + '%p 더 많습니다.');
+        var effPct = (b.expRaw > 0 && isFinite(a.expRaw)) ? (a.expRaw / b.expRaw - 1) * 100 : null;
+        var effAbs = effPct == null ? 0 : Math.abs(effPct);
+        var effShown = effAbs < 10 ? effAbs.toFixed(1) : String(Math.round(effAbs));
+        var effLine = effPct == null ? '경험치 효율을 비교할 수 없습니다.' :
+          (effAbs < 0.05 ? (josa(a.zone.name, '과', '와') + ' ' + b.zone.name + '의 경험치 효율이 같습니다.') :
+            (josa(a.zone.name, '이', '가') + ' ' + b.zone.name + '에 비해 경험치 효율이 약 ' + effShown + '% ' + (effPct > 0 ? '증가' : '감소') + '했습니다.'));
+        var effCls = effPct == null || effAbs < 0.05 ? '' : (effPct > 0 ? ' up' : ' down');
         document.getElementById('cmp-body').innerHTML =
-          '<p class="banner">' + esc(who) + '</p>' +
+          '<p class="banner' + effCls + '">' + esc(effLine) + '</p>' +
+          '<p class="banner sub">' + esc(who) + '</p>' +
           '<table><thead><tr><th>항목</th><th>' + esc(a.zone.name) + '</th><th>' + esc(b.zone.name) + '</th><th>A − B</th></tr></thead><tbody>' +
           lines.map(function (ln) {
             var d = ln[1] - ln[2];

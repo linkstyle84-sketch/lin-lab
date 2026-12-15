@@ -433,7 +433,7 @@
   }
 
   function buffAllowedForCls(b, cls) {
-    if (!b) return false;
+    if (!b || b.id === '헤이스트') return false;
     if (!buffIconFile(b)) return false;
     if (b.scope === 'victim' || b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
     if (b.scope === 'thief') return cls === '도적';

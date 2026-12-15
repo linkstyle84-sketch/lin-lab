@@ -2365,7 +2365,7 @@ function availableBuffsFlat() {
   else if (state.cls === '도적') list = thief.concat(common, aura);
   else if (state.elfStatMode === 'str') list = elfMeleeBuffs(common, elf);
   else list = elfPick.concat(elfCommonBuffs(common, elf));
-  return list.filter((b) => classBuffOk(b, state.cls));
+  return list.filter((b) => b.id !== '헤이스트' && classBuffOk(b, state.cls));
 }
 
 function buffIconHtml(b) {

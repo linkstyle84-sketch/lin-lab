@@ -929,6 +929,13 @@
       overflow: auto;
       padding: 6px 2px 12px;
     }
+    .pick-note {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
     .pick-section {
       grid-column: 1 / -1;
       margin: 4px 0 0;
@@ -1130,6 +1137,7 @@
   <div class="modal-bg" id="icon-modal" hidden>
     <div class="modal" role="dialog" aria-modal="true">
       <h2 id="icon-modal-title">선택</h2>
+      <p class="pick-note" id="icon-buff-note" hidden>1단가속+2단가속은 이미 되어있습니다. 나머지 버프 선택해주세요.</p>
       <div class="pick-grid" id="icon-pick-list"></div>
       <div class="row-actions" id="icon-modal-actions">
         <button type="button" id="icon-modal-ok">확인</button>
@@ -3167,6 +3175,8 @@
         if (curXf && curXf.id) pendingTransform = findTransform(curXf.id) || curXf;
       }
       iconModalTitle.textContent = mode === 'buff' ? '버프 선택' : (mode === 'transform' ? '변신 선택' : '인형 선택');
+      var buffNote = document.getElementById('icon-buff-note');
+      if (buffNote) buffNote.hidden = mode !== 'buff';
       syncIconModalActions();
       renderIconPickList();
       iconModal.hidden = false;

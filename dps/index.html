@@ -943,6 +943,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   color: var(--gold);
 }
 .buff-pick-card { width: min(720px, 100%); max-height: min(86vh, 820px); overflow: auto; }
+.buff-pick-note { margin: 0 0 10px; color: var(--gold); font-size: 13px; font-weight: 800; line-height: 1.45; }
 .buff-pick-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -1182,6 +1183,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
         <h2 id="buffModalTitle">버프 선택</h2>
         <button type="button" class="modal-x" data-buff-close="1" aria-label="닫기">×</button>
       </div>
+      <p class="buff-pick-note">1단가속+2단가속은 이미 되어있습니다. 나머지 버프 선택해주세요.</p>
       <div id="buffPickList" class="buff-pick-grid"></div>
       <div class="setup-nav">
         <button type="button" class="ghost" id="buffModalOk">확인</button>
@@ -3293,7 +3295,7 @@ function renderSetup() {
     body.innerHTML = `${setupHelp(`${name} 스탯을 입력해 주세요.`)}
       <label class="setup-field" for="setupStat">${name} <input id="setupStat" type="number" min="1" max="60" step="1" value="${shownStat()}"></label>`;
   } else if (step === 3) {
-    body.innerHTML = `${setupHelp('버프 아이콘을 눌러 켜고 끌 수 있습니다. (내 캐릭터와 같은 선택 방식)')}${setupBuffPickHtml()}`;
+    body.innerHTML = `${setupHelp('1단가속+2단가속은 이미 되어있습니다. 나머지 버프 선택해주세요.')}${setupBuffPickHtml()}`;
     bindBuffTipHost(body);
   } else if (step === 4) {
     const needArrow = state.cls === '요정' && state.elfStatMode !== 'str';

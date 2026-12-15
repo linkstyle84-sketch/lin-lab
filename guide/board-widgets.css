@@ -1011,6 +1011,7 @@ span.dg-doll-art { background: #1a1510; }
   font-size: 11px;
   font-weight: 700;
 }
+.dg-doll-pick-icon.is-lock { opacity: 0.45; }
 .dg-doll-pick-icon {
   width: 66px;
   height: 66px;

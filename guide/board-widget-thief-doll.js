@@ -434,6 +434,8 @@
 
   function buffAllowedForCls(b, cls) {
     if (!b || b.id === '헤이스트') return false;
+    if (window.DBBUFF_BLIND && DBBUFF_BLIND[b.id]) return false;
+    if (b.id === '아이언스킨' && cls !== '요정') return false;
     if (!buffIconFile(b)) return false;
     if (b.scope === 'victim' || b.direct === 'dmg' || b.direct === 'dr' || b.pickOne === 'elf_ranged') return false;
     if (b.scope === 'thief') return cls === '도적';
@@ -916,24 +918,21 @@
       if (!dbCache || !state.mine) return;
       var buffs = currentBuffMap();
       var list = usableBuffs(dbCache, state.mine.cls);
-      var rank = list.filter(function (b) { return b.row === '랭킹버프'; });
-      var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
+      var sections = typeof buffPickSections === 'function' ? buffPickSections(list, state.mine.cls) : [{ items: list }];
       function buffBtn(b) {
-        var on = !!buffs[b.id];
-        var label = esc(b.label || b.n || b.id);
-        return '<button type="button" class="dg-doll-pick-icon' + (on ? ' on' : '') + '" data-buff="' + esc(b.id) +
+        var locked = window.DBBUFF_LOCK && DBBUFF_LOCK[b.id];
+        var on = !locked && !!buffs[b.id];
+        var label = esc(locked || b.label || b.n || b.id);
+        return '<button type="button" class="dg-doll-pick-icon' + (on ? ' on' : '') + (locked ? ' is-lock' : '') + '" data-buff="' + esc(b.id) +
           '" aria-label="' + label + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
           buffIconHtml(b) + '</button>';
       }
-      var html = '';
-      if (rank.length) {
-        html += '<div class="dg-doll-pick-section">랭킹버프<span>스탯 · 방어 택1 · 생명 택1</span></div>';
-        html += rank.map(buffBtn).join('');
-      }
-      if (rest.length) {
-        if (rank.length) html += '<div class="dg-doll-pick-section">일반 버프</div>';
-        html += rest.map(buffBtn).join('');
-      }
+      var html = sections.map(function (sec) {
+        var blocks = sec.blocks || [{ items: sec.items }];
+        return (sec.title ? '<div class="dg-doll-pick-section">' + esc(sec.title) + '</div>' : '') + blocks.map(function (block) {
+          return (block.label ? '<div class="dg-doll-pick-section"><span>' + esc(block.label) + '</span></div>' : '') + block.items.map(buffBtn).join('');
+        }).join('');
+      }).join('');
       modalCard.className = 'dg-sim-modal-card dg-doll-buff-modal';
       modalCard.innerHTML =
         '<h4>버프 선택</h4>' +
@@ -952,6 +951,12 @@
       modalCard.querySelectorAll('[data-buff]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var id = btn.getAttribute('data-buff');
+          if (window.DBBUFF_LOCK && DBBUFF_LOCK[id]) {
+            draft[id] = false;
+            alert(DBBUFF_LOCK[id]);
+            syncButtons();
+            return;
+          }
           var meta = list.filter(function (b) { return b.id === id; })[0];
           var next = !draft[id];
           draft[id] = next;

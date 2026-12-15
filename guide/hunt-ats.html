@@ -92,8 +92,12 @@
     .pick-row img { width: 32px; height: 32px; image-rendering: pixelated; }
     .enc-mini { display: flex; gap: 4px; align-items: center; }
     .enc-mini button { padding: 2px 8px; }
+    .buff-cats { display: flex; flex-direction: column; gap: 2px; }
+    .buff-cat-title { margin: 10px 0 2px; color: var(--gold); font-size: 13px; font-weight: 900; }
+    .buff-cat-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; font-weight: 800; }
     .icon-grid { display: flex; flex-wrap: wrap; gap: 4px; }
     .icon-grid button { width: 40px; height: 40px; padding: 2px; background: #0d0b09; }
+    .icon-grid button.is-lock { opacity: 0.45; }
     .icon-grid button.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
     .icon-grid img { width: 32px; height: 32px; image-rendering: pixelated; display: block; }
     .weapon-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
@@ -191,7 +195,7 @@
   <script src="member-config.js"></script>
   <script src="member.js?v=83"></script>
   <script src="db-combat.js?v=20261214d"></script>
-  <script src="db-buffs.js?v=20261214c"></script>
+  <script src="db-buffs.js?v=20261216a"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
@@ -431,13 +435,15 @@
     }
     function buffAllowed(b) {
       if (!b || !b.i || b.id === '헤이스트') return false;
+      if (window.DBBUFF_BLIND && DBBUFF_BLIND[b.id]) return false;
+      if (b.id === '아이언스킨' && cls !== '요정') return false;
       if (b.classes && b.classes.length && b.classes.indexOf(cls) < 0) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
       if (b.id === '글로잉오라' || b.id === '브레이브오라') return cls === '요정' || cls === '군주' || cls === '기사' || cls === '도적';
       if (scope === 'thief') return cls === '도적';
       if (cls === '기사') return scope === 'common' || scope === 'knight';
-      if (cls === '요정') return scope === 'elf' || (scope === 'common' && !({ '브레스오브파이어': 1, '버서커스': 1 }[b.id]));
+      if (cls === '요정') return scope === 'elf' || (scope === 'common' && b.id !== '버서커스');
       return scope === 'common';
     }
     var BUFF_SORT_ORDER = [
@@ -1046,8 +1052,17 @@
       catsEl.hidden = true;
       catsEl.innerHTML = '';
       if (modalMode === 'buff') {
-        list.innerHTML = '<div class="icon-grid">' + buffsForPick().map(function (b) {
-          return '<button type="button" class="' + (sheet.buffs[b.id] ? 'on' : '') + '" data-buff="' + esc(b.id) + '" title="' + esc((b.n || b.id) + (b.note ? ' · ' + b.note : '')) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+        var sections = buffPickSections(buffsForPick(), cls);
+        list.innerHTML = '<div class="buff-cats">' + sections.map(function (sec) {
+          var blocks = sec.blocks || [{ items: sec.items }];
+          return '<h3 class="buff-cat-title">' + esc(sec.title) + '</h3>' + blocks.map(function (block) {
+            var head = block.label ? '<p class="buff-cat-sub">' + esc(block.label) + '</p>' : '';
+            return head + '<div class="icon-grid">' + block.items.map(function (b) {
+              var locked = window.DBBUFF_LOCK && DBBUFF_LOCK[b.id];
+              var on = !locked && sheet.buffs[b.id];
+              return '<button type="button" class="' + (on ? 'on' : '') + (locked ? ' is-lock' : '') + '" data-buff="' + esc(b.id) + '" title="' + esc(locked || ((b.n || b.id) + (b.note ? ' · ' + b.note : ''))) + '"><img alt="" src="buff-icons/' + esc(b.i) + '"></button>';
+            }).join('') + '</div>';
+          }).join('');
         }).join('') + '</div>';
         return;
       }
@@ -1140,6 +1155,14 @@
         var buff = e.target.closest('[data-buff]');
         if (buff) {
           var id = buff.dataset.buff;
+          if (window.DBBUFF_LOCK && DBBUFF_LOCK[id]) {
+            sheet.buffs[id] = false;
+            alert(DBBUFF_LOCK[id]);
+            renderPick();
+            paint();
+            paintSide();
+            return;
+          }
           var b = (window.DBBUFFS || []).filter(function (x) { return x.id === id; })[0];
           var next = !sheet.buffs[id];
           sheet.buffs[id] = next;

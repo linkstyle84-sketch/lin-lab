@@ -936,6 +936,7 @@
       font-weight: 800;
       line-height: 1.45;
     }
+    .pick-icon.is-lock { opacity: 0.45; }
     .pick-section {
       grid-column: 1 / -1;
       margin: 4px 0 0;
@@ -944,6 +945,7 @@
       font-weight: 900;
       letter-spacing: -0.02em;
     }
+    .pick-section.sub { color: var(--muted); font-size: 12px; font-weight: 800; }
     .pick-section-hint {
       color: var(--muted);
       font-size: 11px;
@@ -1154,7 +1156,7 @@
   <script src="member.js?v=83"></script>
   <script src="db-stack.js?v=20261212src"></script>
   <script src="db-gear.js?v=20260508pouch"></script>
-  <script src="db-buffs.js?v=20261214c"></script>
+  <script src="db-buffs.js?v=20261216a"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js?v=20261214d"></script>
@@ -2925,10 +2927,12 @@
     }
     /* DPS 측정기와 동일: 기사 전용 / 요정 전용·숨김 공통 / 그 외는 공통만 */
     var ELF_HIDE_COMMON = {
-      '브레스오브파이어': 1, '버서커스': 1, '글로잉오라': 1, '브레이브오라': 1
+      '버서커스': 1, '글로잉오라': 1, '브레이브오라': 1
     };
     function buffAllowedForClass(b, cls) {
       if (!b || !b.i || b.id === '헤이스트') return false;
+      if (window.DBBUFF_BLIND && DBBUFF_BLIND[b.id]) return false;
+      if (b.id === '아이언스킨' && cls !== '요정') return false;
       if (b.classes && b.classes.length && b.classes.indexOf(cls) < 0) return false;
       var scope = b.scope || 'common';
       if (scope === 'victim') return false;
@@ -3237,19 +3241,24 @@
       hideIconTip();
       if (iconModalMode === 'buff') {
         var onMap = ensureBuffs();
-        var list = buffsForClass(selectedCls);
-        var rank = list.filter(function (b) { return b.row === '랭킹버프'; });
-        var rest = list.filter(function (b) { return b.row !== '랭킹버프'; });
         function appendBuffBtn(b) {
+          var locked = window.DBBUFF_LOCK && DBBUFF_LOCK[b.id];
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'pick-icon' + (onMap[b.id] ? ' on' : '');
-          btn.setAttribute('aria-label', b.n || b.id);
+          btn.className = 'pick-icon' + (!locked && onMap[b.id] ? ' on' : '') + (locked ? ' is-lock' : '');
+          btn.setAttribute('aria-label', locked || (b.n || b.id));
           var img = document.createElement('img');
           img.src = 'buff-icons/' + b.i;
           img.alt = '';
           btn.appendChild(img);
           btn.addEventListener('click', function () {
+            if (locked) {
+              onMap[b.id] = false;
+              sheet.buffs = onMap;
+              alert(locked);
+              renderIconPickList();
+              return;
+            }
             var next = !onMap[b.id];
             onMap[b.id] = next;
             if (next && b.group) {
@@ -3263,26 +3272,23 @@
             paintSideRail();
             renderIconPickList();
           });
-          btn.addEventListener('mouseenter', function () { showIconTip(btn, buffDetailHtml(b)); });
+          btn.addEventListener('mouseenter', function () { showIconTip(btn, locked ? locked : buffDetailHtml(b)); });
           btn.addEventListener('mouseleave', hideIconTip);
           iconPickList.appendChild(btn);
         }
-        if (rank.length) {
+        function appendHead(text, sub) {
           var sec = document.createElement('div');
-          sec.className = 'pick-section';
-          sec.innerHTML = '랭킹버프<span class="pick-section-hint">스탯 · 방어 택1 · 생명 택1</span>';
+          sec.className = 'pick-section' + (sub ? ' sub' : '');
+          sec.textContent = text;
           iconPickList.appendChild(sec);
-          rank.forEach(appendBuffBtn);
         }
-        if (rest.length) {
-          if (rank.length) {
-            var sec2 = document.createElement('div');
-            sec2.className = 'pick-section';
-            sec2.textContent = '일반 버프';
-            iconPickList.appendChild(sec2);
-          }
-          rest.forEach(appendBuffBtn);
-        }
+        buffPickSections(buffsForClass(selectedCls), selectedCls).forEach(function (sec) {
+          appendHead(sec.title);
+          (sec.blocks || [{ items: sec.items }]).forEach(function (block) {
+            if (block.label) appendHead(block.label, true);
+            block.items.forEach(appendBuffBtn);
+          });
+        });
         return;
       }
       if (iconModalMode === 'transform') {

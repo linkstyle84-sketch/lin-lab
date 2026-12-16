@@ -560,7 +560,7 @@
     if (itemDbPromise) return itemDbPromise;
     itemDbPromise = new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = '/guide/db-gear.js?v=20261208a';
+      s.src = '/guide/db-gear.js?v=20261216b';
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };
       document.head.appendChild(s);

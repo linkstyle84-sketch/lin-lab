@@ -165,11 +165,10 @@
     return isSameAuthor(comment, s);
   }
 
-  /* 작성자 판별: author_id(uid) 우선, 이메일 비교는 uid가 없는 원격 응답 호환용 폴백 */
+  /* 작성자 판별: author_id(uid) 기준. 게시판 응답에 회원 이메일이 오지 않는다 */
   function isSameAuthor(row, s) {
     if (!row || !s) return false;
-    if (row.author_id && s.id) return String(row.author_id) === String(s.id);
-    return !!(row.author_email && s.email && String(row.author_email).toLowerCase() === String(s.email).toLowerCase());
+    return !!(row.author_id && s.id && String(row.author_id) === String(s.id));
   }
 
   function readFileAsDataUrl(file) {
@@ -408,11 +407,8 @@
     }
     function canSeeHidden(p) {
       var s = session();
-      if (!s) return false;
-      if (p && p.author_id && s.id && String(p.author_id) === String(s.id)) return true;
-      if (!s.email) return false;
-      /* uid가 없는 응답 호환용 이메일 폴백 */
-      return String(s.email).toLowerCase() === String((p && p.author_email) || '').toLowerCase();
+      if (!s || !s.id) return false;
+      return !!(p && p.author_id && String(p.author_id) === String(s.id));
     }
     function visiblePosts(posts) {
       return (posts || []).filter(function (p) {
@@ -568,7 +564,6 @@
 
     function paintComments(list) {
       var rows = list || [];
-      var emails = [];
       if (commentCountEl) commentCountEl.textContent = rows.length + '개';
       commentListEl.innerHTML = '';
       if (!rows.length) {
@@ -586,7 +581,7 @@
         var authorSlot = item.querySelector('.c-author');
         if (window.DgMember && DgMember.renderNickLabel) {
           authorSlot.appendChild(DgMember.renderNickLabel(c.author_name || '회원', {
-            email: c.author_email || '',
+            uid: c.author_id || '',
             grade: c.author_grade || ''
           }));
         } else {
@@ -617,13 +612,7 @@
           item.querySelector('.c-meta').appendChild(actions);
         }
         commentListEl.appendChild(item);
-        if (c.author_email) emails.push(c.author_email);
       });
-      if (window.DgMember && DgMember.refreshGrades) {
-        DgMember.refreshGrades(emails).then(function () {
-          DgMember.updateRankBadges(commentListEl);
-        });
-      }
     }
 
     function beginCommentEdit(item, comment) {
@@ -784,7 +773,7 @@
       detailMeta.appendChild(document.createTextNode('글쓴이 '));
       if (window.DgMember && DgMember.renderNickLabel) {
         detailMeta.appendChild(DgMember.renderNickLabel(post.author_name || '회원', {
-          email: post.author_email || '',
+          uid: post.author_id || '',
           grade: post.author_grade || ''
         }));
       } else {
@@ -793,11 +782,6 @@
       detailMeta.appendChild(document.createTextNode(
         ' · 등록일 ' + fmtDate(post.created_at) + ' · 조회 ' + views
       ));
-      if (window.DgMember && DgMember.refreshGrades && post.author_email) {
-        DgMember.refreshGrades([post.author_email]).then(function () {
-          DgMember.updateRankBadges(detailMeta);
-        });
-      }
       var viewBody = hydrateBodyImages(post.body || '', post.images || []);
       detailBody.innerHTML = renderBody(viewBody);
       if (window.DgBoardWidgets) DgBoardWidgets.mount(detailBody);
@@ -933,7 +917,6 @@
 
     function paintPosts(posts) {
       var rows = posts || [];
-      var emails = [];
       countEl.textContent = String(rows.length);
       listEl.innerHTML = '';
       if (!rows.length) {
@@ -955,7 +938,7 @@
         var authorTd = tr.querySelector('.author');
         if (window.DgMember && DgMember.renderNickLabel) {
           authorTd.appendChild(DgMember.renderNickLabel(p.author_name || '회원', {
-            email: p.author_email || '',
+            uid: p.author_id || '',
             grade: p.author_grade || ''
           }));
         } else {
@@ -967,13 +950,7 @@
           openPost(p.id);
         });
         listEl.appendChild(tr);
-        if (p.author_email) emails.push(p.author_email);
       });
-      if (window.DgMember && DgMember.refreshGrades) {
-        DgMember.refreshGrades(emails).then(function () {
-          DgMember.updateRankBadges(listEl);
-        });
-      }
     }
 
     function setListCommentCount(postId, count) {

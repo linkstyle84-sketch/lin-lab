@@ -46,6 +46,9 @@
   };
   var ASSIGNABLE_GRADES = ['researcher', 'junior', 'associate', 'principal', 'chief'];
   var MASTER_EMAILS = ['linkstyle84@gmail.com'];
+  /* 연구소장 계정의 Supabase auth uid. 게시판 응답에서 회원 이메일을 받지 않으므로
+   * 뱃지의 '연구소장'을 uid로도 알아볼 수 있게 둔다(MASTER_EMAILS와 같은 역할). */
+  var MASTER_UIDS = ['5abf08f3-c02d-414a-9543-b488de1af7b7'];
 
   function normalizeEmail(email) {
     return String(email || '').trim().toLowerCase();
@@ -89,6 +92,7 @@
 
   var BADGE_ASSET_VER = '2';
   var GRADE_CACHE = {};
+  var GRADE_BY_ID = {};
   var gradeFetchPromise = null;
   var badgeStylesReady = false;
 
@@ -133,23 +137,54 @@
     return normalizeGrade(hint);
   }
 
+  function rememberGradeForId(uid, grade) {
+    var id = String(uid || '').trim();
+    if (!id) return;
+    if (MASTER_UIDS.indexOf(id) >= 0) {
+      GRADE_BY_ID[id] = 'master';
+      return;
+    }
+    GRADE_BY_ID[id] = normalizeGrade(grade);
+  }
+
+  /* uid로 확실히 아는 등급만 돌려준다. 모르면 '' — 힌트/기본값으로 덮지 않기 위해 */
+  function knownGradeOfUid(uid) {
+    var id = String(uid || '').trim();
+    if (!id) return '';
+    if (MASTER_UIDS.indexOf(id) >= 0) return 'master';
+    if (GRADE_BY_ID[id]) return GRADE_BY_ID[id];
+    var s = getSession();
+    if (s && s.id && String(s.id) === id && s.grade) return normalizeGrade(s.grade);
+    return '';
+  }
+
+  /* 뱃지 등급: uid로 아는 등급 → (본인·관리자 화면처럼) 이메일로 안 등급 → 응답의 등급 힌트 → 기본값 */
+  function gradeForBadge(uid, hint, email) {
+    var byUid = knownGradeOfUid(uid);
+    if (byUid) return byUid;
+    if (email) return gradeOfEmail(email, hint);
+    return normalizeGrade(hint);
+  }
+
   function createRankBadgeEl(sessionOrGrade) {
     ensureRankBadgeStyles();
+    var uid = '';
     var email = '';
     var hint = '';
     if (typeof sessionOrGrade === 'string') {
       hint = sessionOrGrade;
     } else if (sessionOrEmailObject(sessionOrGrade)) {
+      uid = sessionOrGrade.uid || sessionOrGrade.id || '';
       email = sessionOrGrade.email || '';
       hint = sessionOrGrade.grade || '';
     }
-    var g = gradeOfEmail(email, hint);
+    var g = gradeForBadge(uid, hint, email);
     var rank = MEMBER_RANKS[g] || MEMBER_RANKS.researcher;
     var el = document.createElement('span');
     el.className = 'dg-rank-badge' + (isPrismGrade(g) ? ' prism' : '');
     el.title = rank.label + (rank.title ? ' · ' + rank.title : '');
     el.setAttribute('data-grade', g);
-    if (email) el.setAttribute('data-email', normalizeEmail(email));
+    if (uid) el.setAttribute('data-uid', String(uid));
     var img = document.createElement('img');
     img.src = badgeUrl(g);
     img.alt = rank.label;
@@ -178,12 +213,12 @@
 
   function updateRankBadges(root) {
     var scope = root && root.querySelectorAll ? root : document;
-    var nodes = scope.querySelectorAll('.dg-rank-badge[data-email]');
+    var nodes = scope.querySelectorAll('.dg-rank-badge[data-uid]');
     Array.prototype.forEach.call(nodes, function (el) {
-      var email = el.getAttribute('data-email') || '';
-      var g = gradeOfEmail(email, el.getAttribute('data-grade'));
-      if (el.getAttribute('data-grade') === g) return;
-      var next = createRankBadgeEl({ email: email, grade: g });
+      var uid = el.getAttribute('data-uid') || '';
+      var g = knownGradeOfUid(uid);
+      if (!g || el.getAttribute('data-grade') === g) return;
+      var next = createRankBadgeEl({ uid: uid, grade: g });
       if (el.parentNode) el.parentNode.replaceChild(next, el);
     });
   }
@@ -307,6 +342,7 @@
     if (grade === 'master' && MASTER_EMAILS.indexOf(email) < 0) grade = 'researcher';
     if (ASSIGNABLE_GRADES.indexOf(grade) < 0 && grade !== 'master') grade = 'researcher';
     rememberGrade(email, grade);
+    rememberGradeForId(member && member.id, grade);
     var nick = String((member && (member.nickname || member.name)) || '').trim().slice(0, 20);
     var payload = JSON.stringify({
       email: email,
@@ -1048,7 +1084,8 @@
       board: row.board,
       title: row.title,
       author_name: row.author_name || '회원',
-      author_email: row.author_email || '',
+      author_id: row.author_id || '',
+      author_grade: row.author_grade || '',
       created_at: row.created_at,
       updated_at: row.updated_at,
       has_image: images.length > 0,
@@ -1063,10 +1100,10 @@
   }
   function filterBoardListForViewer(rows) {
     var session = getSession && getSession();
-    var email = session && session.email ? normalizeEmail(session.email) : '';
+    var uid = session && session.id ? String(session.id) : '';
     return (rows || []).filter(function (row) {
       if (!isHiddenBoardRow(row)) return true;
-      return email && normalizeEmail(row.author_email || '') === email;
+      return !!(uid && row.author_id && String(row.author_id) === uid);
     });
   }
 
@@ -1080,14 +1117,14 @@
       };
     }
     return sb().from('posts')
-      .select('id,board,title,author_name,author_email,created_at,updated_at,images, comments(count)')
+      .select('id,board,title,author_id,author_name,created_at,updated_at,images, comments(count)')
       .eq('board', board)
       .order('created_at', { ascending: false })
       .then(function (res) {
         if (!res.error) return finish(res.data);
         /* comments 집계 실패 시에만 기본 컬럼으로 재시도 */
         return sb().from('posts')
-          .select('id,board,title,author_name,author_email,created_at,updated_at,images')
+          .select('id,board,title,author_id,author_name,created_at,updated_at,images')
           .eq('board', board)
           .order('created_at', { ascending: false })
           .then(function (res2) {
@@ -1098,7 +1135,9 @@
   }
 
   function boardGet(id) {
-    return sb().from('posts').select('*').eq('id', id).maybeSingle().then(function (res) {
+    return sb().from('posts')
+      .select('id,board,title,body,images,author_id,author_name,author_sub,created_at,updated_at')
+      .eq('id', id).maybeSingle().then(function (res) {
       if (res.error) throw new Error(res.error.message);
       if (!res.data) throw new Error('글을 찾을 수 없습니다.');
       var row = res.data;
@@ -1116,8 +1155,8 @@
           body: row.body,
           images: images,
           author_name: row.author_name || '회원',
-          author_email: row.author_email || '',
           author_id: row.author_id || '',
+          author_grade: row.author_grade || '',
           author_sub: row.author_sub || '',
           created_at: row.created_at,
           updated_at: row.updated_at,
@@ -1165,10 +1204,11 @@
         body: body,
         images: images,
         author_id: info.id,
+        /* 본인(로그인 세션) 이메일만 기록 — 남의 이메일은 읽지도 쓰지도 않는다 */
         author_email: info.email,
         author_name: authorNameFor(user),
         author_sub: info.sub
-      }).select().single().then(function (res) {
+      }).select('id,board,title,body,images,author_id,author_name,author_sub,created_at,updated_at').single().then(function (res) {
         if (res.error) throw new Error(res.error.message);
         var row = res.data;
         return {
@@ -1180,7 +1220,8 @@
             body: row.body,
             images: images,
             author_name: row.author_name,
-            author_email: row.author_email,
+            author_id: row.author_id || '',
+            author_grade: '',
             author_sub: row.author_sub,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -1207,7 +1248,7 @@
       }).eq('id', payload.id);
       /* 연구소장은 본인 글이 아니어도 본문 복구·수정 가능 */
       if (!isLabDirector(info.email)) q = q.eq('author_id', user.id);
-      return q.select().maybeSingle()
+      return q.select('id,board,title,body,images,author_id,author_name,author_sub,created_at,updated_at').maybeSingle()
         .then(function (res) {
           if (res.error) throw new Error(res.error.message);
           if (!res.data) throw new Error('본인 글만 수정할 수 있습니다.');
@@ -1221,7 +1262,8 @@
               body: row.body,
               images: images,
               author_name: row.author_name,
-              author_email: row.author_email,
+              author_id: row.author_id || '',
+              author_grade: '',
               author_sub: row.author_sub,
               created_at: row.created_at,
               updated_at: row.updated_at,
@@ -1243,7 +1285,7 @@
         updated_at: new Date().toISOString()
       }).eq('id', payload.id);
       if (!isLabDirector(info.email)) q = q.eq('author_id', user.id);
-      return q.select().maybeSingle().then(function (res) {
+      return q.select('id,board,title').maybeSingle().then(function (res) {
         if (res.error) throw new Error(res.error.message);
         if (!res.data) throw new Error('본인 글만 수정할 수 있습니다.');
         return { ok: true, post: { id: res.data.id, title: res.data.title, board: res.data.board } };
@@ -1263,7 +1305,7 @@
 
   function commentList(postId) {
     return sb().from('comments')
-      .select('*')
+      .select('id,post_id,board,body,author_id,author_name,author_sub,created_at')
       .eq('post_id', postId)
       .order('created_at', { ascending: true })
       .then(function (res) {
@@ -1271,18 +1313,7 @@
         return {
           ok: true,
           post_id: postId,
-          comments: (res.data || []).map(function (row) {
-            return {
-              id: row.id,
-              post_id: row.post_id,
-              board: row.board,
-              body: row.body,
-              author_name: row.author_name || '회원',
-              author_email: row.author_email || '',
-              author_sub: row.author_sub || '',
-              created_at: row.created_at
-            };
-          })
+          comments: (res.data || []).map(mapCommentRow)
         };
       });
   }
@@ -1301,10 +1332,11 @@
             board: postRes.data.board,
             body: body,
             author_id: info.id,
+            /* 본인(로그인 세션) 이메일만 기록 */
             author_email: info.email,
             author_name: authorNameFor(user),
             author_sub: info.sub
-          }).select().single();
+          }).select('id,post_id,board,body,author_id,author_name,author_sub,created_at').single();
         }).then(function (res) {
           if (res.error) throw new Error(res.error.message);
           var row = res.data;
@@ -1316,7 +1348,8 @@
               board: row.board,
               body: row.body,
               author_name: row.author_name,
-              author_email: row.author_email,
+              author_id: row.author_id || '',
+              author_grade: '',
               author_sub: row.author_sub,
               created_at: row.created_at
             }
@@ -1327,11 +1360,8 @@
 
   function ownsCommentRow(row, user) {
     if (!row || !user) return false;
-    var email = normalizeEmail(user.email);
-    if (MASTER_EMAILS.indexOf(email) >= 0) return true;
-    if (row.author_id && String(row.author_id) === String(user.id)) return true;
-    if (email && normalizeEmail(row.author_email) === email) return true;
-    return false;
+    if (isLabDirector(user)) return true;
+    return !!(row.author_id && String(row.author_id) === String(user.id));
   }
 
   function mapCommentRow(row) {
@@ -1341,7 +1371,8 @@
       board: row.board,
       body: row.body,
       author_name: row.author_name || '회원',
-      author_email: row.author_email || '',
+      author_id: row.author_id || '',
+      author_grade: row.author_grade || '',
       author_sub: row.author_sub || '',
       created_at: row.created_at
     };
@@ -1353,7 +1384,7 @@
       if (!body) throw new Error('댓글 내용을 입력해 주세요.');
       if (!payload.id) throw new Error('댓글을 찾을 수 없습니다.');
 
-      return sb().from('comments').select('*').eq('id', payload.id).maybeSingle()
+      return sb().from('comments').select('id,author_id').eq('id', payload.id).maybeSingle()
         .then(function (cur) {
           if (cur.error) throw new Error(cur.error.message);
           if (!cur.data) throw new Error('댓글을 찾을 수 없습니다.');
@@ -1361,16 +1392,16 @@
             throw new Error('본인 댓글만 수정할 수 있습니다.');
           }
 
-          /* 소유권은 위에서 확인. author_id만 맞추던 방식은 이메일 소유 댓글에서 실패했음 */
+          /* 소유권은 위에서 확인 */
           return sb().from('comments').update({ body: body })
             .eq('id', payload.id)
-            .select('*')
+            .select('id,post_id,board,body,author_id,author_name,author_sub,created_at')
             .maybeSingle()
             .then(function (res) {
               if (res.error) throw new Error(res.error.message);
               if (res.data) return { ok: true, comment: mapCommentRow(res.data) };
               /* update 후 select가 비면 실제 반영 여부 재확인 */
-              return sb().from('comments').select('*').eq('id', payload.id).maybeSingle()
+              return sb().from('comments').select('id,post_id,board,body,author_id,author_name,author_sub,created_at').eq('id', payload.id).maybeSingle()
                 .then(function (check) {
                   if (check.error) throw new Error(check.error.message);
                   if (check.data && String(check.data.body || '') === body) {
@@ -1386,7 +1417,7 @@
   function commentDelete(payload) {
     return requireUser().then(function (user) {
       if (!payload.id) throw new Error('댓글을 찾을 수 없습니다.');
-      return sb().from('comments').select('id,author_id,author_email').eq('id', payload.id).maybeSingle()
+      return sb().from('comments').select('id,author_id').eq('id', payload.id).maybeSingle()
         .then(function (cur) {
           if (cur.error) throw new Error(cur.error.message);
           if (!cur.data) throw new Error('댓글을 찾을 수 없습니다.');
@@ -1710,6 +1741,7 @@
         })
         .then(function () {
           if (!email) return null;
+          /* 예전에 이메일만으로 저장된 본인 댓글 정리용 (본인 이메일) */
           return sb().from('comments').delete().eq('author_email', email).then(ignoreRls);
         })
         .then(function () {
@@ -1717,6 +1749,7 @@
         })
         .then(function () {
           if (!email) return null;
+          /* 예전에 이메일만으로 저장된 본인 글 정리용 (본인 이메일) */
           return sb().from('posts').delete().eq('author_email', email).then(ignoreRls);
         })
         .then(function () {

@@ -249,10 +249,9 @@ def main():
     # CSS
     open(os.path.join(outdir, 'article.css'), 'w', encoding='utf-8').write(ARTICLE_CSS)
     # 이미지
-    if PREVIEW:
-        imgout = os.path.join(outdir, 'img'); os.makedirs(imgout, exist_ok=True)
-        for f in os.listdir(IMGDIR):
-            shutil.copy(os.path.join(IMGDIR, f), os.path.join(imgout, f))
+    imgout = os.path.join(outdir, 'img'); os.makedirs(imgout, exist_ok=True)
+    for f in os.listdir(IMGDIR):
+        shutil.copy(os.path.join(IMGDIR, f), os.path.join(imgout, f))
 
     index_items = []
     for i, (pid, slug, plain, desc) in enumerate(POSTS):

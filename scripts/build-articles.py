@@ -53,6 +53,7 @@ def fix_body(body, pid8, base):
                     % (base, f, '단검 DPS 비교 화면'))
         body = re.sub(r'<figure class="editor-img"[^>]*>\s*<img[^>]*>\s*</figure>', repl, body)
         body = re.sub(r'<p class="editor-gap">\s*<br>\s*</p>', '', body)
+    body = re.sub(r'src="(?:/guide/)?dolls/', 'src="/guide/dolls/', body)
     if 'dg-report' not in body:
         body = '<div class="dg-report">' + body + '</div>'
     return body

@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>시안 · 새 글 알림 C안 | 도건 린클 연구소</title>
+  <meta name="title" content="도건 린클 연구소">
+  <meta name="description" content="도건 린클 연구소 — 리니지 클래식 무기 DPS 측정기, 아이템·몬스터·제작 DB, 연구소 게시판. dggamelab.com">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:site_name" content="도건 린클 연구소">
+  <meta property="og:title" content="도건 린클 연구소">
+  <meta property="og:description" content="리니지 클래식 무기 DPS 측정기, 아이템·몬스터·제작 DB, 연구소 게시판">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dggamelab.com/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="도건 린클 연구소">
+  <meta name="twitter:description" content="리니지 클래식 무기 DPS 측정기, 아이템·몬스터·제작 DB, 연구소 게시판">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"도건 린클 연구소","alternateName":["dggamelab","도건유튜브"],"url":"https://dggamelab.com/"}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/guide/board-frame.css?v=9slice6">
+  <link rel="stylesheet" href="/preview/notice-c.css?v=1">
+  <style>
+    :root {
+      --bg: #0c0a08;
+      --ink: #f6edd6;
+      --muted: #cbb994;
+      --gold: #e4c36a;
+      --line: rgba(228, 195, 106, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 380px at 50% -60px, #3a2410 0%, transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", sans-serif;
+    }
+    .wrap {
+      width: min(980px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0 56px;
+    }
+    .home-grid {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .home-top {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin: 0 0 14px;
+    }
+    .site-ver {
+      margin: 0;
+      padding: 5px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(228, 195, 106, 0.1);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin: 0;
+    }
+    .topbar a {
+      border: 0;
+      padding: 6px 4px;
+      background: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 900;
+      text-decoration: none;
+    }
+    .topbar a:hover { color: var(--gold); }
+    .topbar-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      padding: 6px 4px;
+      background: none;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.3;
+    }
+    .topbar-user .dg-nick-text { color: var(--gold); font-weight: 900; }
+    .topbar-user .rank {
+      color: #d7c08a;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.92;
+    }
+    .topbar-user .on { color: #5dce6e; }
+    .topbar-user button {
+      border: 0;
+      padding: 0;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .topbar-user button:hover { color: var(--gold); text-decoration: underline; }
+    /* 인벤식 좌측 로그인 박스 */
+    .login-box {
+      margin: 0 0 12px;
+      padding: 16px 14px 14px;
+      border: 22px solid transparent;
+      border-radius: 0;
+      background-color: #1a1410;
+      border-image-source: url("/guide/board-ui/frame-e.png");
+      border-image-slice: 68 fill;
+      border-image-width: 22px;
+      border-image-repeat: stretch;
+      text-align: center;
+    }
+    .login-box .cta {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.45;
+    }
+    .login-box .login-btn {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 10px;
+      background: linear-gradient(#6b3f24, #3d2416);
+      color: #fff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .login-box .login-btn:hover { filter: brightness(1.08); }
+    .login-box .links {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .login-box .links a { color: var(--muted); text-decoration: none; }
+    .login-box .links a:hover { color: var(--gold); }
+    .login-box .user-name {
+      margin: 0 0 4px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .login-box .user-name .dg-nick-text { color: var(--gold); }
+    .login-box .user-state {
+      margin: 0 0 10px;
+      color: #5dce6e;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .login-box .user-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .login-box .user-actions #login-box-logout {
+      grid-column: 1 / -1;
+    }
+    .login-box .user-actions a,
+    .login-box .user-actions button {
+      display: block;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 6px;
+      background: rgba(228, 195, 106, 0.1);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .login-box .user-actions a:hover,
+    .login-box .user-actions button:hover {
+      color: var(--gold);
+      background: rgba(228, 195, 106, 0.18);
+    }
+    .tools { display: grid; gap: 12px; }
+    .tool {
+      display: block;
+      padding: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    }
+    .tool img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .tool:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .shortcuts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .speed-banners {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .item-cats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .item-cats a {
+      display: block;
+      padding: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    }
+    .item-cats img { display: block; width: 100%; height: auto; }
+    .item-cats a:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .speed-banner {
+      display: block;
+      padding: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    }
+    button.speed-banner {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    .speed-banner img { display: block; width: 100%; height: auto; }
+    .speed-banner:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .soon {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.72);
+    }
+    .soon[hidden] { display: none; }
+    .soon-card {
+      margin: 0;
+      padding: 28px 36px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #16120c;
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .soon-card.login-need {
+      width: min(420px, 100%);
+      padding: 26px 22px 22px;
+    }
+    .soon-card.login-need h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .soon-card.login-need p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.65;
+    }
+    .soon-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .soon-actions a {
+      display: inline-block;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 16px;
+      background: rgba(228, 195, 106, 0.14);
+      color: var(--gold);
+      font-size: 14px;
+      font-weight: 900;
+      text-decoration: none;
+    }
+    .soon-actions a.secondary {
+      border-color: #8a7340;
+      background: transparent;
+      color: #e8d9a8;
+    }
+    .yt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 64px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      border: 2px solid var(--gold);
+      background: rgba(228, 195, 106, 0.1);
+      color: var(--gold);
+      text-align: left;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.35;
+    }
+    .yt img {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+      border-radius: 12px;
+      object-fit: cover;
+      display: block;
+    }
+    .yt:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .feedback-open { font-size: 17px; }
+    .banner-row {
+      display: grid;
+      grid-template-columns: 1fr 27%;
+      align-items: stretch;
+      width: 100%;
+      margin: 0 0 16px;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #0a1220;
+    }
+    .banner-row img {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: contain;
+      object-position: center center;
+    }
+    .member-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 10px;
+      text-decoration: none;
+      text-align: center;
+      color: #f6ebd4;
+      background: linear-gradient(#6b3f24, #3d2416);
+      border-left: 2px solid #2a160e;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .member-cta:hover { filter: brightness(1.08); }
+    .member-cta strong { font-size: clamp(13px, 2.2vw, 18px); }
+    .member-cta span { font-size: clamp(11px, 1.7vw, 14px); color: #f0d2a8; }
+    .member-cta .alarm { font-size: clamp(11px, 1.5vw, 13px); white-space: nowrap; }
+    .banner[hidden],
+    .shortcuts[hidden] { display: none; }
+    .banner {
+      display: grid;
+      place-items: center;
+      min-height: 96px;
+      margin-bottom: 28px;
+      border-radius: 16px;
+      border: 1px dashed var(--gold);
+      background: rgba(228, 195, 106, 0.06);
+      color: var(--gold);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .ad-contact {
+      margin: 36px 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.7;
+    }
+    .ad-contact strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--gold);
+      font-size: 16px;
+    }
+    .ad-contact a { color: inherit; text-decoration: none; }
+    .ad-contact a:hover { color: #fffdf6; text-decoration: underline; }
+    .ad-contact .site-note { display: block; margin-top: 16px; }
+    .counts {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      margin-top: 28px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(228, 195, 106, 0.06);
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .counts b { color: var(--gold); font-size: 18px; font-weight: 900; }
+    .counts[hidden] { display: none; }
+    .board-rail-toggle {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(228, 195, 106, 0.12);
+      color: var(--gold);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      text-align: left;
+    }
+    .board-rail-toggle .chev {
+      flex: 0 0 auto;
+      transition: transform 0.18s ease;
+    }
+    .board-rail.is-open .board-rail-toggle .chev { transform: rotate(180deg); }
+    .board-rail-body { display: block; }
+
+    /* ===== 상단 연구일지 한 줄 링크 ===== */
+    .notes-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin: 0 0 12px;
+      padding: 9px 14px;
+      border: 1px solid rgba(228, 195, 106, .34);
+      border-radius: 10px;
+      background: rgba(228, 195, 106, .09);
+      color: #f0d2a8;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .notes-strip:hover { border-color: rgba(228, 195, 106, .7); background: rgba(228, 195, 106, .16); }
+    .notes-strip .ns-t { color: var(--gold); font-weight: 900; font-size: 13.5px; }
+    .notes-strip .ns-d { color: #cbb994; font-weight: 700; }
+    .notes-strip .ns-go { margin-left: auto; color: #f0d2a8; font-weight: 900; white-space: nowrap; }
+    /* ===== 홈 시안: 연구일지 패널 ===== */
+    .lab-notes {
+      position: relative;
+      margin: 0 0 16px;
+      padding: 20px 20px 18px;
+      border: 22px solid transparent;
+      border-image-source: url("/guide/board-ui/frame-e.png");
+      border-image-slice: 68 fill;
+      border-image-width: 22px;
+      border-image-repeat: stretch;
+      background-color: #1a1410;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+    }
+    .lab-notes-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 0 0 8px;
+    }
+    .lab-notes-head h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+    }
+    .lab-notes-head h2 .cnt { color: #cbb994; font-size: 13px; font-weight: 800; margin-left: 6px; }
+    .lab-notes-head .more {
+      color: #f0d2a8;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(228, 195, 106, .45);
+      padding-bottom: 2px;
+    }
+    .lab-notes-head .more:hover { color: #fffdf6; }
+    .lab-notes-lead {
+      margin: 0 0 14px;
+      color: #e8ddc6;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+    .lab-notes-lead b { color: var(--gold); font-weight: 900; }
+    .lab-notes-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .lab-notes-list a {
+      display: block;
+      padding: 11px 12px 11px 30px;
+      border: 1px solid rgba(228, 195, 106, .18);
+      border-left: 3px solid rgba(228, 195, 106, .5);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, .3);
+      text-decoration: none;
+      position: relative;
+    }
+    .lab-notes-list a:hover {
+      background: rgba(228, 195, 106, .1);
+      border-color: rgba(228, 195, 106, .55);
+    }
+    .lab-notes-list a::before {
+      content: "\25C6";
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      color: #b98a3d;
+      font-size: 11px;
+    }
+    .lab-notes-list .t {
+      color: #f6edd6;
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.45;
+      word-break: keep-all;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .lab-notes-list .m {
+      display: block;
+      margin-top: 5px;
+      color: #cbb994;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .lab-notes-foot {
+      margin: 14px 0 0;
+      color: #cbb994;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+    .v2-flag {
+      margin: 0 0 10px;
+      padding: 9px 14px;
+      border: 1px dashed rgba(228, 195, 106, .55);
+      border-radius: 10px;
+      background: rgba(228, 195, 106, .08);
+      color: var(--gold);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+    @media (max-width: 820px) {
+      .lab-notes { padding: 16px 14px 14px; border-width: 16px; border-image-width: 16px; }
+      .lab-notes-list { grid-template-columns: 1fr; }
+      .lab-notes-head h2 { font-size: 18px; }
+    }
+
+    @media (max-width: 820px) {
+      .wrap { width: min(980px, calc(100% - 20px)); padding: 12px 0 40px; }
+      .home-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      /* 모바일: 도구(DPS·DB)를 먼저, 게시판은 아래 접이식 */
+      .tools { order: 1; }
+      .board-rail {
+        order: 2;
+        position: static;
+        width: 100%;
+      }
+      .board-rail-toggle { display: flex; }
+      .board-rail-body { display: none; }
+      .board-rail.is-open .board-rail-body { display: block; }
+      .login-box { margin-bottom: 10px; }
+      .item-cats { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .speed-banners { grid-template-columns: 1fr; gap: 10px; }
+      .home-top {
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .topbar {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px 10px;
+      }
+      .topbar a,
+      .topbar-user {
+        min-height: 40px;
+        padding: 8px 6px;
+        font-size: 14px;
+      }
+      .topbar-user { flex-wrap: wrap; justify-content: flex-end; }
+    }
+    @media (max-width: 640px) {
+      .banner-row { grid-template-columns: 1fr; }
+      .banner-row img { height: auto; }
+      .member-cta {
+        padding: 14px 12px;
+        border-left: 0;
+        border-top: 2px solid #2a160e;
+        gap: 6px;
+      }
+      .member-cta strong { font-size: 16px; }
+      .member-cta span { font-size: 13px; }
+      .site-ver {
+        font-size: 11px;
+        padding: 5px 9px;
+        max-width: 46%;
+        white-space: normal;
+        line-height: 1.35;
+      }
+      .tool { border-radius: 14px; }
+      .yt {
+        min-height: 56px;
+        font-size: 14px;
+        padding: 10px;
+      }
+      .yt img { width: 48px; height: 48px; }
+      .ad-contact { margin-top: 28px; font-size: 13px; }
+      .ad-contact strong { font-size: 15px; }
+      .counts {
+        gap: 8px 16px;
+        margin-top: 20px;
+        padding: 12px;
+        font-size: 13px;
+      }
+      .counts b { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pv-bar" id="pv-bar">
+    <span class="pv-bar-t">미리보기 — 새 글 알림 C안 (상단 한 줄 띠 + 왼쪽 메뉴 배지). 실제 사이트에는 아직 반영하지 않았습니다.</span>
+    <span class="pv-bar-s" id="pv-status">새 글을 불러오는 중…</span>
+    <button type="button" class="pv-reset" id="pv-reset">읽음 기록 초기화</button>
+  </div>
+  <div class="wrap">
+    <div class="home-top">
+      <p class="site-ver" title="사이트 반영 버전">v5.49 · 2026년 12월 18일 08:33</p>
+      <div class="topbar" id="topbar">
+        <a href="/guide/character.html">내 캐릭터</a>
+        <a href="/guide/join.html#login">로그인</a>
+        <a href="/guide/join.html#join">회원가입</a>
+      </div>
+    </div>
+    <div class="banner-row">
+      <img src="/guide/banner.jpg?v=4" alt="도건 린클 연구소">
+      <a class="member-cta" href="https://www.youtube.com/channel/UCk6f0jViRYWOi5BcHaDLZXQ/join" target="_blank" rel="noopener">
+        <strong>도건형 커피값 투척</strong>
+        <span>+멤버쉽가입 여기클릭</span>
+        <span class="alarm">구독 좋아요 알람설정!</span>
+      </a>
+    </div>
+    <a class="notes-strip" href="/guide/article/">
+      <span class="ns-ico" aria-hidden="true">📖</span>
+      <span class="ns-t">도건 연구일지 8편</span>
+      <span class="ns-d">경험치 표 · 사냥터별 실측 · 마법인형 비교</span>
+      <span class="ns-go">바로 보기 &rsaquo;</span>
+    </a>
+    <div class="new-strip" id="new-strip" role="region" aria-label="새 글 알림" hidden>
+      <span class="nstrip-tag">새 글</span>
+      <span class="nstrip-list" id="new-strip-list"></span>
+      <button type="button" class="nstrip-go" id="new-strip-go" aria-expanded="false" aria-controls="new-strip-panel" hidden>모아 보기 &rsaquo;</button>
+    </div>
+    <div class="new-strip-panel" id="new-strip-panel" aria-label="안 읽은 새 글 목록" hidden></div>
+    <div class="banner" hidden>배너 광고 구함</div>
+    <div class="home-grid">
+      <nav class="board-rail" id="board-rail" aria-label="게시판">
+        <button type="button" class="board-rail-toggle" id="board-rail-toggle" aria-expanded="false" aria-controls="board-rail-body">
+          <span>게시판 · 로그인 메뉴</span>
+          <span class="chev" aria-hidden="true">▼</span>
+        </button>
+        <div class="board-rail-body" id="board-rail-body">
+          <div class="login-box" id="login-box">
+            <p class="cta">로그인하고 게시판을 이용해 보세요!</p>
+            <a class="login-btn" href="/guide/join.html#login">로그인</a>
+            <div class="links">
+              <a href="/guide/join.html#join">회원가입</a>
+            </div>
+          </div>
+          <div class="board-panel">
+            <a class="board-link" href="/guide/board.html?b=notice" data-board="notice">
+              <img class="board-ico" src="/guide/board-ui/icon-notice.png" alt="">
+              <span>공지사항</span>
+              <span class="board-badge" data-badge="notice" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=lab" data-board="lab">
+              <img class="board-ico" src="/guide/board-ui/icon-lab.png" alt="">
+              <span>도건 연구일지</span>
+              <span class="board-badge" data-badge="lab" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=experiment" data-board="experiment">
+              <img class="board-ico" src="/guide/board-ui/icon-experiment.png" alt="">
+              <span>리니지 실험요청</span>
+              <span class="board-badge" data-badge="experiment" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=tips" data-board="tips">
+              <img class="board-ico" src="/guide/board-ui/icon-tips.png" alt="">
+              <span>팁 &amp; 노하우 게시판</span>
+              <span class="board-badge" data-badge="tips" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=free" data-board="free">
+              <img class="board-ico" src="/guide/board-ui/icon-free.png" alt="">
+              <span>자유게시판</span>
+              <span class="board-badge" data-badge="free" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=ask" data-board="ask">
+              <img class="board-ico" src="/guide/board-ui/icon-ask.png" alt="">
+              <span>도건형 질문있어요!</span>
+              <span class="board-badge" data-badge="ask" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=lab-video" data-board="lab-video">
+              <img class="board-ico" src="/guide/board-ui/icon-lab-video.png" alt="">
+              <span>도건 실험영상</span>
+              <span class="board-badge" data-badge="lab-video" hidden></span>
+            </a>
+            <a class="board-link" href="/guide/board.html?b=feedback" data-board="feedback">
+              <img class="board-ico" src="/guide/board-ui/icon-feedback.png" alt="">
+              <span>불편사항 접수</span>
+              <span class="board-badge" data-badge="feedback" hidden></span>
+            </a>
+          </div>
+        </div>
+      </nav>
+      <div class="tools">
+        <div class="item-cats">
+          <a href="/guide/items-weapon.html"><img src="/guide/btn-db-item.jpg" alt="아이템DB"></a>
+          <a href="/guide/monsters.html"><img src="/guide/btn-db-monster.jpg" alt="몬스터DB"></a>
+          <a href="/guide/craft.html"><img src="/guide/btn-db-craft.jpg?v=2" alt="제작DB"></a>
+          <a href="/guide/spells.html"><img src="/guide/btn-db-spell.jpg" alt="마법DB"></a>
+        </div>
+        <div class="shortcuts" hidden>
+          <a class="yt" href="https://www.youtube.com/user/linkstyle84" target="_blank" rel="noopener"><img src="/guide/shortcut-youtube.jpg" alt=""><span>도건유튜브 바로가기</span></a>
+          <a class="yt" href="https://open.kakao.com/o/gL2Xyl9h" target="_blank" rel="noopener"><img src="/guide/shortcut-kakao.jpg" alt=""><span>도건 린클 연구소 단톡방 바로가기</span></a>
+        </div>
+        <a class="tool" id="dps-tool-link" href="/dps/"><img src="/guide/dps-tool.jpg" alt="리니지 클래식 무기 DPS 측정기"></a>
+        <a class="tool" href="/guide/hunt-ats.html"><img src="/guide/exp-tool.jpg?v=2" alt="시간당 경험치 측정기"></a>
+        <div class="speed-banners">
+          <a class="speed-banner" href="/guide/speed-knight.html"><img src="/guide/btn-knight.jpg?v=2" alt="기사/군주/도적 공격속도"></a>
+          <a class="speed-banner" href="/guide/speed-elf.html"><img src="/guide/btn-elf.jpg" alt="요정 공격속도"></a>
+          <a class="speed-banner" href="/guide/quest-thief.html"><img src="/guide/btn-quest-thief.jpg" alt="도적 퀘스트 가이드"></a>
+        </div>
+        <div class="speed-banners">
+          <a class="speed-banner" href="/guide/stat-str.html"><img src="/guide/btn-str.jpg" alt="힘 STR 추타 명중"></a>
+          <a class="speed-banner" href="/guide/stat-dex.html"><img src="/guide/btn-dex.jpg" alt="덱스 DEX 추타 명중"></a>
+          <a class="speed-banner" href="/guide/quest-class.html"><img src="/guide/btn-quest-class.jpg" alt="클래스별 퀘스트"></a>
+        </div>
+        <a class="tool" href="/guide/dolls.html"><img src="/guide/btn-doll.png?v=2" alt="마법인형 합성 미리해보기"></a>
+
+      </div>
+    </div>
+    <section class="lab-notes" aria-label="도건 연구일지">
+      <div class="lab-notes-head">
+        <h2>도건 연구일지<span class="cnt">최신 8편</span></h2>
+        <a class="more" href="/guide/article/">전체 보기 &rsaquo;</a>
+      </div>
+      <p class="lab-notes-lead">
+        리니지 클래식에서 <b>직접 재고 직접 돌려 본 기록</b>을 남깁니다. 경험치 표, 사냥터별 효율, 마법인형과 이뮨 조합처럼
+        숫자로 확인해야 하는 것들을 실측으로 정리하고, 실험 요청은 게시판으로 받아 결과를 다시 글로 올립니다.
+        무기 DPS 측정기와 시간당 경험치 측정기 같은 도구도 같은 데이터를 쓰도록 맞춰 두었습니다.
+      </p>
+      <ul class="lab-notes-list">
+          <li><a href="/guide/article/ats-monster-exp.html">
+            <span class="t">[정보] ATS 사냥터 몬스터별 경험치 (버땅일반 버땅심연 그신1층)</span>
+            <span class="m">2026.12.12 · 본문 3,352자</span>
+          </a></li>
+          <li><a href="/guide/article/level-exp-table.html">
+            <span class="t">[정보] 리니지 클래식 레벨별 경험치 테이블</span>
+            <span class="m">2026.12.12 · 본문 5,780자</span>
+          </a></li>
+          <li><a href="/guide/article/thief-40-hunting-exp.html">
+            <span class="t">[실측] 도적 40레벨 사냥터별 경험치 비교 (버땅 일반·심연·그신 1층)</span>
+            <span class="m">2026.12.11 · 본문 2,455자</span>
+          </a></li>
+          <li><a href="/guide/article/thief-doll-simulator.html">
+            <span class="t">[팁] 도적 마법인형 선택 시뮬레이터</span>
+            <span class="m">2026.12.08 · 본문 1,449자</span>
+          </a></li>
+          <li><a href="/guide/article/thief-level-bonus-stats.html">
+            <span class="t">[정보] 도적 클래스 레벨당 보너스 스탯 및 스탯 유형</span>
+            <span class="m">2026.12.04 · 본문 18,079자</span>
+          </a></li>
+          <li><a href="/guide/article/flicker-step-vs-kingbugbear.html">
+            <span class="t">[팁] 도적 사냥 시 플리커 스탭 쓰면 사냥이 빨라질까? 플리커+서큐 vs 킹버그인형</span>
+            <span class="m">2026.12.04 · 본문 4,056자</span>
+          </a></li>
+          <li><a href="/guide/article/deception-mp-tick.html">
+            <span class="t">[팁] 도적 전용 이뮨 [디셉션] 상시 유지하려면 엠틱 얼마나 필요할까?</span>
+            <span class="m">2026.12.02 · 본문 7,804자</span>
+          </a></li>
+          <li><a href="/guide/article/dagger-ranking.html">
+            <span class="t">도적 단검 무기순위 참고용 7~9강 수정단검 미스릴단검 요정족단검 강철단검</span>
+            <span class="m">2026.11.30 · 본문 1,328자</span>
+          </a></li>
+      </ul>
+      <p class="lab-notes-foot">글을 누르면 연구일지 정적 페이지로 이동합니다. 시즌2 도적 기준 자료가 많고, 기사·요정·마법사 자료도 함께 정리해 나갑니다.</p>
+    </section>
+    <p class="ad-contact">
+      <strong>배너 광고 문의</strong>
+      카톡: linkstyle7<br>
+      이메일: <a href="mailto:linkstyle84@gmail.com">linkstyle84@gmail.com</a>
+      <span class="site-note">본 사이트는 '도건유튜브' 와 '리니지 클래식'의 팬 사이트 입니다.<br>
+      "게임 개발사 또는 서비스사"와는 전혀 무관합니다.</span>
+      <span class="site-note">건의사항 또는 버그 및 오류제보는 <a href="/guide/board.html?b=feedback">불편사항 접수</a>를 이용해주세요.</span>
+      <span class="site-note"><a href="/guide/privacy.html">개인정보처리방침</a> · <a href="/guide/terms.html">이용약관</a></span>
+    </p>
+    <p class="counts" hidden><span>방문자 수: <b id="guide">…</b></span><span>무기 DPS 측정기 방문자수: <b id="tool">…</b></span></p>
+  </div>
+  <div class="soon" id="soon" hidden>
+    <p class="soon-card" role="dialog" aria-modal="true">업데이트 준비중 입니다.</p>
+  </div>
+  <div class="soon" id="dps-login-need" hidden>
+    <div class="soon-card login-need" role="dialog" aria-modal="true" aria-labelledby="dpsLoginNeedTitle">
+      <h2 id="dpsLoginNeedTitle">회원 전용 기능입니다</h2>
+      <p>무기 DPS 측정기는 가입 회원만 이용할 수 있습니다.<br>지금 가입하시면 바로 사용할 수 있어요.</p>
+      <div class="soon-actions">
+        <a href="/guide/join.html#join">회원가입</a>
+        <a class="secondary" href="/guide/join.html#login">로그인</a>
+        <a class="secondary" href="#" id="dps-login-need-close">닫기</a>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/guide/member-config.js"></script>
+  <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
+  <script src="/guide/member.js?v=90"></script>
+  <script>
+    (function () {
+      var rail = document.getElementById('board-rail');
+      var railBtn = document.getElementById('board-rail-toggle');
+      if (rail && railBtn) {
+        railBtn.addEventListener('click', function () {
+          var open = rail.classList.toggle('is-open');
+          railBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+      }
+
+      var bar = document.getElementById('topbar');
+      var loginBox = document.getElementById('login-box');
+
+      function doLogout() {
+        DgMember.clearSession();
+        location.reload();
+      }
+
+      function paintLoggedIn(session) {
+        if (!session || !session.email) return;
+        var label = session.name || session.email;
+        var rank = (DgMember.getMemberRank && DgMember.getMemberRank(session)) || { id: 'researcher', label: '연구원' };
+        /* 회원관리 버튼: 연구소장(master)만. 연구원·수석연구원은 절대 표시 안 함 */
+        var showAdmin = !!(rank && rank.id === 'master');
+        if (bar) {
+          bar.innerHTML = '';
+          if (showAdmin) {
+            var adminLink = document.createElement('a');
+            adminLink.href = '/guide/admin.html';
+            adminLink.textContent = '회원관리';
+            adminLink.title = '연구소장 전용';
+            bar.appendChild(adminLink);
+          }
+          var meLink = document.createElement('a');
+          meLink.href = '/guide/me.html';
+          meLink.textContent = '내 정보';
+          bar.appendChild(meLink);
+          var charLink = document.createElement('a');
+          charLink.href = '/guide/character.html';
+          charLink.textContent = '내 캐릭터';
+          bar.appendChild(charLink);
+          var box = document.createElement('span');
+          box.className = 'topbar-user';
+          box.appendChild(DgMember.renderNickLabel(label, session));
+          var rankEl = document.createElement('span');
+          rankEl.className = 'rank';
+          rankEl.textContent = rank.label || '연구원';
+          box.appendChild(rankEl);
+          var onEl = document.createElement('span');
+          onEl.className = 'on';
+          onEl.textContent = '로그인 중';
+          box.appendChild(onEl);
+          var logoutBtn = document.createElement('button');
+          logoutBtn.type = 'button';
+          logoutBtn.className = 'logout-btn';
+          logoutBtn.textContent = '로그아웃';
+          logoutBtn.addEventListener('click', doLogout);
+          box.appendChild(logoutBtn);
+          bar.appendChild(box);
+        }
+        if (loginBox) {
+          loginBox.innerHTML =
+            '<p class="user-name"></p>' +
+            '<p class="user-state">로그인 중</p>' +
+            '<div class="user-actions">' +
+            '<a href="/guide/me.html">내 정보</a>' +
+            '<a href="/guide/character.html">내 캐릭터</a>' +
+            '<button type="button" id="login-box-logout">로그아웃</button>' +
+            '</div>';
+          var nameRow = loginBox.querySelector('.user-name');
+          nameRow.appendChild(DgMember.renderNickLabel(label, session));
+          nameRow.appendChild(document.createTextNode(' 님'));
+          loginBox.querySelector('#login-box-logout').addEventListener('click', doLogout);
+        }
+        if (DgMember.connected && DgMember.connected()) {
+          DgMember.call({ action: 'character_load' }).then(function (data) {
+            if (!data.store && !data.character) return;
+            var store = data.store || DgMember.normalizeCharacterStore(data.character);
+            DgMember.setCharacterCache(session.email, store, data.updated_at);
+            var active = data.character || (DgMember.activePayload && DgMember.activePayload(store));
+            if (active) DgMember.writeDpsLocal(active);
+          }).catch(function () {});
+        }
+        if (DgMember.connected && DgMember.connected() && DgMember.prefetchBoardList) {
+          var boards = ['notice', 'tips', 'lab', 'experiment', 'lab-video', 'free', 'ask', 'feedback'];
+          boards.forEach(function (board, i) {
+            window.setTimeout(function () {
+              DgMember.prefetchBoardList(board).catch(function () {});
+            }, 200 + i * 180);
+          });
+        }
+      }
+
+      var boot = window.DgMember && DgMember.ensureLinkedSession
+        ? DgMember.ensureLinkedSession()
+        : Promise.resolve(window.DgMember && DgMember.getSession && DgMember.getSession());
+      boot.then(function (session) {
+        paintLoggedIn(session);
+      }).catch(function () {});
+    })();
+    function paintCount(key, n) {
+      document.getElementById(key).textContent = n == null ? '-' : String(n);
+    }
+    function asPromise(value) {
+      if (value && typeof value.then === 'function') return value;
+      return Promise.resolve(null);
+    }
+    document.querySelectorAll('.js-soon').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.getElementById('soon').hidden = false;
+      });
+    });
+    var soon = document.getElementById('soon');
+    var dpsNeed = document.getElementById('dps-login-need');
+    function closeOverlays() {
+      soon.hidden = true;
+      dpsNeed.hidden = true;
+    }
+    soon.addEventListener('click', function (e) {
+      if (e.target === soon) soon.hidden = true;
+    });
+    dpsNeed.addEventListener('click', function (e) {
+      if (e.target === dpsNeed) dpsNeed.hidden = true;
+    });
+    document.getElementById('dps-login-need-close').addEventListener('click', function (e) {
+      e.preventDefault();
+      dpsNeed.hidden = true;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeOverlays();
+    });
+    (function () {
+      var dpsLink = document.getElementById('dps-tool-link');
+      if (!dpsLink) return;
+      dpsLink.addEventListener('click', function (e) {
+        var s = window.DgMember && DgMember.getSession && DgMember.getSession();
+        if (s && s.email) return;
+        e.preventDefault();
+        dpsNeed.hidden = false;
+      });
+    })();
+  </script>
+  <div class="pv-toast" id="pv-toast" role="status" aria-live="polite" hidden></div>
+  <script src="/preview/notice-c.js?v=1"></script>
+</body>
+</html>

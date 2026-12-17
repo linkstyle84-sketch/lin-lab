@@ -276,6 +276,7 @@
     var currentPost = null;
     var listCacheKey = 'dg-board-list:' + board;
     var postCacheKey = 'dg-board-post:';
+    scrubLegacyCaches();
     var prefixInput = document.getElementById('post-prefix');
     var btnShare = document.getElementById('btn-share');
     var editorToolbar = document.getElementById('editor-toolbar');
@@ -459,6 +460,41 @@
       } catch (e) {
         return null;
       }
+    }
+
+    /* 이전 버전이 브라우저에 캐시해 둔 응답에는 회원 이메일이 남아 있을 수 있다.
+     * 지금은 응답에 오지 않지만, 남은 사본은 한 번 걷어낸다(브라우저 안에서만 도는 처리). */
+    function dropAuthorEmail(node) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) {
+        node.forEach(dropAuthorEmail);
+        return;
+      }
+      if ('author_email' in node) delete node.author_email;
+      Object.keys(node).forEach(function (k) {
+        if (node[k] && typeof node[k] === 'object') dropAuthorEmail(node[k]);
+      });
+    }
+
+    function scrubLegacyCaches() {
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && (k.indexOf('dg-board-list:') === 0 || k.indexOf('dg-board-post:') === 0)) keys.push(k);
+        }
+        keys.forEach(function (key) {
+          var raw = localStorage.getItem(key);
+          if (!raw || raw.indexOf('author_email') < 0) return;
+          try {
+            var data = JSON.parse(raw);
+            dropAuthorEmail(data);
+            localStorage.setItem(key, JSON.stringify(data));
+          } catch (e) {
+            try { localStorage.removeItem(key); } catch (e2) {}
+          }
+        });
+      } catch (e) {}
     }
 
     function writeListCache(posts) {

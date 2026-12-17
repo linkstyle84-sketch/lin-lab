@@ -46,6 +46,20 @@
     return /^\s*\[비공개\]/.test(String((post && post.title) || ''));
   }
 
+  function fetchWithTimeout(url, opts, ms) {
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctrl = new AbortController();
+    var timer = window.setTimeout(function () { ctrl.abort(); }, ms);
+    var merged = Object.assign({}, opts || {}, { signal: ctrl.signal });
+    return fetch(url, merged).then(function (res) {
+      window.clearTimeout(timer);
+      return res;
+    }, function (err) {
+      window.clearTimeout(timer);
+      throw err;
+    });
+  }
+
   function loadFromSupabase() {
     var cfg = window.MEMBER_CONFIG || {};
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
@@ -55,14 +69,14 @@
     var url = String(cfg.supabaseUrl).replace(/\/$/, '') +
       '/rest/v1/posts?select=id,board,title,created_at' +
       '&board=in.(' + boards + ')&order=created_at.desc&limit=300';
-    return fetch(url, {
+    return fetchWithTimeout(url, {
       cache: 'no-store',
       headers: {
         apikey: cfg.supabaseAnonKey,
         Authorization: 'Bearer ' + cfg.supabaseAnonKey,
         Accept: 'application/json'
       }
-    }).then(function (res) {
+    }, 8000).then(function (res) {
       if (!res.ok) throw new Error('supabase HTTP ' + res.status);
       return res.json();
     }).then(function (rows) {
@@ -73,7 +87,7 @@
 
   function loadFromStaticCache() {
     return Promise.all(BOARDS.map(function (b) {
-      return fetch('/guide/board-data/' + encodeURIComponent(b.key) + '.json', { cache: 'no-store' })
+      return fetchWithTimeout('/guide/board-data/' + encodeURIComponent(b.key) + '.json', { cache: 'no-store' }, 8000)
         .then(function (res) { return res.ok ? res.json() : { posts: [] }; })
         .then(function (data) {
           var posts = (data && data.posts) || [];

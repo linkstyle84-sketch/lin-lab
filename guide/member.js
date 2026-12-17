@@ -1117,6 +1117,7 @@
           images: images,
           author_name: row.author_name || '회원',
           author_email: row.author_email || '',
+          author_id: row.author_id || '',
           author_sub: row.author_sub || '',
           created_at: row.created_at,
           updated_at: row.updated_at,

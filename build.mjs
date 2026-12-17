@@ -5,6 +5,42 @@ import { loadDb } from './data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/*
+ * 게시판 정적 캐시 가드
+ * guide/board-data 아래 JSON은 그대로 공개 페이지에 배포되므로 회원 이메일이 남아 있으면 빌드를 실패시킨다.
+ * 정리 방법: node scripts/sanitize-board-cache.mjs (이메일 → author_id/author_grade 변환)
+ */
+function assertBoardCacheHasNoEmail() {
+  const dir = path.join(__dirname, 'guide', 'board-data');
+  const problems = [];
+  if (fs.existsSync(dir)) {
+    const stack = [dir];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+        const full = path.join(cur, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(full);
+          continue;
+        }
+        if (!entry.name.endsWith('.json')) continue;
+        const text = fs.readFileSync(full, 'utf8');
+        const rel = path.relative(__dirname, full);
+        if (/"author_email"\s*:/.test(text)) problems.push(rel + ' → author_email 필드');
+        else if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) problems.push(rel + ' → 이메일 형태 값');
+      }
+    }
+  }
+  if (problems.length) {
+    console.error('[build] 게시판 캐시에 회원 이메일이 남아 있어 빌드를 중단합니다.');
+    for (const p of problems) console.error('  - ' + p);
+    console.error('  정리: node scripts/sanitize-board-cache.mjs 를 실행한 뒤 다시 빌드하세요.');
+    process.exit(1);
+  }
+}
+
+assertBoardCacheHasNoEmail();
+
 function stripExport(source) {
   return source.replace(/^export /gm, '');
 }

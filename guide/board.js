@@ -155,16 +155,21 @@
     var s = session();
     if (!s || !post) return false;
     if (s.email && s.email.toLowerCase() === ADMIN_EMAIL) return true;
-    if (post.author_email && s.email && post.author_email.toLowerCase() === s.email.toLowerCase()) return true;
-    return false;
+    return isSameAuthor(post, s);
   }
 
   function isCommentOwner(comment) {
     var s = session();
     if (!s || !comment) return false;
     if (s.email && s.email.toLowerCase() === ADMIN_EMAIL) return true;
-    if (comment.author_email && s.email && comment.author_email.toLowerCase() === s.email.toLowerCase()) return true;
-    return false;
+    return isSameAuthor(comment, s);
+  }
+
+  /* 작성자 판별: author_id(uid) 우선, 이메일 비교는 uid가 없는 원격 응답 호환용 폴백 */
+  function isSameAuthor(row, s) {
+    if (!row || !s) return false;
+    if (row.author_id && s.id) return String(row.author_id) === String(s.id);
+    return !!(row.author_email && s.email && String(row.author_email).toLowerCase() === String(s.email).toLowerCase());
   }
 
   function readFileAsDataUrl(file) {
@@ -403,7 +408,10 @@
     }
     function canSeeHidden(p) {
       var s = session();
-      if (!s || !s.email) return false;
+      if (!s) return false;
+      if (p && p.author_id && s.id && String(p.author_id) === String(s.id)) return true;
+      if (!s.email) return false;
+      /* uid가 없는 응답 호환용 이메일 폴백 */
       return String(s.email).toLowerCase() === String((p && p.author_email) || '').toLowerCase();
     }
     function visiblePosts(posts) {
@@ -1069,7 +1077,8 @@
         board: post.board || board,
         title: post.title,
         author_name: post.author_name,
-        author_email: post.author_email || '',
+        author_id: post.author_id || '',
+        author_grade: post.author_grade || (isOwner(post) ? ((session() && session().grade) || '') : ''),
         created_at: post.created_at,
         updated_at: post.updated_at,
         has_image: !!(post.has_image || (post.images && post.images.length)),

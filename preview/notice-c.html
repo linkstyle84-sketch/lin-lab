@@ -875,10 +875,8 @@
       </div>
     </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/guide/member-config.js"></script>
   <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
-  <script src="/guide/member.js?v=90"></script>
   <script>
     (function () {
       var rail = document.getElementById('board-rail');
@@ -889,137 +887,26 @@
           railBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
       }
-
-      var bar = document.getElementById('topbar');
-      var loginBox = document.getElementById('login-box');
-
-      function doLogout() {
-        DgMember.clearSession();
-        location.reload();
-      }
-
-      function paintLoggedIn(session) {
-        if (!session || !session.email) return;
-        var label = session.name || session.email;
-        var rank = (DgMember.getMemberRank && DgMember.getMemberRank(session)) || { id: 'researcher', label: '연구원' };
-        /* 회원관리 버튼: 연구소장(master)만. 연구원·수석연구원은 절대 표시 안 함 */
-        var showAdmin = !!(rank && rank.id === 'master');
-        if (bar) {
-          bar.innerHTML = '';
-          if (showAdmin) {
-            var adminLink = document.createElement('a');
-            adminLink.href = '/guide/admin.html';
-            adminLink.textContent = '회원관리';
-            adminLink.title = '연구소장 전용';
-            bar.appendChild(adminLink);
-          }
-          var meLink = document.createElement('a');
-          meLink.href = '/guide/me.html';
-          meLink.textContent = '내 정보';
-          bar.appendChild(meLink);
-          var charLink = document.createElement('a');
-          charLink.href = '/guide/character.html';
-          charLink.textContent = '내 캐릭터';
-          bar.appendChild(charLink);
-          var box = document.createElement('span');
-          box.className = 'topbar-user';
-          box.appendChild(DgMember.renderNickLabel(label, session));
-          var rankEl = document.createElement('span');
-          rankEl.className = 'rank';
-          rankEl.textContent = rank.label || '연구원';
-          box.appendChild(rankEl);
-          var onEl = document.createElement('span');
-          onEl.className = 'on';
-          onEl.textContent = '로그인 중';
-          box.appendChild(onEl);
-          var logoutBtn = document.createElement('button');
-          logoutBtn.type = 'button';
-          logoutBtn.className = 'logout-btn';
-          logoutBtn.textContent = '로그아웃';
-          logoutBtn.addEventListener('click', doLogout);
-          box.appendChild(logoutBtn);
-          bar.appendChild(box);
-        }
-        if (loginBox) {
-          loginBox.innerHTML =
-            '<p class="user-name"></p>' +
-            '<p class="user-state">로그인 중</p>' +
-            '<div class="user-actions">' +
-            '<a href="/guide/me.html">내 정보</a>' +
-            '<a href="/guide/character.html">내 캐릭터</a>' +
-            '<button type="button" id="login-box-logout">로그아웃</button>' +
-            '</div>';
-          var nameRow = loginBox.querySelector('.user-name');
-          nameRow.appendChild(DgMember.renderNickLabel(label, session));
-          nameRow.appendChild(document.createTextNode(' 님'));
-          loginBox.querySelector('#login-box-logout').addEventListener('click', doLogout);
-        }
-        if (DgMember.connected && DgMember.connected()) {
-          DgMember.call({ action: 'character_load' }).then(function (data) {
-            if (!data.store && !data.character) return;
-            var store = data.store || DgMember.normalizeCharacterStore(data.character);
-            DgMember.setCharacterCache(session.email, store, data.updated_at);
-            var active = data.character || (DgMember.activePayload && DgMember.activePayload(store));
-            if (active) DgMember.writeDpsLocal(active);
-          }).catch(function () {});
-        }
-        if (DgMember.connected && DgMember.connected() && DgMember.prefetchBoardList) {
-          var boards = ['notice', 'tips', 'lab', 'experiment', 'lab-video', 'free', 'ask', 'feedback'];
-          boards.forEach(function (board, i) {
-            window.setTimeout(function () {
-              DgMember.prefetchBoardList(board).catch(function () {});
-            }, 200 + i * 180);
-          });
-        }
-      }
-
-      var boot = window.DgMember && DgMember.ensureLinkedSession
-        ? DgMember.ensureLinkedSession()
-        : Promise.resolve(window.DgMember && DgMember.getSession && DgMember.getSession());
-      boot.then(function (session) {
-        paintLoggedIn(session);
-      }).catch(function () {});
-    })();
-    function paintCount(key, n) {
-      document.getElementById(key).textContent = n == null ? '-' : String(n);
-    }
-    function asPromise(value) {
-      if (value && typeof value.then === 'function') return value;
-      return Promise.resolve(null);
-    }
-    document.querySelectorAll('.js-soon').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        document.getElementById('soon').hidden = false;
+      document.querySelectorAll('.js-soon').forEach(function (btn) {
+        btn.addEventListener('click', function () { document.getElementById('soon').hidden = false; });
       });
-    });
-    var soon = document.getElementById('soon');
-    var dpsNeed = document.getElementById('dps-login-need');
-    function closeOverlays() {
-      soon.hidden = true;
-      dpsNeed.hidden = true;
-    }
-    soon.addEventListener('click', function (e) {
-      if (e.target === soon) soon.hidden = true;
-    });
-    dpsNeed.addEventListener('click', function (e) {
-      if (e.target === dpsNeed) dpsNeed.hidden = true;
-    });
-    document.getElementById('dps-login-need-close').addEventListener('click', function (e) {
-      e.preventDefault();
-      dpsNeed.hidden = true;
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeOverlays();
-    });
-    (function () {
-      var dpsLink = document.getElementById('dps-tool-link');
-      if (!dpsLink) return;
-      dpsLink.addEventListener('click', function (e) {
-        var s = window.DgMember && DgMember.getSession && DgMember.getSession();
-        if (s && s.email) return;
+      var soon = document.getElementById('soon');
+      var dpsNeed = document.getElementById('dps-login-need');
+      function closeOverlays() { soon.hidden = true; dpsNeed.hidden = true; }
+      soon.addEventListener('click', function (e) { if (e.target === soon) soon.hidden = true; });
+      dpsNeed.addEventListener('click', function (e) { if (e.target === dpsNeed) dpsNeed.hidden = true; });
+      document.getElementById('dps-login-need-close').addEventListener('click', function (e) {
         e.preventDefault();
-        dpsNeed.hidden = false;
+        dpsNeed.hidden = true;
       });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeOverlays(); });
+      var dpsLink = document.getElementById('dps-tool-link');
+      if (dpsLink) {
+        dpsLink.addEventListener('click', function (e) {
+          e.preventDefault();
+          dpsNeed.hidden = false;
+        });
+      }
     })();
   </script>
   <div class="pv-toast" id="pv-toast" role="status" aria-live="polite" hidden></div>

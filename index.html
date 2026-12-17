@@ -468,6 +468,25 @@
     .board-rail.is-open .board-rail-toggle .chev { transform: rotate(180deg); }
     .board-rail-body { display: block; }
 
+    /* ===== 상단 연구일지 한 줄 링크 ===== */
+    .notes-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin: 0 0 12px;
+      padding: 9px 14px;
+      border: 1px solid rgba(228, 195, 106, .34);
+      border-radius: 10px;
+      background: rgba(228, 195, 106, .09);
+      color: #f0d2a8;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .notes-strip:hover { border-color: rgba(228, 195, 106, .7); background: rgba(228, 195, 106, .16); }
+    .notes-strip .ns-t { color: var(--gold); font-weight: 900; font-size: 13.5px; }
+    .notes-strip .ns-d { color: #cbb994; font-weight: 700; }
+    .notes-strip .ns-go { margin-left: auto; color: #f0d2a8; font-weight: 900; white-space: nowrap; }
     /* ===== 홈 시안: 연구일지 패널 ===== */
     .lab-notes {
       position: relative;
@@ -668,7 +687,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v5.47 · 2026년 12월 18일 08:14</p>
+      <p class="site-ver" title="사이트 반영 버전">v5.48 · 2026년 12월 18일 08:29</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -683,6 +702,12 @@
         <span class="alarm">구독 좋아요 알람설정!</span>
       </a>
     </div>
+    <a class="notes-strip" href="/guide/article/">
+      <span class="ns-ico" aria-hidden="true">📖</span>
+      <span class="ns-t">도건 연구일지 8편</span>
+      <span class="ns-d">경험치 표 · 사냥터별 실측 · 마법인형 비교</span>
+      <span class="ns-go">바로 보기 &rsaquo;</span>
+    </a>
     <div class="banner" hidden>배너 광고 구함</div>
     <div class="home-grid">
       <nav class="board-rail" id="board-rail" aria-label="게시판">

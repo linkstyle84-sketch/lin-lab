@@ -1176,12 +1176,10 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
       <h1>리니지 클래식 DPS 측정기</h1>
       <div class="credit-row">
         <p>제작: <a class="channel" href="https://www.youtube.com/user/linkstyle84" target="_blank" rel="noopener">도건유튜브</a></p>
-        <p class="site-legal"><a href="/guide/privacy.html">개인정보처리방침</a> · <a href="/guide/terms.html">이용약관</a></p>
       </div>
     </div>
     <div class="top-right">
       <div class="top-actions">
-        <button type="button" class="ghost" id="openCompare">무기비교</button>
         <button type="button" class="ghost" id="openCharacter">내 캐릭터</button>
         <button type="button" class="ghost" id="resetList">목록 초기화</button>
       </div>
@@ -3935,10 +3933,6 @@ function bind() {
     if (state.popup === 'detail') state.popup = null;
     frameHeights.기사 = 0;
     frameHeights.요정 = 0;
-    refresh();
-  });
-  document.getElementById('openCompare').addEventListener('click', () => {
-    state.popup = 'compare';
     refresh();
   });
   document.querySelector('thead').addEventListener('click', (e) => {

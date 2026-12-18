@@ -64,6 +64,11 @@
     .doc-more ul { margin: 6px 0 10px; padding-left: 20px; }
     .doc-more details { margin: 8px 0; }
     .doc-more details > summary { cursor: pointer; color: var(--ink); font-weight: 800; }
+    #cmp thead th button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; padding: 0; cursor: pointer; }
+    #cmp thead th button:hover { color: var(--gold); }
+    #cmp .cmp-dir { color: var(--gold); font-size: 11px; }
+    #cmp .cmp-clear { margin-left: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; border: 1px solid var(--line); background: rgba(228,195,106,.1); color: var(--gold); border-radius: 6px; cursor: pointer; }
+    #cmp .cmp-clear[hidden] { display: none; }
     .doll-wrap { width: min(100%, 520px); container-type: inline-size; }
     .doll-stage { position: relative; width: 100%; }
     .doll-bg { display: block; width: 100%; height: auto; border-radius: 8px; pointer-events: none; user-select: none; }
@@ -161,7 +166,7 @@
         <h3>결과 읽는 법</h3>
         <p>내 캐릭터 페이지에 저장해 둔 캐릭터가 있으면 '내 캐릭터 불러오기' 버튼 한 번으로 레벨·스탯·장비가 채워집니다. 사냥터 탭을 골라 무기·방어구·버프·인형·스탯을 바꾸면 그 사냥터에만 저장되고 내 캐릭터에는 들어가지 않습니다.</p>
         <p>'다음 몬스터까지 이동' 칸수는 서버마다 사냥터에 있는 사람 수가 달라서 직접 맞추는 값입니다. 칸수를 늘리면 이동에 쓰는 시간이 늘어 시간당 경험치가 줄어듭니다.</p>
-        <p>지금 들어 있는 사냥터는 버땅 일반(몬스터 AC -55), 버땅 심연(-70), 그신 1층(-75) 세 곳입니다. 사냥터 비교 표에는 사냥터마다 한 시간에 얻는 경험치가 나옵니다. 사냥터를 옮길지, 지금 자리를 지킬지 가보기 전에 1대 1로 비교해 보는 것이 이 도구의 목적입니다.</p>
+        <p>지금 들어 있는 사냥터는 버땅 일반(몬스터 AC -55), 버땅 심연(-70), 그신 1층(-75) 세 곳입니다. 사냥터 비교 표에는 사냥터마다 한 시간에 얻는 경험치가 나옵니다. 비교 표의 오른쪽 머리글(사냥터 이름, A − B)을 한 번 누르면 그 값이 큰 항목부터 정렬되고, 같은 머리글을 한 번 더 누르면 작은 항목부터로 바뀝니다. 항목 옆의 해제를 누르면 원래 순서로 돌아옵니다.</p> 사냥터를 옮길지, 지금 자리를 지킬지 가보기 전에 1대 1로 비교해 보는 것이 이 도구의 목적입니다.</p>
         <h3>무엇을 비교할 수 있나</h3>
         <p>같은 캐릭터로 사냥터만 바꿨을 때 시간당 경험치가 얼마나 달라지는지, 같은 사냥터에서 무기를 바꾸면 얼마나 오르는지를 한 화면에서 비교합니다. 사냥터마다 몬스터의 체력·AC가 달라서 같은 장비로도 결과가 다르게 나오고, 이동 거리가 긴 사냥터는 그만큼 시간이 깎입니다.</p>
         <h3>자주 묻는 질문</h3>
@@ -925,6 +930,8 @@
       });
       paintCmp(results);
     }
+    var cmpSort = { col: null, dir: 'desc' };
+    var cmpDraw = null;
     function paintCmp(results) {
       var box = document.getElementById('cmp');
       var opts = ZONES.map(function (z) { return '<option value="' + z.id + '">' + esc(z.name) + '</option>'; }).join('');
@@ -937,6 +944,20 @@
         '<p class="muted">몬스터 HP는 실측 유효타격 × 맞았을 때 1타 평균을 소수 버림한 값입니다. 작은 몹 40.5, 큰 몹 40이고, 명중률은 HP에 넣지 않습니다. 예상타수는 불러온 캐릭터가 그 HP를 깎는 공격 횟수라 빗나감이 포함됩니다. 경험치 %는 몬스터 실제 EXP를, 설정한 레벨에서 다음 레벨까지 필요한 경험치로 나눈 값입니다. 1~53레벨은 클래식 경험치 표, 54레벨부터는 표의 추산 4억 5천만 EXP입니다. 심연 베레스는 경험치 표에 없어 40레벨 실측 0.00443%로 1,569 EXP를 넣었습니다. 그신 날개·말은 큰 대상이고 나머지 측정 몬스터는 작은 대상입니다.</p>';
       document.getElementById('cmp-a').value = prevA;
       document.getElementById('cmp-b').value = prevB;
+      function cmpVal(ln, col) {
+        if (col === 'a') return ln[1];
+        if (col === 'b') return ln[2];
+        return ln[1] - ln[2];
+      }
+      function dirMark(col) {
+        if (cmpSort.col !== col) return '';
+        return cmpSort.dir === 'desc' ? ' ▼' : ' ▲';
+      }
+      function sortedLines(list) {
+        if (!cmpSort.col) return list;
+        var dir = cmpSort.dir === 'asc' ? 1 : -1;
+        return list.slice().sort(function (x, y) { return (cmpVal(x, cmpSort.col) - cmpVal(y, cmpSort.col)) * dir; });
+      }
       function draw() {
         var a = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-a').value; })[0];
         var b = results.filter(function (r) { return r.zone.id === document.getElementById('cmp-b').value; })[0];
@@ -969,8 +990,11 @@
         document.getElementById('cmp-body').innerHTML =
           '<p class="banner' + effCls + '">' + esc(effLine) + '</p>' +
           '<p class="banner sub">' + esc(who) + '</p>' +
-          '<table><thead><tr><th>항목</th><th>' + esc(a.zone.name) + '</th><th>' + esc(b.zone.name) + '</th><th>A − B</th></tr></thead><tbody>' +
-          lines.map(function (ln) {
+          '<table><thead><tr><th>항목<button type="button" class="cmp-clear" data-cmp-clear="1"' + (cmpSort.col ? '' : ' hidden') + '>해제</button></th>' +
+          '<th><button type="button" data-cmp-sort="a">' + esc(a.zone.name) + '<span class="cmp-dir">' + dirMark('a') + '</span></button></th>' +
+          '<th><button type="button" data-cmp-sort="b">' + esc(b.zone.name) + '<span class="cmp-dir">' + dirMark('b') + '</span></button></th>' +
+          '<th><button type="button" data-cmp-sort="diff">A − B<span class="cmp-dir">' + dirMark('diff') + '</span></button></th></tr></thead><tbody>' +
+          sortedLines(lines).map(function (ln) {
             var d = ln[1] - ln[2];
             var better = ln[5] ? d * ln[5] : 0;
             var clsName = better > 0.0001 ? 'up' : (better < -0.0001 ? 'down' : '');
@@ -978,8 +1002,27 @@
             return '<tr><td>' + ln[0] + '</td><td>' + f(ln[1]) + ln[4] + '</td><td>' + f(ln[2]) + ln[4] + '</td><td class="' + clsName + '">' + (d > 0 ? '+' : '') + f(d) + ln[4] + '</td></tr>';
           }).join('') + '</tbody></table>';
       }
+      cmpDraw = draw;
       document.getElementById('cmp-a').addEventListener('change', draw);
       document.getElementById('cmp-b').addEventListener('change', draw);
+      if (!box.dataset.cmpBound) {
+        box.dataset.cmpBound = '1';
+        box.addEventListener('click', function (e) {
+          var clear = e.target.closest('[data-cmp-clear]');
+          if (clear) {
+            cmpSort.col = null;
+            cmpSort.dir = 'desc';
+            if (cmpDraw) cmpDraw();
+            return;
+          }
+          var btn = e.target.closest('[data-cmp-sort]');
+          if (!btn) return;
+          var col = btn.getAttribute('data-cmp-sort');
+          if (cmpSort.col === col) cmpSort.dir = cmpSort.dir === 'desc' ? 'asc' : 'desc';
+          else { cmpSort.col = col; cmpSort.dir = 'desc'; }
+          if (cmpDraw) cmpDraw();
+        });
+      }
       draw();
     }
     function gearIcon(g) {

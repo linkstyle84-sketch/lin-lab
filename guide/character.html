@@ -1156,7 +1156,7 @@
   <script src="member.js?v=90"></script>
   <script src="db-stack.js?v=20261218a"></script>
   <script src="db-gear.js?v=20261218a"></script>
-  <script src="db-buffs.js?v=20261216a"></script>
+  <script src="db-buffs.js?v=20261218b"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js?v=20261214d"></script>
@@ -1665,6 +1665,7 @@
       }
       if (!Number.isFinite(con)) con = statFloor('con');
       if (!Number.isFinite(wis)) wis = statFloor('wis');
+      wis += statBonus('wis');
       if (!Number.isFinite(intStat)) intStat = statFloor('int');
       if (!Number.isFinite(str)) str = statFloor('str');
       var hp = calcHpRange(level, con);
@@ -2958,7 +2959,7 @@
       '디크리즈웨이트', '보안서비스', '구독', '청명한기운', '신성한오만의유산', '신성한아덴의유산', '빛나는여정의증표', '전강',
       '실드', '블레스드아머', '인챈트마이티', '인챈트덱스터리티',
       '홀리웨폰', '인챈트웨폰', '블레스웨폰',
-      '바운스어택', '기사리덕션아머', '기사솔리드캐리지', '브레스오브파이어', '브레스오브어스', '어스스킨', '아이언스킨', '버서커스',
+      '바운스어택', '기사리덕션아머', '기사솔리드캐리지', '브레스오브파이어', '브레스오브어스', '클리어마인드', '어스스킨', '아이언스킨', '버서커스',
       '글로잉오라', '브레이브오라',
       '윈드샷', '아이오브스톰', '스톰샷', '윈드워크', '파이어웨폰', '버닝웨폰', '소울오브프레임',
       '페스티벌든든한간식', '감사의전야제', '따뜻한붕어빵', '따뜻한쑥호떡', '따뜻한군고구마', '청명한팬케이크', '청명한밤파이', '청명한무화과찹쌀떡',

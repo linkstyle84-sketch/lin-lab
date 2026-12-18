@@ -3706,6 +3706,9 @@ function bind() {
   if (modeHunt) {
     modeHunt.addEventListener('click', () => {
       state.combatMode = 'hunt';
+      state.er = 0;
+      state.extraDr = 0;
+      writeControls();
       syncCombatModeUi();
       refresh();
     });
@@ -3724,6 +3727,8 @@ function bind() {
       if (!btn) return;
       state.combatMode = 'hunt';
       state.ac = Number(btn.dataset.huntAc);
+      state.er = 0;
+      state.extraDr = 0;
       writeControls();
       refresh();
     });

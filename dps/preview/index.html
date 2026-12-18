@@ -2753,12 +2753,12 @@ function renderBuffPickList() {
   const list = document.getElementById('buffPickList');
   if (!list) return;
   list.innerHTML = buffPickButtonsHtml();
-  hideBuffTip();
 }
 
 function openBuffModal() {
   const modal = document.getElementById('buffModal');
   if (!modal) return;
+  hideBuffTip();
   renderBuffPickList();
   bindBuffTipHost(modal);
   modal.hidden = false;
@@ -3696,8 +3696,19 @@ function bind() {
       const meta = DB.buffs.find((b) => b.id === id);
       if (!meta) return;
       toggleBuffFromPick(meta);
+      if (buffTipTouchTimer) clearTimeout(buffTipTouchTimer);
       renderBuffPickList();
       renderSelectedBuffIcons();
+      if (e.pointerType && e.pointerType !== 'mouse') {
+        const again = document.querySelector('#buffPickList [data-buff-pick="' + id + '"]');
+        if (again) {
+          showBuffTip(meta, again);
+          buffTipTouchTimer = setTimeout(() => {
+            buffTipTouchTimer = null;
+            hideBuffTip();
+          }, 3000);
+        }
+      }
       syncStatField();
     });
   }

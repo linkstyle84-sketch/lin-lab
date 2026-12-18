@@ -1093,6 +1093,7 @@
       created_at: row.created_at,
       updated_at: row.updated_at,
       has_image: images.length > 0,
+      views: Math.max(0, Number(row.views) || 0),
       comment_count: commentCount,
       is_hidden: !!(row.is_hidden || /^\s*\[비공개\]/.test(row.title || ''))
     };
@@ -1120,27 +1121,45 @@
         posts: filterBoardListForViewer((rows || []).map(mapBoardListRow))
       };
     }
-    return sb().from('posts')
-      .select('id,board,title,author_id,author_name,created_at,updated_at,images, comments(count)')
-      .eq('board', board)
-      .order('created_at', { ascending: false })
+    var LIST_FULL = 'id,board,title,author_id,author_name,created_at,updated_at,images,views, comments(count)';
+    var LIST_NO_COMMENTS = 'id,board,title,author_id,author_name,created_at,updated_at,images,views';
+    var LIST_BASE = 'id,board,title,author_id,author_name,created_at,updated_at,images';
+    function listWith(columns) {
+      return sb().from('posts')
+        .select(columns)
+        .eq('board', board)
+        .order('created_at', { ascending: false });
+    }
+    /* views 컬럼/조회수 함수를 아직 만들지 않았어도 목록은 떠야 한다 → 단계적으로 컬럼을 줄여 재시도 */
+    return listWith(LIST_FULL).then(function (res) {
+      if (!res.error) return finish(res.data);
+      return listWith(LIST_NO_COMMENTS).then(function (res2) {
+        if (!res2.error) return finish(res2.data);
+        return listWith(LIST_BASE).then(function (res3) {
+          if (res3.error) throw new Error(res3.error.message);
+          return finish(res3.data);
+        });
+      });
+    });
+  }
+
+  /* 조회수 +1 — anon이 직접 UPDATE하지 못하도록 SECURITY DEFINER 함수만 부른다.
+     함수가 없거나 권한이 없으면 조용히 넘어가고 화면은 지금 값을 그대로 보여 준다. */
+  function postView(id) {
+    if (!id) return Promise.resolve({ ok: true, views: null });
+    return sb().rpc('increment_post_views', { p_post_id: String(id) })
       .then(function (res) {
-        if (!res.error) return finish(res.data);
-        /* comments 집계 실패 시에만 기본 컬럼으로 재시도 */
-        return sb().from('posts')
-          .select('id,board,title,author_id,author_name,created_at,updated_at,images')
-          .eq('board', board)
-          .order('created_at', { ascending: false })
-          .then(function (res2) {
-            if (res2.error) throw new Error(res2.error.message);
-            return finish(res2.data);
-          });
+        if (res.error || res.data == null) return { ok: true, views: null };
+        var v = Array.isArray(res.data) ? res.data[0] : res.data;
+        return { ok: true, views: Math.max(0, Number(v) || 0) };
+      }, function () {
+        return { ok: true, views: null };
       });
   }
 
   function boardGet(id) {
     return sb().from('posts')
-      .select('id,board,title,body,images,author_id,author_name,author_sub,created_at,updated_at')
+      .select('id,board,title,body,images,author_id,author_name,author_sub,created_at,updated_at,views')
       .eq('id', id).maybeSingle().then(function (res) {
       if (res.error) throw new Error(res.error.message);
       if (!res.data) throw new Error('글을 찾을 수 없습니다.');
@@ -1164,6 +1183,7 @@
           author_sub: row.author_sub || '',
           created_at: row.created_at,
           updated_at: row.updated_at,
+          views: Math.max(0, Number(row.views) || 0),
           has_image: images.length > 0
         }
       };
@@ -1841,6 +1861,7 @@
     if (action === 'nickname_update') return updateNickname(payload);
     if (action === 'board_list') return boardList(payload.board);
     if (action === 'board_get') return boardGet(payload.id);
+    if (action === 'post_view') return postView(payload.id);
     if (action === 'board_create') return boardCreate(payload);
     if (action === 'board_update') return boardUpdate(payload);
     if (action === 'board_retitle') return boardRetitle(payload);

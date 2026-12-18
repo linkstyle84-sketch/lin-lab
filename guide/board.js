@@ -129,22 +129,30 @@
     return String(d.getFullYear()).slice(2) + '-' + mo + '-' + da;
   }
 
-  function viewKey(id) {
-    return 'dg-board-views:' + id;
+  /* 조회수는 서버(posts.views) 값이다. 예전에는 기기 localStorage에만 쌓아서
+     사람마다 숫자가 달랐다 — 이제 모두 같은 값을 본다. */
+  function viewsOf(post) {
+    return Math.max(0, Number(post && post.views) || 0);
   }
 
-  function getViews(id) {
+  /* 한 브라우저 세션에서 같은 글을 여러 번 열어도 한 번만 증가시킨다 */
+  function markViewedOnce(id) {
+    var key = 'dg-viewed:' + id;
     try {
-      return Math.max(0, parseInt(localStorage.getItem(viewKey(id)) || '0', 10) || 0);
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, '1');
+      return true;
     } catch (e) {
-      return 0;
+      return true;
     }
   }
 
-  function bumpViews(id) {
-    var n = getViews(id) + 1;
-    try { localStorage.setItem(viewKey(id), String(n)); } catch (e) {}
-    return n;
+  function countView(id, current, done) {
+    if (!id || !window.DgMember || !DgMember.call) return;
+    DgMember.call({ action: 'post_view', id: id }).then(function (res) {
+      var n = res && typeof res.views === 'number' ? res.views : null;
+      if (n != null) done(n);
+    }, function () {});
   }
 
   function session() {
@@ -803,7 +811,8 @@
         if (curId === post.id) setPostUrl(post.id, 'replace');
         else setPostUrl(post.id, opts.history === 'replace' ? 'replace' : 'push');
       }
-      var views = bumpViews(post.id);
+      var viewsShown = viewsOf(post);
+      var willCount = post && post.id ? markViewedOnce(post.id) : false;
       detailTitle.textContent = post.title;
       detailMeta.textContent = '';
       detailMeta.appendChild(document.createTextNode('글쓴이 '));
@@ -815,9 +824,16 @@
       } else {
         detailMeta.appendChild(document.createTextNode(post.author_name || '회원'));
       }
-      detailMeta.appendChild(document.createTextNode(
-        ' · 등록일 ' + fmtDate(post.created_at) + ' · 조회 ' + views
-      ));
+      var viewsEl = document.createElement('span');
+      viewsEl.className = 'view-count';
+      viewsEl.textContent = ' · 조회 ' + (viewsShown + (willCount ? 1 : 0));
+      detailMeta.appendChild(viewsEl);
+      if (willCount) {
+        countView(post.id, viewsShown, function (n) {
+          viewsEl.textContent = ' · 조회 ' + n;
+          setListViews(post.id, n);
+        });
+      }
       var viewBody = hydrateBodyImages(post.body || '', post.images || []);
       detailBody.innerHTML = renderBody(viewBody);
       if (window.DgBoardWidgets) DgBoardWidgets.mount(detailBody);
@@ -981,12 +997,21 @@
           authorTd.textContent = p.author_name || '회원';
         }
         tr.querySelector('.date').textContent = fmtDateShort(p.created_at);
-        tr.querySelector('.views').textContent = String(getViews(p.id));
+        tr.querySelector('.views').textContent = String(viewsOf(p));
+        tr.setAttribute('data-post-id', String(p.id));
         tr.addEventListener('click', function () {
           openPost(p.id);
         });
         listEl.appendChild(tr);
       });
+    }
+
+    function setListViews(postId, n) {
+      if (!postId) return;
+      try {
+        var tr = listEl.querySelector('tr[data-post-id="' + String(postId) + '"] .views');
+        if (tr) tr.textContent = String(n);
+      } catch (e) {}
     }
 
     function setListCommentCount(postId, count) {

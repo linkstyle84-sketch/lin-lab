@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>[미리보기] 무기 DPS 측정기, 모바일에서도 편하게 쓰도록 정리했습니다</title>
+<style>
+  :root { --bg:#0e0b07; --panel:#16120b; --line:#3a2c12; --text:#efe6d2; --muted:#a2937a; --gold:#d8b055; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; font-size:16px; line-height:1.75; }
+  .wrap { max-width:760px; margin:0 auto; padding:18px 14px 60px; }
+  .tag { display:inline-block; margin-bottom:12px; padding:3px 10px; border:1px solid var(--gold); border-radius:3px; color:var(--gold); font-size:12px; }
+  h1 { font-size:21px; line-height:1.45; margin:0 0 10px; }
+  .meta { color:var(--muted, #a2937a); font-size:13px; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:18px; }
+  p { margin:0 0 14px; }
+  h2 { font-size:16px; margin:26px 0 10px; color:var(--gold); }
+  ul.items { list-style:none; padding:0; margin:0 0 8px; }
+  ul.items > li { margin:0 0 26px; padding:0 0 0 0; }
+  ul.items > li > b { display:block; margin-bottom:8px; }
+  figure { margin:0 0 6px; }
+  figure img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:4px; }
+  figcaption { color:var(--muted); font-size:12.5px; margin-top:5px; }
+  .pair { display:grid; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  @media (max-width:520px){ .pair{ grid-template-columns:1fr; } }
+  .note { border:1px dashed var(--line); border-radius:4px; padding:10px 12px; color:var(--muted); font-size:13px; margin:0 0 6px; }
+  .closing { margin-top:22px; }
+  .draftnote { margin-top:34px; padding:12px; border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">미리보기 · 발행 전 확인용</span>
+  <h1>무기 DPS 측정기, 모바일에서도 편하게 쓰도록 정리했습니다</h1>
+  <div class="meta">도건 · 2026-12-19 · 공지사항</div>
+
+  <p>안녕하세요, 도건입니다.<br>
+  무기 DPS 측정기를 스마트폰 또는 태블릿 PC로 열면 표가 잘려서 수치를 제대로 못 보는 분들이 계셔서, 모바일 화면을 새로 손봤습니다. PC 화면은 그대로고, 모바일에서만 바뀝니다.</p>
+
+  <h2>달라진 것</h2>
+  <ul class="items">
+    <li>
+      <b>· 무기 목록이 한 줄씩 카드처럼 펼쳐집니다.</b>
+      <p>공속, 명중, 작몹·큰몹·언데드S·언데드L DPS가 한 화면에 다 들어옵니다.</p>
+      <figure><img src="img/1-cards.png" alt="모바일 무기 카드 목록"><figcaption>무기 한 줄이 카드 하나로 펼쳐져 수치가 한눈에 들어옵니다.</figcaption></figure>
+    </li>
+    <li>
+      <b>· 설정 창을 접었다 펼 수 있게 했습니다.</b>
+      <p>접어도 위 요약 줄에 지금 설정이 보입니다.</p>
+      <figure><img src="img/2-collapsed.png" alt="접힌 설정 요약 바"><figcaption>접어도 '요정 · Lv 55 · 힘 31 · 덱스 31 / 피격자 AC 0 · ER 0 · 버프 1개'가 요약 줄에 남습니다.</figcaption></figure>
+    </li>
+    <li>
+      <b>· '내 캐릭터 불러오기' 버튼을 요약 줄 바로 아래로 옮겼습니다.</b>
+      <figure><img src="img/3-load.png" alt="내 캐릭터 불러오기 버튼 위치"><figcaption>설정을 접어 둔 상태에서도 버튼은 그대로 보입니다.</figcaption></figure>
+    </li>
+    <li>
+      <b>· 각 무기 줄의 '무기비교'를 누르면 고른 무기들이 카드로 펼쳐져 나란히 비교됩니다.</b>
+      <figure><img src="img/4-compare.png" alt="무기비교 화면"><figcaption>폭이 좁은 화면에서는 무기 하나가 카드 하나로 나옵니다.</figcaption></figure>
+    </li>
+    <li>
+      <b>· 버프는 아이콘을 길게 누르고 있으면 효과가 손가락 위쪽에 뜹니다.</b>
+      <p>떼면 사라집니다.</p>
+      <figure><img src="img/5-buff.png" alt="버프 효과 말풍선"><figcaption>'전투 강화 주문서 · 추타 +2 · 명중 +2 · 공통'처럼 효과가 뜹니다.</figcaption></figure>
+    </li>
+    <li>
+      <b>· 숫자를 넣고 키패드에서 '다음'을 눌러도 칸이 넘어가지 않게 막았습니다.</b>
+      <div class="note">(미리보기 메모: 키패드 화면은 캡처로 담기 어려워 사진 없이 두었습니다. 사진을 넣을지 빼고 갈지는 정해 주세요.)</div>
+    </li>
+    <li>
+      <b>· 사냥 버튼을 누르면 ER과 리덕션은 0으로 맞춰집니다.</b>
+      <p>사냥에서는 안 쓰는 값이라 그렇게 했습니다.</p>
+      <div class="pair">
+        <figure><img src="img/6-hunt-before.png" alt="사냥 누르기 전"><figcaption>누르기 전 ER 12 · 리덕션 8</figcaption></figure>
+        <figure><img src="img/6-hunt-after.png" alt="사냥 누른 뒤"><figcaption>사냥을 누르면 ER 0 · 리덕션 0</figcaption></figure>
+      </div>
+    </li>
+    <li>
+      <b>· 피격자 설정의 AC·ER·리덕션 기본값을 0으로 바꿨습니다.</b>
+      <p>처음 열었을 때 헷갈리지 않게요.</p>
+      <figure><img src="img/7-defaults.png" alt="피격자 기본값"><figcaption>처음 들어오면 AC 0 · ER 0 · 리덕션 0으로 시작합니다.</figcaption></figure>
+    </li>
+  </ul>
+
+  <p class="closing">주소는 그대로 https://dggamelab.com/dps/ 입니다. 써 보시고 불편한 데가 있으면 댓글이나 불편사항 접수에 남겨 주세요. 확인해서 바로 고치겠습니다.</p>
+
+  <div class="draftnote">이 화면은 발행 전 확인용 미리보기입니다. 문구나 사진 위치를 고쳐 달라고 하시면 반영해서 다시 올리겠습니다.</div>
+</div>
+</body>
+</html>

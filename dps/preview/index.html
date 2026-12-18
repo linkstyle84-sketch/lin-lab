@@ -4074,13 +4074,35 @@ boot();
   var bar = document.createElement('button');
   bar.type = 'button';
   bar.className = 'mob-bar';
-  bar.innerHTML = '<span><b>설정</b> <small>클래스·레벨·버프</small></span><span class="mob-caret">▾ 접기</span>';
+  bar.innerHTML = '<span><b class="mob-title">설정</b> <small class="mob-sub">클래스·레벨·버프</small></span><span class="mob-caret">▾ 펼치기</span>';
   aside.insertBefore(bar, aside.firstChild);
   bar.addEventListener('click', function () {
     aside.classList.toggle('mob-collapsed');
     bar.querySelector('.mob-caret').textContent = aside.classList.contains('mob-collapsed') ? '▾ 펼치기' : '▴ 접기';
   });
   if (window.innerWidth <= 980) aside.classList.add('mob-collapsed');
+
+  function num(v) { return (v === null || v === undefined || v === '') ? '-' : v; }
+  function paint() {
+    try {
+      if (typeof state === 'undefined' || !state) return;
+      var cls = state.cls || '';
+      var lv = num(state.level);
+      var stat = (typeof shownStat === 'function') ? shownStat() : state.stat;
+      var statKey = (cls === '요정' && state.elfStatMode === 'str') ? '힘' : ((cls === '기사' || cls === '군주') ? '힘' : '덱스');
+      var buffN = 0;
+      try { buffN = Object.keys(state.buffs || {}).filter(function (k) { return state.buffs[k]; }).length; } catch (e) {}
+      bar.querySelector('.mob-title').textContent = cls + ' · Lv ' + lv + ' · ' + statKey + ' ' + num(stat);
+      bar.querySelector('.mob-sub').textContent = '피격자 AC ' + num(state.ac) + ' · ER ' + num(state.er) + ' · 버프 ' + buffN + '개';
+    } catch (e) {}
+  }
+  var btn = document.getElementById('loadMyCharacter');
+  if (btn) {
+    btn.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 600); });
+  }
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(paint, 300); setTimeout(paint, 1200); });
+  setTimeout(paint, 800);
+  setInterval(paint, 1000);
 })();
 </script>
 </body>

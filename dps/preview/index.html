@@ -1074,6 +1074,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .panel.left { padding-bottom: 6px; }
 }
 </style>
+<script>window.DGM_PREVIEW = true;</script>
 </head>
 <body>
 <div id="preview-flag">모바일 시안 · 적용 전</div>
@@ -4039,12 +4040,11 @@ function boot() {
   /* 시안 페이지: 로그인 없이도 화면을 그대로 보여 준다 */
   showMemberGate();
   try { hideMemberGate(); } catch (e) {}
-  if (window.DGM_PREVIEW) { document.fonts.ready.then(() => holdFrame()); return; }
   mount();
   document.fonts.ready.then(() => holdFrame());
 }
 
-document.body.classList.add('dps-locked');
+if (!window.DGM_PREVIEW) document.body.classList.add('dps-locked');
 boot();
 
   </script>
@@ -4053,8 +4053,8 @@ boot();
 
 <script>
 (function () {
-  if (window.DGM_PREVIEW) return;
-  window.DGM_PREVIEW = true;
+  if (window.DGM_PREVIEW_UI) return;
+  window.DGM_PREVIEW_UI = true;
 
   var aside = document.querySelector('.panel.left');
   var bar = document.createElement('button');
@@ -4110,10 +4110,10 @@ boot();
     updateBar();
   }
 
-  var mo = new MutationObserver(function () { decorate(); });
+  var mo = new MutationObserver(function () { try { decorate(); } catch (e) {} });
   document.addEventListener('DOMContentLoaded', function () {
     var tb = document.getElementById('weaponBody');
-    if (tb) { mo.observe(tb, { childList: true }); decorate(); }
+    if (tb) { mo.observe(tb, { childList: true }); try { decorate(); } catch (e) {} }
     setInterval(updateBar, 800);
   });
 })();

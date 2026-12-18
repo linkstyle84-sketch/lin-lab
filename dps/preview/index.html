@@ -4100,7 +4100,9 @@ boot();
       var statKey = (cls === '요정' && state.elfStatMode === 'str') ? '힘' : ((cls === '기사' || cls === '군주') ? '힘' : '덱스');
       var buffN = 0;
       try { buffN = Object.keys(state.buffs || {}).filter(function (k) { return state.buffs[k]; }).length; } catch (e) {}
-      bar.querySelector('.mob-title').textContent = cls + ' · Lv ' + lv + ' · ' + statKey + ' ' + num(stat);
+      var str = num(state.str), dex = num(state.dex);
+      var statTxt = (str !== '-' && dex !== '-') ? ('힘 ' + str + ' · 덱스 ' + dex) : (statKey + ' ' + num(stat));
+      bar.querySelector('.mob-title').textContent = cls + ' · Lv ' + lv + ' · ' + statTxt;
       bar.querySelector('.mob-sub').textContent = '피격자 AC ' + num(state.ac) + ' · ER ' + num(state.er) + ' · 버프 ' + buffN + '개';
     } catch (e) {}
   }

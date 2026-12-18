@@ -1098,6 +1098,52 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .hero-id { flex-wrap: wrap; gap: 6px; }
   .right-head { flex-wrap: wrap; gap: 6px; }
   .add-plus { width: 100%; height: 40px; }
+
+  /* 무기비교 팝업: 무기 한 개가 카드 하나 */
+  .modal { padding: 6px; }
+  .modal-card, .modal-card.wide { width: 100%; max-height: calc(100vh - 12px); padding: 10px 10px 12px; }
+  .modal-tools { margin-bottom: 6px; }
+  .modal-tools h2 { font-size: 13px; }
+  .compare-tabs { gap: 6px; margin-bottom: 8px; }
+  .compare-tabs button.small { font-size: 13px; padding: 7px 10px; }
+  .compare-note { font-size: 13px; margin-bottom: 10px; }
+  .cmp-list { gap: 8px; }
+  .cmp-thumb { width: 44px; height: 44px; object-fit: contain; }
+  .cmp-thumbs { gap: 3px; }
+  .cmp-thumbs .cmp-thumb { width: 34px; height: 34px; }
+  .cmp-weapon, .cmp-line.cmp-pick {
+    margin: 0; padding: 9px 10px 10px; min-height: 0; border: 1px solid #3a2c12; border-radius: 4px; background: #14100a;
+  }
+  .cmp-weapon { border-bottom: 1px solid #3a2c12; }
+  .cmp-head { display: grid; grid-template-columns: 26px auto minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+  .cmp-head .cmp-rank { grid-column: 1; grid-row: 1 / span 2; font-size: 20px; align-self: start; }
+  .cmp-head .cmp-thumb, .cmp-head .cmp-thumbs { grid-column: 2; grid-row: 1 / span 2; }
+  .cmp-head .cmp-label { grid-column: 3; grid-row: 1; font-size: 15px; white-space: normal; line-height: 1.25; }
+  .cmp-head .cmp-label .num { font-size: 15px; }
+  .cmp-head .cmp-total { grid-column: 3; grid-row: 2; font-size: 12px; }
+  .cmp-head .cmp-total b { font-size: 17px; }
+  .cmp-bars { padding: 8px 0 0; gap: 5px; }
+  .cmp-bars .bar-row { grid-template-columns: 62px minmax(0, 1fr) 44px; gap: 6px; font-size: 12px; }
+  .cmp-bars .bar-name, .cmp-bars .bar-val, .cmp-bars .bar-name .num { font-size: 12px; }
+  .cmp-bars .bar-track { height: 11px; }
+  .cmp-line.cmp-pick {
+    grid-template-columns: 24px 26px auto minmax(0, 1fr) auto;
+    grid-template-areas: "check rank thumb label score" "gain gain gain gain gain" "bar bar bar bar bar";
+    gap: 6px 8px; align-items: center; justify-items: start;
+  }
+  .cmp-line.cmp-pick > .cmp-check { grid-area: check; width: 22px; height: 22px; }
+  .cmp-line.cmp-pick > .cmp-rank { grid-area: rank; font-size: 17px; }
+  .cmp-line.cmp-pick > .cmp-thumb, .cmp-line.cmp-pick > .cmp-thumbs { grid-area: thumb; }
+  .cmp-line.cmp-pick > .cmp-label { grid-area: label; font-size: 15px; white-space: normal; line-height: 1.25; }
+  .cmp-line.cmp-pick > .cmp-label .num { font-size: 15px; }
+  .cmp-line.cmp-pick > .cmp-score { grid-area: score; font-size: 17px; color: var(--gold-2); justify-self: end; }
+  .cmp-line.cmp-pick > .bar-track { grid-area: bar; width: 100%; height: 11px; }
+  .cmp-line.cmp-pick > .cmp-gain {
+    grid-area: gain; width: 100%; flex-direction: row; flex-wrap: wrap; gap: 2px 12px;
+    margin-top: 2px; padding-top: 6px; border-top: 1px dashed #3a2c12; font-size: 12px; white-space: normal;
+  }
+  .cmp-line.cmp-pick > .cmp-gain .num { font-size: 12px; }
+  .cmp-line.cmp-pick > .cmp-gain:empty { display: none; }
 }
 </style>
 </head>

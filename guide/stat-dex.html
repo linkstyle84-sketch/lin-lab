@@ -10,6 +10,18 @@
   <link rel="stylesheet" href="speed.css">
   <link rel="stylesheet" href="topnav.css?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
+  <style>
+    .tool-doc { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(228, 195, 106, 0.06); color: var(--ink); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .tool-doc h2 { margin: 18px 0 8px; color: var(--gold); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; }
+    .tool-doc h2:first-child { margin-top: 0; }
+    .tool-doc h3 { margin: 16px 0 6px; color: var(--gold); font-size: 15px; font-weight: 900; }
+    .tool-doc p { margin: 0 0 10px; font-weight: 700; }
+    .tool-doc ul { margin: 0 0 10px; padding-left: 20px; }
+    .tool-doc li { margin: 0 0 6px; font-weight: 700; }
+    .tool-doc details { border-top: 1px solid var(--line); padding: 8px 0; }
+    .tool-doc summary { cursor: pointer; color: var(--gold); font-weight: 800; }
+    .tool-doc details p { margin: 6px 0 2px; color: var(--muted); }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -23,6 +35,28 @@
       <a href="/dps/">무기DPS측정기</a>
     </nav>
     <h1>덱스 DEX 추타 · 명중 · AC</h1>
+    <section class="tool-doc" aria-label="페이지 설명">
+      <h2>덱스(DEX) 추타·명중·AC란</h2>
+      <h3>이 페이지는</h3>
+      <p>덱스(DEX) 수치에 따라 원거리 대미지(원댐), 원거리 명중(원명), AC가 어떻게 변하는지 표로 보여 줍니다. 8부터 50까지 한 칸씩 올라가는 동안 어느 구간에서 원댐이 오르고, 원명이 오르고, AC가 내려가는지 확인할 수 있습니다. 활을 쓰는 요정 등 원거리 캐릭터가 덱스를 얼마나 올릴지 정하는 기준을 잡는 데 씁니다.</p>
+      <h3>어떻게 만든 데이터인가</h3>
+      <p>모든 값은 게임 안에서 직접 실측한 것입니다. 사이트의 다른 계산기와 마찬가지로 풍문이나 소문이 아니라 게임 안에서 직접 테스트한 값만 넣었습니다. 덱스 수치별 원거리 명중·대미지와 AC 변화를 직접 확인해 8부터 50까지 표로 정리했습니다.</p>
+      <h3>결과 읽는 법</h3>
+      <p>표의 각 행은 덱스 수치 하나입니다. '효과' 열에는 그 수치에서 새로 붙는 변화가 적혀 있습니다. 덱스 9부터는 한 칸마다 원명이 1씩 오르고(덱스 8에서 +4, 덱스 50에서 +46), 원댐은 덱스 13에서 +1이 붙은 뒤 3칸·2칸 간격을 번갈아 오르며 덱스 48에서 +15가 됩니다. AC는 덱스 16에서 -1이 붙은 뒤 덱스 47에서 -10이 될 때까지 내려갑니다. '원댐', '원명', 'AC' 열은 덱스 8을 기준으로 누적된 값입니다. 예를 들어 덱스 13에서는 원댐 +1, 원명 +9, AC 변동 없음이고, 덱스 16에서는 원댐 +2, 원명 +12, AC -1입니다. 덱스 46에서 원댐 +14가 된 뒤 덱스 47에서 AC -10이 됩니다. 표는 덱스 8(START)부터 50까지 실려 있습니다. 내 캐릭터의 덱스 수치 행을 찾아 오른쪽 열을 읽으면 됩니다. 덱스를 1 올렸는데 원댐이 그대로인 구간도 있는데, 그런 구간에서는 원명만 1 오른 것이고 다음 구간에서 원댐이 오를 수 있습니다. 어느 칸에서 무엇이 오르는지는 '효과' 열에 적혀 있습니다.</p>
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>Q. 원명 숫자가 덱스 수치와 다른데요.</summary>
+        <p>A. 실측 표에서 원명 보너스는 덱스 8에서 +4, 덱스 50에서 +46으로 덱스 수치보다 4 낮게 나왔습니다. 표의 '원명' 열을 그대로 읽으면 됩니다.</p>
+      </details>
+      <details>
+        <summary>Q. 원댐은 몇부터 오르나요?</summary>
+        <p>A. 덱스 13에서 +1이 처음 붙습니다. 이후 덱스 16, 18, 21, 23처럼 3칸·2칸 간격을 번갈아 오르며, 덱스 48에서 +15가 되고 덱스 49·50에서는 그대로입니다.</p>
+      </details>
+      <details>
+        <summary>Q. AC는 얼마나 내려가나요?</summary>
+        <p>A. 덱스 16에서 -1이 붙기 시작해 덱스 47에서 -10이 됩니다. 이후 덱스 48·49·50에서는 -10 그대로입니다. 표의 AC 열에 각 구간의 누적 값이 적혀 있습니다.</p>
+      </details>
+    </section>
     <div class="scroll">
       <table class="bands">
         <thead>

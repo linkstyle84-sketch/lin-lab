@@ -10,6 +10,18 @@
   <link rel="stylesheet" href="speed.css">
   <link rel="stylesheet" href="topnav.css?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
+  <style>
+    .tool-doc { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(228, 195, 106, 0.06); color: var(--ink); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .tool-doc h2 { margin: 18px 0 8px; color: var(--gold); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; }
+    .tool-doc h2:first-child { margin-top: 0; }
+    .tool-doc h3 { margin: 16px 0 6px; color: var(--gold); font-size: 15px; font-weight: 900; }
+    .tool-doc p { margin: 0 0 10px; font-weight: 700; }
+    .tool-doc ul { margin: 0 0 10px; padding-left: 20px; }
+    .tool-doc li { margin: 0 0 6px; font-weight: 700; }
+    .tool-doc details { border-top: 1px solid var(--line); padding: 8px 0; }
+    .tool-doc summary { cursor: pointer; color: var(--gold); font-weight: 800; }
+    .tool-doc details p { margin: 6px 0 2px; color: var(--muted); }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -24,6 +36,28 @@
     </nav>
     <h1>요정 공격속도</h1>
     <p class="note">숫자는 1초당 타격 횟수입니다. 촐기 25%와 와퍼 12.5% 실측입니다. — 는 아직 측정값이 없거나 착용 불가입니다. 다크랜서는 단검·한손검 착용 불가(창만)이며 요정 창 공속은 미측정입니다. 샤르나, 커츠, 데스나이트, 다크나이트는 기사/군주/도적과 공속이 다릅니다.</p>
+    <section class="tool-doc" aria-label="페이지 설명">
+      <h2>요정 공격속도란</h2>
+      <h3>이 페이지는</h3>
+      <p>요정의 변신·무기별 공격속도를 보여 주는 표입니다. 레벨별 변신마다 단검·한손검·양손검·창·도끼·활의 1초당 타격 횟수를 적었습니다. 표의 값은 촐기 25%와 와퍼 12.5% 조건의 실측값입니다. 기사·군주·도적 공속은 별도 표로 정리했고, 이 페이지는 요정만 다룹니다.</p>
+      <h3>어떻게 만든 데이터인가</h3>
+      <p>기사·군주·도적 공격속도와 같은 방식으로, 게임 안에서 변신별·무기 종류별로 직접 실측했습니다. 실제 게임을 녹화하고 슬로우 배속으로 1대 1 총 50대의 시간을 재어 1초당 공격 횟수로 환산했습니다. 요정은 같은 변신이라도 기사·군주·도적과 공속이 다른 경우가 있어 따로 표를 두었습니다. 샤르나, 커츠, 데스나이트, 다크나이트가 그 경우입니다. 표의 숫자는 소수 셋째 자리까지 적었습니다.</p>
+      <h3>결과 읽는 법</h3>
+      <p>행은 변신, 열은 무기 종류입니다. 숫자가 클수록 1초에 더 자주 때립니다. '—'는 아직 측정값이 없거나 착용할 수 없는 칸입니다. 다크랜서는 단검·한손검을 착용할 수 없고 창만 쓰는데, 요정 창 공속은 아직 측정하지 않았습니다. 활 요정이면 활 열을 보고, 근거리 무기를 들면 해당 무기 열을 보면 됩니다. 예를 들어 샤르나 변신에서는 단검 2.083, 한손검 1.947, 창 1.713, 활 1.537회이고, 커츠는 단검 2.083·한손검 1.956, 불타는 궁수는 활 1.644, 다크 엘프는 활 1.779, 다크레인저는 활 1.841회입니다. 노변신 행은 모든 무기가 '—'입니다. 표에는 샤르나(1레벨), 오크 스카우트(15레벨), 커츠·불타는 궁수(51레벨), 데스나이트·다크 엘프(52레벨), 다크나이트·다크랜서·다크레인저(55레벨)가 올라 있습니다. 숫자는 1초당 타격 횟수이므로 분당 횟수를 알려면 60을 곱하면 됩니다. 이 표의 공속은 무기 DPS 측정기에서 요정을 계산할 때도 쓰입니다.</p>
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>Q. 촐기 25%, 와퍼 12.5%는 무슨 조건인가요?</summary>
+        <p>A. 표의 숫자를 잴 때 적용한 가속 조건입니다. 이 조건에서 잰 값이라는 것을 표 위에 적어 두었습니다. 조건이 다르면 공속이 달라지므로 표를 읽을 때 함께 봅니다.</p>
+      </details>
+      <details>
+        <summary>Q. 기사 표와 숫자가 왜 다른가요?</summary>
+        <p>A. 요정은 같은 변신에서도 기사·군주·도적과 공속이 다른 경우가 있습니다. 특히 샤르나, 커츠, 데스나이트, 다크나이트가 그렇습니다. 그래서 요정은 따로 실측해 따로 표로 두었습니다.</p>
+      </details>
+      <details>
+        <summary>Q. 비어 있는 칸은 왜 있나요?</summary>
+        <p>A. '—'는 아직 측정하지 않았거나 그 변신으로 착용할 수 없는 무기입니다. 측정값이 없는 칸은 추정하지 않고 비워 두었습니다.</p>
+      </details>
+    </section>
     <div class="scroll">
       <table>
         <thead>

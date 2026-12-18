@@ -11,6 +11,18 @@
   <link rel="stylesheet" href="items.css?v=34">
   <link rel="stylesheet" href="topnav.css?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
+  <style>
+    .tool-doc { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(228, 195, 106, 0.06); color: var(--ink); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .tool-doc h2 { margin: 18px 0 8px; color: var(--gold); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; }
+    .tool-doc h2:first-child { margin-top: 0; }
+    .tool-doc h3 { margin: 16px 0 6px; color: var(--gold); font-size: 15px; font-weight: 900; }
+    .tool-doc p { margin: 0 0 10px; font-weight: 700; }
+    .tool-doc ul { margin: 0 0 10px; padding-left: 20px; }
+    .tool-doc li { margin: 0 0 6px; font-weight: 700; }
+    .tool-doc details { border-top: 1px solid var(--line); padding: 8px 0; }
+    .tool-doc summary { cursor: pointer; color: var(--gold); font-weight: 800; }
+    .tool-doc details p { margin: 6px 0 2px; color: var(--muted); }
+  </style>
 </head>
 <body class="gear-db mon-db">
   <div class="wrap">
@@ -33,6 +45,31 @@
       </nav>
     </div>
     <h1>몬스터</h1>
+    <section class="tool-doc" aria-label="페이지 설명">
+      <h2>몬스터DB란</h2>
+      <h3>이 페이지는</h3>
+      <p>리니지 클래식 몬스터의 출현 지역, 레벨, 크기, 속성, 드롭 아이템을 찾아보는 데이터베이스입니다. 필드와 던전, 지역별로 몬스터를 걸러 볼 수 있고, 몬스터 이름이나 출현 지역, 드롭 아이템 이름으로 검색해 어디서 나오는지 확인할 수 있습니다. 몬스터를 잡기 전에 드롭 아이템을 확인하거나, 특정 재료를 주는 몬스터를 찾을 때 씁니다.</p>
+      <h3>어떻게 만든 데이터인가</h3>
+      <p>게임에 표시된 몬스터 정보를 정리한 표입니다. 몬스터마다 이름, 출현 지역, 레벨, 크기(작은 몬스터·큰 몬스터), 속성(언데드·손상), 드롭 아이템을 담았습니다. 드롭 아이템은 분류별로 나누어 적었고, 아이템을 누르면 그 아이템의 설명과 이 아이템을 주는 몬스터 목록을 볼 수 있습니다. 게임 정보가 바뀌면 표도 갱신합니다.</p>
+      <h3>결과 읽는 법</h3>
+      <p>검색창에 몬스터 이름, 출현 지역, 드롭 아이템 이름을 넣으면 바로 걸러집니다. '언데드'와 '손상' 체크박스로 해당 속성이 붙은 몬스터만 볼 수 있고, 전체·필드·던전 버튼과 그 아래 지역 버튼으로 범위를 좁힐 수 있습니다. 표의 레벨 머리글을 누르면 레벨순으로 정렬됩니다. 검색 결과 수는 표 위에 표시됩니다.</p>
+      <p>표의 열은 몬스터명, 출현 지역, 레벨, 크기, 속성, 드롭 아이템입니다. 출현 지역이 여러 곳이면 표에는 첫 지역과 '외 N'으로 줄여 보여 줍니다. 몬스터 이름을 누르면 상세 창이 열리고 레벨, 크기, 속성, 출현 지역 전체, 몬스터 설명, 드롭 아이템을 분류별로 볼 수 있습니다. 상세 창에서 드롭 아이템을 누르면 그 아이템의 상세로 넘어갑니다.</p>
+      <p>출현 지역이 다르면 같은 이름의 몬스터가 여러 행으로 나오기도 합니다. 예를 들어 오크는 말하는 섬·글루디오 등에 나오는 항목과 요정 숲 던전 쪽 항목이 따로 있습니다. 상세 창의 출현 지역을 보면 어느 쪽인지 구분됩니다.</p>
+      <p>표에는 몬스터 모습과 함께 작은 몬스터·큰 몬스터 구분이 '작은'·'큰'으로 적히고, 속성이 없으면 '—'로 표시됩니다. 드롭 아이템이 없는 몬스터도 드롭 아이템 칸이 '—'입니다.</p>
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>Q. 드롭 확률도 알 수 있나요?</summary>
+        <p>A. 몬스터 상세에는 드롭 아이템의 종류가 분류별로 나옵니다. 드롭 확률은 이 표에 적지 않았습니다.</p>
+      </details>
+      <details>
+        <summary>Q. '손상'은 무슨 뜻인가요?</summary>
+        <p>A. 몬스터에 붙는 속성 표시 중 하나입니다. '손상' 체크박스를 켜면 그 속성이 붙은 몬스터만 표에 남습니다. 언데드도 같은 방식으로 걸러 볼 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>Q. 몬스터 이름으로 찾았는데 다른 지역이 안 보여요.</summary>
+        <p>A. 표에서는 출현 지역이 여러 곳일 때 첫 지역과 '외 N'으로 줄어 보입니다. 몬스터 이름을 눌러 상세 창을 열면 출현 지역이 전부 나옵니다.</p>
+      </details>
+    </section>
     <div class="find-row">
       <input class="find" type="search" placeholder="몬스터명, 출현 지역, 드롭 아이템 검색" aria-label="검색">
       <div class="fx-checks"><label><input type="checkbox" id="undead">언데드</label><label><input type="checkbox" id="damage">손상</label></div>

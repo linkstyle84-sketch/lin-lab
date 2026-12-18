@@ -210,6 +210,16 @@
     .prize h3 { position:relative; margin:8px 0 4px; font-size:26px; font-weight:900; color:#ffe7a3; }
     .prize p { position:relative; margin:0 0 14px; color:var(--ink); font-weight:800; }
     @keyframes pop { from { transform:scale(.2); opacity:0; } to { transform:scale(1); opacity:1; } }
+    .tool-doc { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(228, 195, 106, 0.06); color: var(--ink); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .tool-doc h1 { margin: 0 0 10px; color: var(--gold); font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+    .tool-doc h2 { margin: 18px 0 8px; color: var(--gold); font-size: 16px; font-weight: 900; }
+    .tool-doc h2:first-child { margin-top: 0; }
+    .tool-doc p { margin: 0 0 10px; font-weight: 700; }
+    .tool-doc ul { margin: 0 0 10px; padding-left: 20px; }
+    .tool-doc li { margin: 0 0 6px; font-weight: 700; }
+    .tool-doc details { border-top: 1px solid var(--line); padding: 8px 0; }
+    .tool-doc summary { cursor: pointer; color: var(--gold); font-weight: 800; }
+    .tool-doc details p { margin: 6px 0 2px; color: var(--muted); }
   </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
 </head>
@@ -226,6 +236,29 @@
     </nav>
     <h1>마법인형 합성 미리해보기</h1>
     <p class="note">사용방법: 아르카 주머니를 클릭하여 인형을 획득하고 합성을 시도해주세요.</p>
+    <section class="tool-doc" aria-label="페이지 설명">
+      <h2>마법인형 효과·합성 미리해보기란</h2>
+      <h3>이 페이지는</h3>
+      <p>마법인형의 효과를 단계별로 정리하고, 아르카 주머니로 합성을 미리 해 보는 화면입니다. 어느 단계 인형이 어떤 효과를 주는지 표로 볼 수 있고, 주머니를 여는 것부터 1단계에서 2단계, 2단계에서 3단계 합성까지 가상으로 시도해 성공률과 사용 금액을 확인할 수 있습니다. 실제 게임에서 합성하기 전에 결과를 가늠해 보는 용도입니다.</p>
+      <h3>어떻게 만든 데이터인가</h3>
+      <p>각 인형의 효과는 게임 안에서 직접 확인한 값이고, 합성 미리해보기에는 단계별 합성 성공 확률까지 인게임에서 확인한 값을 넣었습니다. 인형 효과 표는 2026-10-20 기준으로 정리했으며 게임과 다를 수 있습니다.</p>
+      <h3>결과 읽는 법</h3>
+      <p>실험 화면에서 아르카 주머니를 누르면 1단계 인형을 얻습니다. x4, x20, x100은 그 횟수만큼 한 번에 나옵니다. 1·2단계 인형을 클릭하면 합성칸에 쌓이고, 합성칸을 더블클릭하면 인벤토리로 돌아갑니다. 3단계 인형은 합성 재료로 쓸 수 없습니다. 합성에 성공하면 다음 단계 인형이 나오고, 실패하면 같은 단계의 인형을 얻습니다. 결과 보고서는 사용 금액, 합성 시도 내역, 쓴 금액 대비 결과를 보여 줍니다. 초기화로 처음부터 다시 할 수 있습니다.</p>
+      <p>아래 표는 이벤트, 1단계, 2단계, 3단계 순서로 인형 이름과 효과를 적었습니다. 예를 들어 1단계 늑대인간은 근거리·원거리 대미지 +1, 크러스트시안은 근거리·원거리 명중 +1, 목각은 최대 MP +30, 버그베어는 무게 게이지 +200입니다. 2단계 서큐버스는 64초마다 MP 회복 +15, 라바 골렘은 대미지 리덕션 +1입니다. 3단계 드레이크는 원거리 대미지 +2·원거리 명중 +2, 자이언트는 AC -3·최대 HP +50·최대 MP +20, 다이아몬드 골렘은 대미지 리덕션 +2입니다. 1단계 인형은 ATS 등록이 가능하고 사망 시 드롭 없음·교환 가능·삭제 불가·창고 보관 가능입니다. 2단계는 1단계와 같고 소환석 1개로 30분간 소환합니다. 3단계도 같으며 합성 재료로는 쓸 수 없습니다. 이벤트 마법인형인 모험가의 마법인형은 트리아 사전예약 보상으로, 소환 시 30분 동안 AC -2이고 획득 후 30일이 지나면 삭제됩니다.</p>
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>Q. 합성 성공 확률은 어디서 나온 값인가요?</summary>
+        <p>A. 게임 안에서 단계별 합성 성공 확률을 직접 확인해 넣은 값입니다. 임의로 정한 수치가 아닙니다.</p>
+      </details>
+      <details>
+        <summary>Q. 3단계 인형을 재료로 쓸 수 없다는데요.</summary>
+        <p>A. 그렇습니다. 3단계 인형은 합성 재료 칸에 넣을 수 없습니다. 재료로 쓸 수 있는 것은 1·2단계 인형입니다.</p>
+      </details>
+      <details>
+        <summary>Q. 결과 보고서에는 무엇이 나오나요?</summary>
+        <p>A. 사용 금액, 합성 시도 내역, 쓴 금액 대비 결과를 보여 줍니다. 그동안 몇 번 시도했는지와 어떤 결과가 나왔는지 한 화면에서 볼 수 있습니다.</p>
+      </details>
+    </section>
     <div class="lab" id="lab">
       <div class="wins">
         <div class="win" id="board">
@@ -302,7 +335,7 @@
       </table>
     </div>
 
-    <p class="src">공식 가이드 2026-10-20 기준. 게임과 다를 수 있습니다.</p>
+    <p class="src">2026-10-20 기준. 게임과 다를 수 있습니다.</p>
     <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a></p>
   </div>
 

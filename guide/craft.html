@@ -11,6 +11,18 @@
   <link rel="stylesheet" href="items.css?v=33">
   <link rel="stylesheet" href="topnav.css?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
+  <style>
+    .tool-doc { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(228, 195, 106, 0.06); color: var(--ink); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+    .tool-doc h2 { margin: 18px 0 8px; color: var(--gold); font-size: 19px; font-weight: 900; letter-spacing: -0.02em; }
+    .tool-doc h2:first-child { margin-top: 0; }
+    .tool-doc h3 { margin: 16px 0 6px; color: var(--gold); font-size: 15px; font-weight: 900; }
+    .tool-doc p { margin: 0 0 10px; font-weight: 700; }
+    .tool-doc ul { margin: 0 0 10px; padding-left: 20px; }
+    .tool-doc li { margin: 0 0 6px; font-weight: 700; }
+    .tool-doc details { border-top: 1px solid var(--line); padding: 8px 0; }
+    .tool-doc summary { cursor: pointer; color: var(--gold); font-weight: 800; }
+    .tool-doc details p { margin: 6px 0 2px; color: var(--muted); }
+  </style>
 </head>
 <body class="gear-db craft-db">
   <div class="wrap">
@@ -34,6 +46,30 @@
     </div>
     <h1>제작</h1>
     <p class="note" style="margin:0 0 10px;color:var(--muted);font-size:13px;font-weight:700;line-height:1.5;">11/25 패치: 화살·미스릴 화살은 1회 최대 999개까지 제작할 수 있습니다. (레시피 1회 산출 ×10은 동일)</p>
+    <section class="tool-doc" aria-label="페이지 설명">
+      <h2>제작DB란</h2>
+      <h3>이 페이지는</h3>
+      <p>리니지 클래식 제작 레시피를 찾아보는 데이터베이스입니다. 어떤 아이템을 만들 때 성공 확률이 얼마인지, 제작 NPC가 누구인지, 재료가 몇 개 필요한지 한 표에서 확인할 수 있습니다. 만들고 싶은 아이템 이름이나 NPC 이름으로 검색하고, 무기·방어구·악세서리·기타로 나눠 볼 수 있습니다.</p>
+      <h3>어떻게 만든 데이터인가</h3>
+      <p>게임에 표시된 제작 정보를 정리한 표입니다. 아이템마다 성공 확률, 제작 NPC와 마을, 재료 아이템과 수량을 담았습니다. 요정 전용 제작인 경우 따로 표시가 붙습니다. 11/25 패치로 화살·미스릴 화살은 1회 최대 999개까지 제작할 수 있게 되었고, 이 내용도 페이지 위에 적어 두었습니다. 게임 정보가 바뀌면 표도 갱신합니다.</p>
+      <h3>결과 읽는 법</h3>
+      <p>검색창에 아이템명이나 NPC 이름을 넣고, 필요하면 '요정' 체크박스로 요정 전용 제작만 골라 볼 수 있습니다. 전체·무기·방어구·악세서리·기타 버튼으로 종류를 나누고, 종류를 고르면 세부 종류를 다시 고를 수 있습니다. 검색 결과 수는 표 위에 표시됩니다.</p>
+      <p>표의 열은 아이템명, 확률, 제작 NPC, 재료 아이템입니다. 제작 NPC가 여럿이면 첫 NPC와 '외 N'으로 줄여 보여 줍니다. 재료는 아이콘 옆에 수량으로 보이고, 아이콘에 마우스를 올리면 재료 이름과 수량이 함께 나옵니다. 아이템을 누르면 상세 창이 열리고, 맨 위에 성공 확률과 요정 전용 여부가 나옵니다. 그 아래 재료 아이템과 필요한 수량, 제작 NPC와 마을을 보여 줍니다. 예를 들어 가죽모자는 동물가죽 5개와 철괴 1개로 만들며, 제작 NPC는 라다르(말하는 섬 마을), 줄리(은기사 마을), 빈센트(기란 마을)입니다. 재료 옆에 축복·저주 무관 표시가 붙은 것은 어느 쪽이든 재료로 쓸 수 있다는 뜻입니다.</p>
+      <p>아이템명 앞에 +숫자가 붙으면 인챈트된 결과물이고, ×N이 붙으면 한 번에 N개가 나오는 제작입니다. 재료에 +숫자가 붙은 것은 그 인챈트 수치의 재료가 필요하다는 뜻입니다. 아데나처럼 수량이 1만 이상이면 '만' 단위로 줄여 보여 줍니다. 표에 실린 항목의 성공 확률은 모두 100%로 적혀 있습니다.</p>
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>Q. '요정' 체크박스는 무엇인가요?</summary>
+        <p>A. 요정 전용 제작만 걸러 보는 기능입니다. 체크하면 요정 전용 표시가 붙은 제작 항목만 표에 남습니다.</p>
+      </details>
+      <details>
+        <summary>Q. 제작 NPC가 여러 명이면 어떻게 보나요?</summary>
+        <p>A. 표에는 첫 NPC와 '외 N'으로 줄여 보여 줍니다. 아이템을 눌러 상세 창을 열면 제작 NPC를 마을과 함께 전부 볼 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>Q. 화살은 왜 999개까지 만들 수 있나요?</summary>
+        <p>A. 11/25 패치로 화살·미스릴 화살은 1회 최대 999개까지 제작할 수 있게 됐습니다. 레시피 1회 산출이 ×10인 것은 그대로입니다.</p>
+      </details>
+    </section>
     <div class="find-row">
       <input class="find" type="search" placeholder="아이템명, NPC 이름 검색" aria-label="검색">
       <div class="fx-checks"><label><input type="checkbox" id="elf">요정</label></div>

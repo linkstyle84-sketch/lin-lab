@@ -2702,6 +2702,9 @@ function bindBuffTipHost(host) {
     }
     if (buffLongPressFired) hideBuffTip();
   };
+  host.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-buff-pick]')) e.preventDefault();
+  });
   host.addEventListener('pointerup', endPress);
   host.addEventListener('pointercancel', endPress);
   host.addEventListener('pointerover', (e) => {
@@ -3866,6 +3869,11 @@ function bind() {
     }
     const buffPick = e.target.closest('[data-buff-pick]');
     if (buffPick) {
+      if (buffLongPressFired) {
+        buffLongPressFired = false;
+        hideBuffTip();
+        return;
+      }
       const id = buffPick.dataset.buffPick;
       const meta = DB.buffs.find((b) => b.id === id);
       if (meta) toggleBuffFromPick(meta);

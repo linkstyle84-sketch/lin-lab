@@ -1718,7 +1718,8 @@
       if (selectedCls === '도적') return Math.trunc(level / 4);
       return 0;
     }
-    /* 마법 방어 투구(장비 DB 이름 "투구", MR 옵션)는 인챈트당 MR +1. 마법 망토는 인챈트당 MR +2. 기본 옵션 MR과 따로 더한다. */
+    /* 공식 강화표: 마법 망토(마망) 인챈트당 MR +2, 마법 방어 투구(마투)·마법 방어 사슬 갑옷(마사)는 +1.
+       기본 옵션 MR과 따로 더한다. 일반 투구/사슬 갑옷과 이름이 같아서 아이콘을 먼저 본다. */
     function pieceEnchantMr(g) {
       if (!g || typeof g !== 'object') return 0;
       var enc = Number(g.enchant) || 0;
@@ -1727,13 +1728,14 @@
       var name = String((def && def.n) || g.name || g.n || '').replace(/\s+/g, '');
       var opt = g.opt || g.o || (def && def.o) || '';
       if (Array.isArray(opt)) opt = opt.join(', ');
-      var icon = (def && def.i) || g.i || g.icon || '';
+      var icon = String(g.icon || g.i || (def && def.i) || '');
       var rate = 0;
-      if (name === '마법망토') rate = 2;
-      else if (name === '마법방어투구' || icon === '1204.png' || (name === '투구' && /MR\s*[+-]\d+/.test(String(opt)))) rate = 1;
+      if (icon === '265.png' || name === '마법망토') rate = 2;
+      else if (icon === '1204.png' || name === '마법방어투구' || (name === '투구' && /MR\s*[+-]\d+/.test(String(opt)))) rate = 1;
+      else if (icon === '1201.png' || name === '마법방어사슬갑옷' || (name === '사슬갑옷' && /MR\s*[+-]\d+/.test(String(opt)))) rate = 1;
       if (!rate) return 0;
-      var max = def && def.max != null ? Number(def.max) : enc;
-      if (!Number.isFinite(max)) max = enc;
+      var max = def && def.max != null ? Number(def.max) : (g.max != null ? Number(g.max) : enc);
+      if (!Number.isFinite(max) || max <= 0) max = enc;
       return rate * Math.min(enc, max);
     }
     function gearEnchantMr() {
@@ -2901,6 +2903,8 @@
       var enc = slotEnchant(slot, value);
       var title = (enc > 0 ? ('+' + enc + ' ') : '') + label + ' [착용]';
       var opt = slotOptText(value);
+      var mrEnc = pieceEnchantMr(value);
+      if (mrEnc) opt = (opt ? opt + ', ' : '') + '인챈트 MR +' + mrEnc;
       var icon = gearIcon(value);
       var src = '';
       if (icon) {
@@ -3543,10 +3547,13 @@
           if (hasCatFilter(key) && weaponCat !== '전체' && it.c !== weaponCat) return;
           if (key === 'weapon' && /화살/.test(it.n)) return;
           if (!canWearItem(it)) return;
-          if (q && it.n.toLowerCase().indexOf(q) === -1) return;
+          var name = it.n;
+          if (it.i === '1204.png') name = '마법 방어 투구';
+          else if (it.i === '1201.png') name = '마법 방어 사슬 갑옷';
+          if (q && name.toLowerCase().indexOf(q) === -1 && it.n.toLowerCase().indexOf(q) === -1) return;
           out.push({
             id: id,
-            name: it.n,
+            name: name,
             icon: it.i || '',
             cat: it.c || '',
             ac: it.a != null ? Number(it.a) : null,
@@ -3661,12 +3668,18 @@
     }
     function gearDef(g) {
       var src = window.DBGEAR || {};
+      if (!g || typeof g !== 'object') return null;
       if (g.id != null && src[g.id]) return src[g.id];
+      var icon = g.icon || g.i || '';
       var ids = Object.keys(src);
+      var nameHit = null;
       for (var i = 0; i < ids.length; i++) {
-        if (src[ids[i]] && src[ids[i]].n === g.name) return src[ids[i]];
+        var it = src[ids[i]];
+        if (!it) continue;
+        if (icon && it.i === icon) return it;
+        if (!nameHit && it.n === g.name) nameHit = it;
       }
-      return null;
+      return nameHit;
     }
     /* 방어구만 인챈트가 AC에 더해진다. 무기·장신구 인챈트는 AC 아님 */
     function gearPieceAc(g, key) {

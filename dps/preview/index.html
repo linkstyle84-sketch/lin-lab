@@ -2663,9 +2663,24 @@ function hideBuffTip() {
   if (buffTipEl) buffTipEl.hidden = true;
 }
 
+let buffTipTouchTimer = null;
+
 function bindBuffTipHost(host) {
   if (!host || host.dataset.buffTipBound === '1') return;
   host.dataset.buffTipBound = '1';
+  host.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const pick = e.target.closest('[data-buff-pick]');
+    if (!pick || !host.contains(pick)) return;
+    const meta = DB.buffs.find((x) => x.id === pick.dataset.buffPick);
+    if (!meta) return;
+    if (buffTipTouchTimer) clearTimeout(buffTipTouchTimer);
+    showBuffTip(meta, pick);
+    buffTipTouchTimer = setTimeout(() => {
+      buffTipTouchTimer = null;
+      hideBuffTip();
+    }, 3000);
+  });
   host.addEventListener('pointerover', (e) => {
     const pick = e.target.closest('[data-buff-pick]');
     if (!pick || !host.contains(pick)) return;
@@ -2680,6 +2695,7 @@ function bindBuffTipHost(host) {
     if (!pick || !host.contains(pick)) return;
     const to = e.relatedTarget;
     if (to && pick.contains(to)) return;
+    if (buffTipTouchTimer) return;
     if (buffTipAnchor === pick) hideBuffTip();
   });
 }

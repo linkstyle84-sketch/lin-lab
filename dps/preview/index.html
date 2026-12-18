@@ -3032,7 +3032,7 @@ function heroHtml(view) {
   const offArt = dual && off ? artOf(off.name) : '';
   const weaponImg = dual
     ? `<div class="hero-arts">${mainArt ? `<img class="weapon-art" alt="주무기" src="${mainArt}">` : '<span class="weapon-art"></span>'}${offArt ? `<img class="weapon-art" alt="보조무기" src="${offArt}">` : '<span class="weapon-art"></span>'}</div>`
-    : (mainArt ? `<img class="weapon-art" alt="" src="${mainArt}">` : '');
+    : (mainArt ? `<img class="weapon-art" alt="" src="${mainArt}">` : '<span class="weapon-art"></span>');
   const kicker = dual ? `쌍단검 · ${esc(label)}` : `선택 무기 · ${esc(label)}`;
   return `
     <section class="hero">

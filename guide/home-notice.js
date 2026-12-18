@@ -73,7 +73,7 @@
         Authorization: 'Bearer ' + cfg.supabaseAnonKey,
         Accept: 'application/json'
       }
-    }, 8000).then(function (res) {
+    }, 15000).then(function (res) {
       if (!res.ok) throw new Error('supabase HTTP ' + res.status);
       return res.json();
     }).then(function (rows) {

@@ -362,9 +362,13 @@
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e2) {}
     try { localStorage.removeItem(AUTH_INTENT_KEY); } catch (e3) {}
     try { sessionStorage.removeItem(AUTH_INTENT_KEY); } catch (e4) {}
+    var pending = null;
     if (connected()) {
-      try { sb().auth.signOut(); } catch (e5) {}
+      try { pending = sb().auth.signOut(); } catch (e5) { pending = null; }
     }
+    return pending && typeof pending.then === 'function'
+      ? pending.catch(function () {})
+      : Promise.resolve();
   }
 
   function getIdToken() {

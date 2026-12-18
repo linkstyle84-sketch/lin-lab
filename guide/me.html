@@ -289,7 +289,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="member-config.js"></script>
-  <script src="member.js?v=90"></script>
+  <script src="member.js?v=91"></script>
   <script>
     (function () {
       var statusEl = document.getElementById('status');
@@ -374,8 +374,16 @@
 
       document.getElementById('btn-nick').addEventListener('click', changeNickname);
       document.getElementById('btn-logout').addEventListener('click', function () {
-        DgMember.clearSession();
-        location.href = '/';
+        var btn = document.getElementById('btn-logout');
+        btn.disabled = true;
+        var done = function () { location.href = '/'; };
+        var pending = null;
+        try { pending = DgMember.clearSession(); } catch (e) { pending = null; }
+        if (pending && typeof pending.then === 'function') {
+          pending.then(done, done);
+        } else {
+          done();
+        }
       });
       btnLeave.addEventListener('click', function () {
         if (!leaveAgree.checked) {

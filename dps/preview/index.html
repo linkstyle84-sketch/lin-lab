@@ -1924,7 +1924,7 @@ const state = {
   stat: 31,
   ac: -90,
   combatMode: 'hunt',
-  er: 11,
+  er: 0,
   arrow: 'mithril',
   elfRanged: null,
   elfStatMode: 'dex',
@@ -4151,7 +4151,12 @@ function mount() {
   state.elfRanged = base.elfRanged;
   const fromAccount = tryApplyAccountCharacter();
   const restored = fromAccount ? true : load();
-  if (!restored) applyPreset(ELF_PRESET);
+  if (!restored) {
+    applyPreset(ELF_PRESET);
+    /* 피격자 설정 기본값: ER·리덕션 0 */
+    state.er = 0;
+    state.extraDr = 0;
+  }
   else {
     migrateBuffSets();
     migrateClassRows();

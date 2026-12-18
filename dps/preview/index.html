@@ -1072,15 +1072,18 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   th, td { padding: 8px 6px; }
   thead th:first-child { display: none; }
   tbody tr[data-id] > td:first-child { display: none; }
-  thead th:nth-child(2), tbody tr[data-id] > td:nth-child(2) {
+  thead th[data-fix], tbody tr[data-id] > td[data-fix] {
     position: sticky; left: 0; z-index: 3; background: #120e0a; }
-  thead th:nth-child(3), tbody tr[data-id] > td:nth-child(3) {
-    position: sticky; left: 52px; z-index: 3; background: #120e0a; box-shadow: 1px 0 0 #3a2c12; }
-  thead th:nth-child(2), thead th:nth-child(3) { background: #17130c; z-index: 5; }
-  tr.pick > td:nth-child(2), tr.pick > td:nth-child(3) { background: #221d12; }
+  thead th[data-fix="2"], tbody tr[data-id] > td[data-fix="2"] {
+    left: 58px; box-shadow: 1px 0 0 #3a2c12; }
+  thead th[data-fix] { background: #17130c; z-index: 5; }
+  tr.pick > td[data-fix] { background: #221d12; }
   select.enchant { width: 46px; height: 40px; font-size: 15px; padding: 0 2px; }
-  select.weapon { width: 108px; font-size: 13px; }
-  select.transform { width: 92px; font-size: 13px; }
+  .wpick-btn, .wpick-btn.xf { width: 96px; font-size: 13px; padding: 3px 14px 3px 4px; }
+  .wpick-btn .menu-art { width: 22px; height: 22px; }
+  .dual-line .wpick-btn { width: 100%; }
+  .wpick-menu { max-width: 94vw; }
+  .wpick-menu.arms { width: min(94vw, 420px); }
   th.stat-band, td.stat-band { width: auto; }
   .stat-grid { grid-template-columns: repeat(6, minmax(58px, auto)) !important; }
   .stat-grid > * { white-space: nowrap; }
@@ -1239,8 +1242,8 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
           <thead>
             <tr>
               <th>순위</th>
-              <th class="left">강화</th>
-              <th class="left grow">무기</th>
+              <th class="left" data-fix="1">강화</th>
+              <th class="left grow" data-fix="2">무기</th>
               <th class="left grow">변신</th>
               <th class="stat-band" colspan="6"><div class="stat-grid"><span>공속</span><span>명중률</span><button type="button" data-sort="dpsSmall" data-label="작몹">작몹</button><button type="button" data-sort="dpsLarge" data-label="큰몹">큰몹</button><button type="button" data-sort="dpsUndeadSmall" data-label="언데드S">언데드S</button><button type="button" data-sort="dpsUndeadLarge" data-label="언데드L">언데드L</button></div></th>
               <th id="sortClearHead"></th>
@@ -3317,7 +3320,7 @@ function renderTable(view) {
     };
     const dualGear = (function () {
       if (state.cls !== '도적') {
-        return `<td class="left">${enchantCell}</td><td class="left grow">${weaponMenu(row.name, { slot: 'main' })}</td>`;
+        return `<td class="left" data-fix="1">${enchantCell}</td><td class="left grow" data-fix="2">${weaponMenu(row.name, { slot: 'main' })}</td>`;
       }
       normalizeOffhand(row);
       const pouchSlot = isPouchName(row.offName) || weaponTypeOf(row.name) !== '단검';
@@ -3325,7 +3328,7 @@ function renderTable(view) {
       const offEnchants = offList.map((n) => ({ value: String(n), label: '+' + n }));
       const offLocked = !pouchSlot && noEnchantWeapon(row.offName);
       const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? (pouchSlot ? 0 : 9)), offEnchants);
-      return `<td class="left grow" colspan="2"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', allowTypes: offAllowedTypes(row.name) })}</div></div></td>`;
+      return `<td class="left grow" colspan="2" data-fix="1"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', allowTypes: offAllowedTypes(row.name) })}</div></div></td>`;
     })();
     return `<tr data-id="${row.id}" class="${state.selectedId === row.id ? 'pick' : ''}">
       <td>${rank}</td>

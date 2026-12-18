@@ -2640,6 +2640,16 @@ function positionBuffTip(anchor) {
   const r = anchor.getBoundingClientRect();
   const tw = tip.offsetWidth;
   const th = tip.offsetHeight;
+  if (window.innerWidth <= 980) {
+    let ml = r.left + r.width / 2 - tw / 2;
+    ml = Math.max(8, Math.min(ml, window.innerWidth - tw - 8));
+    let mt = r.top - th - 14;
+    if (mt < 8) mt = r.bottom + 14;
+    if (mt + th > window.innerHeight - 8) mt = Math.max(8, window.innerHeight - th - 8);
+    tip.style.left = `${Math.round(ml)}px`;
+    tip.style.top = `${Math.round(mt)}px`;
+    return;
+  }
   let left = r.right + 10;
   let top = r.top;
   if (left + tw > window.innerWidth - 8) left = r.left - tw - 10;

@@ -74,11 +74,13 @@
   background: rgba(0, 0, 0, .32);
 }
 .new-strip-panel[hidden] { display: none; }
-.new-strip-panel ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.new-strip-panel ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.new-strip-panel li { min-width: 0; }
 .new-strip-panel a {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
   padding: 6px 8px;
   border-radius: 8px;
   color: var(--ink);

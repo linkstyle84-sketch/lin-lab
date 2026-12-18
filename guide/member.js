@@ -1404,15 +1404,8 @@
             .then(function (res) {
               if (res.error) throw new Error(res.error.message);
               if (res.data) return { ok: true, comment: mapCommentRow(res.data) };
-              /* update 후 select가 비면 실제 반영 여부 재확인 */
-              return sb().from('comments').select('id,post_id,board,body,author_id,author_name,author_sub,created_at').eq('id', payload.id).maybeSingle()
-                .then(function (check) {
-                  if (check.error) throw new Error(check.error.message);
-                  if (check.data && String(check.data.body || '') === body) {
-                    return { ok: true, comment: mapCommentRow(check.data) };
-                  }
-                  throw new Error('댓글을 수정할 수 없습니다. Supabase SQL Editor에서 guide/supabase-comments.sql 을 실행해 주세요.');
-                });
+              /* update가 0행이면 반영되지 않은 것(Row Level Security 로 조용히 막힌 경우) */
+              throw new Error('댓글 수정이 반영되지 않았습니다. 댓글 수정 권한(comments_author_update 정책)을 확인해 주세요.');
             });
         });
     });

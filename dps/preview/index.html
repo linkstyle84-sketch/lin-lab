@@ -994,6 +994,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   word-break: keep-all;
 }
 .buff-tip[hidden] { display: none !important; }
+.buff-pick-ico { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .buff-tip-name {
   color: var(--gold);
   font-size: 13px;
@@ -2663,10 +2664,38 @@ function hideBuffTip() {
   if (buffTipEl) buffTipEl.hidden = true;
 }
 
+let buffLongPressTimer = null;
+let buffLongPressFired = false;
+
 function bindBuffTipHost(host) {
   if (!host || host.dataset.buffTipBound === '1') return;
   host.dataset.buffTipBound = '1';
+  host.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const pick = e.target.closest('[data-buff-pick]');
+    if (!pick || !host.contains(pick)) return;
+    const meta = DB.buffs.find((x) => x.id === pick.dataset.buffPick);
+    if (!meta) return;
+    if (buffLongPressTimer) clearTimeout(buffLongPressTimer);
+    buffLongPressFired = false;
+    buffLongPressTimer = setTimeout(() => {
+      buffLongPressTimer = null;
+      buffLongPressFired = true;
+      showBuffTip(meta, pick);
+    }, 450);
+  });
+  const endPress = () => {
+    if (buffLongPressTimer) {
+      clearTimeout(buffLongPressTimer);
+      buffLongPressTimer = null;
+      return;
+    }
+    if (buffLongPressFired) hideBuffTip();
+  };
+  host.addEventListener('pointerup', endPress);
+  host.addEventListener('pointercancel', endPress);
   host.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     const pick = e.target.closest('[data-buff-pick]');
     if (!pick || !host.contains(pick)) return;
     const from = e.relatedTarget;
@@ -2676,6 +2705,7 @@ function bindBuffTipHost(host) {
     showBuffTip(meta, pick);
   });
   host.addEventListener('pointerout', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     const pick = e.target.closest('[data-buff-pick]');
     if (!pick || !host.contains(pick)) return;
     const to = e.relatedTarget;
@@ -3669,6 +3699,9 @@ function bind() {
   if (openBuffBtn) openBuffBtn.addEventListener('click', openBuffModal);
   const buffModal = document.getElementById('buffModal');
   if (buffModal) {
+    buffModal.addEventListener('contextmenu', (e) => {
+      if (e.target.closest('[data-buff-pick]')) e.preventDefault();
+    });
     buffModal.addEventListener('click', (e) => {
       if (e.target.closest('[data-buff-close]')) {
         closeBuffModal();
@@ -3676,6 +3709,11 @@ function bind() {
       }
       const pick = e.target.closest('[data-buff-pick]');
       if (!pick) return;
+      if (buffLongPressFired) {
+        buffLongPressFired = false;
+        hideBuffTip();
+        return;
+      }
       const id = pick.dataset.buffPick;
       const meta = DB.buffs.find((b) => b.id === id);
       if (!meta) return;

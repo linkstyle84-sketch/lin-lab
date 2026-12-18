@@ -4100,8 +4100,16 @@ boot();
       var statKey = (cls === '요정' && state.elfStatMode === 'str') ? '힘' : ((cls === '기사' || cls === '군주') ? '힘' : '덱스');
       var buffN = 0;
       try { buffN = Object.keys(state.buffs || {}).filter(function (k) { return state.buffs[k]; }).length; } catch (e) {}
-      var str = num(state.str), dex = num(state.dex);
-      var statTxt = (str !== '-' && dex !== '-') ? ('힘 ' + str + ' · 덱스 ' + dex) : (statKey + ' ' + num(stat));
+      var strBase = (state.str == null) ? state.stat : state.str;
+      var dexBase = (state.dex == null) ? state.stat : state.dex;
+      var strTxt = num(strBase), dexTxt = num(dexBase);
+      try {
+        var sb = (typeof buffStatBonus === 'function') ? buffStatBonus('str') : 0;
+        var db = (typeof buffStatBonus === 'function') ? buffStatBonus('dex') : 0;
+        strTxt = num((Number(strBase) || 0) + sb);
+        dexTxt = num((Number(dexBase) || 0) + db);
+      } catch (e) {}
+      var statTxt = '힘 ' + strTxt + ' · 덱스 ' + dexTxt;
       bar.querySelector('.mob-title').textContent = cls + ' · Lv ' + lv + ' · ' + statTxt;
       bar.querySelector('.mob-sub').textContent = '피격자 AC ' + num(state.ac) + ' · ER ' + num(state.er) + ' · 버프 ' + buffN + '개';
     } catch (e) {}

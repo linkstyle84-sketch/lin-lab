@@ -2663,24 +2663,9 @@ function hideBuffTip() {
   if (buffTipEl) buffTipEl.hidden = true;
 }
 
-let buffTipTouchTimer = null;
-
 function bindBuffTipHost(host) {
   if (!host || host.dataset.buffTipBound === '1') return;
   host.dataset.buffTipBound = '1';
-  host.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') return;
-    const pick = e.target.closest('[data-buff-pick]');
-    if (!pick || !host.contains(pick)) return;
-    const meta = DB.buffs.find((x) => x.id === pick.dataset.buffPick);
-    if (!meta) return;
-    if (buffTipTouchTimer) clearTimeout(buffTipTouchTimer);
-    showBuffTip(meta, pick);
-    buffTipTouchTimer = setTimeout(() => {
-      buffTipTouchTimer = null;
-      hideBuffTip();
-    }, 3000);
-  });
   host.addEventListener('pointerover', (e) => {
     const pick = e.target.closest('[data-buff-pick]');
     if (!pick || !host.contains(pick)) return;
@@ -2695,7 +2680,6 @@ function bindBuffTipHost(host) {
     if (!pick || !host.contains(pick)) return;
     const to = e.relatedTarget;
     if (to && pick.contains(to)) return;
-    if (buffTipTouchTimer) return;
     if (buffTipAnchor === pick) hideBuffTip();
   });
 }
@@ -2753,12 +2737,12 @@ function renderBuffPickList() {
   const list = document.getElementById('buffPickList');
   if (!list) return;
   list.innerHTML = buffPickButtonsHtml();
+  hideBuffTip();
 }
 
 function openBuffModal() {
   const modal = document.getElementById('buffModal');
   if (!modal) return;
-  hideBuffTip();
   renderBuffPickList();
   bindBuffTipHost(modal);
   modal.hidden = false;
@@ -3696,19 +3680,8 @@ function bind() {
       const meta = DB.buffs.find((b) => b.id === id);
       if (!meta) return;
       toggleBuffFromPick(meta);
-      if (buffTipTouchTimer) clearTimeout(buffTipTouchTimer);
       renderBuffPickList();
       renderSelectedBuffIcons();
-      if (e.pointerType && e.pointerType !== 'mouse') {
-        const again = document.querySelector('#buffPickList [data-buff-pick="' + id + '"]');
-        if (again) {
-          showBuffTip(meta, again);
-          buffTipTouchTimer = setTimeout(() => {
-            buffTipTouchTimer = null;
-            hideBuffTip();
-          }, 3000);
-        }
-      }
       syncStatField();
     });
   }

@@ -1069,15 +1069,22 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   table { display: block; width: 100%; border-collapse: separate; font-size: 15px; }
   thead { display: none; }
   tbody { display: block; }
-  tbody tr[data-id] { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 6px 8px;
+  tbody tr[data-id] { display: grid; grid-template-columns: 56px minmax(0, 1fr) 26px; gap: 6px 8px;
     margin: 0 0 8px; padding: 8px 8px 10px; border: 1px solid #3a2c12; border-radius: 4px; background: #14100a; }
   tbody tr[data-id].pick { background: #221d12; border-color: var(--gold); }
   tbody tr[data-id] > td { display: block; width: auto; padding: 0; border: 0; text-align: left; white-space: normal; }
-  td.c-rank { display: none; }
-  td.c-gear, td.c-xf { grid-column: 1; }
+  tbody tr[data-id] > td.c-rank { grid-column: 1 / -1; grid-row: 1; display: block;
+    font-size: 11px; line-height: 1; color: var(--muted); }
+  /* 강화 칸과 무기 칸은 한 줄에 (도적의 주/보 줄과 같은 모양) */
+  tbody tr[data-id] > td.c-gear:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+  tbody tr[data-id] > td.c-gear:nth-of-type(3) { grid-column: 2; grid-row: 2; }
+  tbody tr[data-id] > td.c-gear[colspan] { grid-column: 1 / 3; grid-row: 2; }
+  td.c-xf { grid-column: 1 / 3; grid-row: 3; }
   td.c-stat { grid-column: 1 / -1; margin-top: 2px; padding-top: 7px; border-top: 1px dashed #3a2c12; }
-  td.c-detail { grid-column: 1; }
-  td.c-del { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+  td.c-detail { grid-column: 1 / 3; }
+  td.c-del { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; }
+  tbody tr[data-id] > td.c-gear:nth-of-type(2) select.cell,
+  tbody tr[data-id] > td.c-gear:nth-of-type(2) .no-enchant { width: 56px; min-width: 56px; box-sizing: border-box; }
   .dual-stack { gap: 4px; }
   .dual-line { grid-template-columns: 16px 56px minmax(0, 1fr); gap: 4px; }
   .dual-line select.cell, .dual-line .no-enchant { width: 56px; min-width: 56px; }

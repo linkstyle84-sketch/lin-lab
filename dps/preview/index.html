@@ -995,6 +995,7 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
 }
 .buff-tip[hidden] { display: none !important; }
 .buff-pick-ico { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.buff-pick-ico img, .buff-pick-ico svg { -webkit-touch-callout: none; pointer-events: none; }
 .buff-tip-name {
   color: var(--gold);
   font-size: 13px;
@@ -2677,13 +2678,17 @@ function hideBuffTip() {
 let buffLongPressTimer = null;
 let buffLongPressFired = false;
 
-function bindBuffTipHost(host) {
-  if (!host || host.dataset.buffTipBound === '1') return;
-  host.dataset.buffTipBound = '1';
-  host.addEventListener('pointerdown', (e) => {
+/* 어떤 위치의 버프 아이콘이든 손가락으로 길게 누르면 효과 창 */
+function initBuffLongPress() {
+  if (window.__buffLongPressReady) return;
+  window.__buffLongPressReady = true;
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target && e.target.closest && e.target.closest('[data-buff-pick]')) e.preventDefault();
+  }, true);
+  document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
-    const pick = e.target.closest('[data-buff-pick]');
-    if (!pick || !host.contains(pick)) return;
+    const pick = e.target && e.target.closest ? e.target.closest('[data-buff-pick]') : null;
+    if (!pick) return;
     const meta = DB.buffs.find((x) => x.id === pick.dataset.buffPick);
     if (!meta) return;
     if (buffLongPressTimer) clearTimeout(buffLongPressTimer);
@@ -2693,7 +2698,7 @@ function bindBuffTipHost(host) {
       buffLongPressFired = true;
       showBuffTip(meta, pick);
     }, 450);
-  });
+  }, true);
   const endPress = () => {
     if (buffLongPressTimer) {
       clearTimeout(buffLongPressTimer);
@@ -2702,11 +2707,13 @@ function bindBuffTipHost(host) {
     }
     if (buffLongPressFired) hideBuffTip();
   };
-  host.addEventListener('contextmenu', (e) => {
-    if (e.target.closest('[data-buff-pick]')) e.preventDefault();
-  });
-  host.addEventListener('pointerup', endPress);
-  host.addEventListener('pointercancel', endPress);
+  document.addEventListener('pointerup', endPress, true);
+  document.addEventListener('pointercancel', endPress, true);
+}
+
+function bindBuffTipHost(host) {
+  if (!host || host.dataset.buffTipBound === '1') return;
+  host.dataset.buffTipBound = '1';
   host.addEventListener('pointerover', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
     const pick = e.target.closest('[data-buff-pick]');
@@ -3653,6 +3660,7 @@ function closeSetup() {
 }
 
 function bind() {
+  initBuffLongPress();
   const classTabs = document.getElementById('classTabs') || document.querySelector('.tabs');
   if (classTabs) {
     classTabs.addEventListener('click', (e) => {

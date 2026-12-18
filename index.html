@@ -23,6 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/guide/board-frame.css?v=9slice6">
+  <link rel="stylesheet" href="/guide/home-notice.css?v=1">
   <style>
     :root {
       --bg: #0c0a08;
@@ -687,7 +688,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v5.50 · 2026년 12월 18일 09:29</p>
+      <p class="site-ver" title="사이트 반영 버전">v5.51 · 2026년 12월 18일 13:45</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -708,6 +709,12 @@
       <span class="ns-d">경험치 표 · 사냥터별 실측 · 마법인형 비교</span>
       <span class="ns-go">바로 보기 &rsaquo;</span>
     </a>
+    <div class="new-strip" id="new-strip" role="region" aria-label="새 글 알림" hidden>
+      <span class="nstrip-tag">새 글</span>
+      <span class="nstrip-list" id="new-strip-list"></span>
+      <button type="button" class="nstrip-go" id="new-strip-go" aria-expanded="false" aria-controls="new-strip-panel" hidden>모아 보기 &rsaquo;</button>
+    </div>
+    <div class="new-strip-panel" id="new-strip-panel" aria-label="안 읽은 새 글 목록" hidden></div>
     <div class="banner" hidden>배너 광고 구함</div>
     <div class="home-grid">
       <nav class="board-rail" id="board-rail" aria-label="게시판">
@@ -724,37 +731,45 @@
             </div>
           </div>
           <div class="board-panel">
-            <a class="board-link" href="/guide/board.html?b=notice">
+            <a class="board-link" href="/guide/board.html?b=notice" data-board="notice">
               <img class="board-ico" src="/guide/board-ui/icon-notice.png" alt="">
               <span>공지사항</span>
+              <span class="board-badge" data-badge="notice" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=lab">
+            <a class="board-link" href="/guide/board.html?b=lab" data-board="lab">
               <img class="board-ico" src="/guide/board-ui/icon-lab.png" alt="">
               <span>도건 연구일지</span>
+              <span class="board-badge" data-badge="lab" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=experiment">
+            <a class="board-link" href="/guide/board.html?b=experiment" data-board="experiment">
               <img class="board-ico" src="/guide/board-ui/icon-experiment.png" alt="">
               <span>리니지 실험요청</span>
+              <span class="board-badge" data-badge="experiment" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=tips">
+            <a class="board-link" href="/guide/board.html?b=tips" data-board="tips">
               <img class="board-ico" src="/guide/board-ui/icon-tips.png" alt="">
               <span>팁 &amp; 노하우 게시판</span>
+              <span class="board-badge" data-badge="tips" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=free">
+            <a class="board-link" href="/guide/board.html?b=free" data-board="free">
               <img class="board-ico" src="/guide/board-ui/icon-free.png" alt="">
               <span>자유게시판</span>
+              <span class="board-badge" data-badge="free" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=ask">
+            <a class="board-link" href="/guide/board.html?b=ask" data-board="ask">
               <img class="board-ico" src="/guide/board-ui/icon-ask.png" alt="">
               <span>도건형 질문있어요!</span>
+              <span class="board-badge" data-badge="ask" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=lab-video">
+            <a class="board-link" href="/guide/board.html?b=lab-video" data-board="lab-video">
               <img class="board-ico" src="/guide/board-ui/icon-lab-video.png" alt="">
               <span>도건 실험영상</span>
+              <span class="board-badge" data-badge="lab-video" hidden></span>
             </a>
-            <a class="board-link" href="/guide/board.html?b=feedback">
+            <a class="board-link" href="/guide/board.html?b=feedback" data-board="feedback">
               <img class="board-ico" src="/guide/board-ui/icon-feedback.png" alt="">
               <span>불편사항 접수</span>
+              <span class="board-badge" data-badge="feedback" hidden></span>
             </a>
           </div>
         </div>
@@ -861,6 +876,7 @@
   <script src="/guide/member-config.js"></script>
   <link rel="stylesheet" href="/guide/rank-badges.css?v=2">
   <script src="/guide/member.js?v=90"></script>
+  <script src="/guide/home-notice.js?v=1"></script>
   <script src="/count.js?v=7"></script>
   <script>
     (function () {

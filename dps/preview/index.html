@@ -4099,6 +4099,7 @@ boot();
   }
 
   function decorate() {
+    if (!window.matchMedia || !window.matchMedia('(max-width: 980px)').matches) return;
     var rows = document.querySelectorAll('#weaponBody tr[data-id]');
     rows.forEach(function (tr) {
       var band = tr.querySelector('td.stat-band');

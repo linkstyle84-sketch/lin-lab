@@ -1038,11 +1038,11 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
 
 <script>window.DGM_PREVIEW = true;</script>
 <style id="mob-preview">
-/* ===== 모바일 시안 — 폰에서만 켜짐 (적용 전 확인용) ===== */
+/* ===== 모바일 시안 — CSS만으로. 표의 요소는 건드리지 않는다 ===== */
 #preview-flag { position: fixed; right: 10px; bottom: 10px; z-index: 9999; padding: 6px 12px;
   border: 1px solid #6b5a2c; border-radius: 4px; background: rgba(0,0,0,.78);
-  color: #d6b260; font-size: 12px; letter-spacing: .04em; }
-.mob-bar, .mob-meta, .mob-tf { display: none; }
+  color: #d6b260; font-size: 12px; }
+.mob-bar { display: none; }
 
 @media (max-width: 980px) {
   html, body { min-width: 0 !important; width: 100%; }
@@ -1052,45 +1052,42 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   main, .panel, .layout > * { min-width: 0; }
   #preview-flag { display: none; }
 
-  /* 표: 필요한 열만 남기고 왼쪽 두 열 고정 */
-  .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch;
-    border: 1px solid #3a2c12; }
-  table { font-size: 15px; }
-  th, td { padding: 9px 4px; }
-  tr:first-child > th:first-child, tbody tr > td:first-child { display: none; }      /* 순위 */
-  .mob-hide-col { display: none !important; }                                        /* 변신·상세보기 */
-  th:nth-child(2), td:nth-child(2) { position: sticky; left: 0; z-index: 2; background: #120e0a; width: 54px; }
-  th:nth-child(3), td:nth-child(3) { position: sticky; left: 54px; z-index: 2; background: #120e0a;
-    box-shadow: 1px 0 0 #3a2c12; width: 118px; }
-  thead th:nth-child(2), thead th:nth-child(2) { z-index: 4; }
-  thead th:nth-child(2), thead th:nth-child(3) { z-index: 5; background: #17130c; }
-  tr.pick td:nth-child(2), tr.pick td:nth-child(3) { background: #221d12; }
-  .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-  td.num, .stat-grid .num, .dps-cell { font-size: 15px; }
-  .dps-cell { min-width: 0; padding: 6px 2px; }
-  select.enchant { width: 46px; height: 40px; font-size: 15px; padding: 0 2px; }
-  select.weapon, .wpick-btn { width: 100% !important; min-width: 0 !important; font-size: 13px; }
-  td.left.grow { white-space: normal; }
-  td .ghost.small { font-size: 13px; }
-  .x { font-size: 18px; padding: 2px 4px; }
-
-  /* 무기 아래에 변신·공속·명중을 작게 */
-  .mob-meta, .mob-tf { display: block; font-size: 12px; color: var(--muted); font-weight: 400;
-    line-height: 1.35; margin-top: 3px; white-space: normal; }
-  .mob-tf { color: #c9b483; }
-
-  /* 설정 패널 접기 */
+  /* 설정 패널: 위로 올리고 접었다 펼 수 있게 */
   .panel.left { position: static; max-height: none; overflow: visible; padding: 8px 10px 10px; }
   .mob-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px;
     width: 100%; margin: 0 0 6px; padding: 9px 10px; border: 1px solid var(--gold); border-radius: 3px;
     background: #16130e; color: var(--text); font-size: 14px; text-align: left; }
   .mob-bar small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-weight: 400; }
-  .mob-bar .mob-caret { color: var(--gold); font-size: 13px; transition: transform .15s; }
-  .panel.left.mob-collapsed .mob-caret { transform: rotate(180deg); }
+  .mob-bar .mob-caret { color: var(--gold); font-size: 13px; }
+  .panel.left.mob-collapsed .mob-caret { display: inline-block; }
   .panel.left.mob-collapsed > *:not(.mob-bar) { display: none; }
+  .panel.left .block-head { margin-bottom: 6px; }
+
+  /* 표: 가로 스크롤 + 왼쪽 두 열 고정, 크기만 줄인다 */
+  .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch;
+    border: 1px solid #3a2c12; }
+  table { font-size: 15px; }
+  th, td { padding: 8px 4px; }
+  thead th:first-child { display: none; }
+  tbody tr[data-id] > td:first-child { display: none; }
+  thead th:nth-child(2), tbody tr[data-id] > td:nth-child(2) {
+    position: sticky; left: 0; z-index: 3; background: #120e0a; }
+  thead th:nth-child(3), tbody tr[data-id] > td:nth-child(3) {
+    position: sticky; left: 52px; z-index: 3; background: #120e0a; box-shadow: 1px 0 0 #3a2c12; }
+  thead th:nth-child(2), thead th:nth-child(3) { background: #17130c; z-index: 5; }
+  tr.pick > td:nth-child(2), tr.pick > td:nth-child(3) { background: #221d12; }
+  select.enchant { width: 46px; height: 40px; font-size: 15px; padding: 0 2px; }
+  select.weapon { width: 108px; font-size: 13px; }
+  select.transform { width: 92px; font-size: 13px; }
+  th.stat-band, td.stat-band { width: auto; }
+  .stat-grid .num, td.num { font-size: 14px; }
+  .dps-cell { padding: 5px 2px; font-size: 14px; min-width: 44px; }
+  td .ghost.small { font-size: 13px; }
+  .x { font-size: 17px; padding: 2px 4px; }
   .hero-id { flex-wrap: wrap; gap: 6px; }
-  .stat-grid .num { font-size: 15px; }
   .right-head { flex-wrap: wrap; gap: 6px; }
+  .add-row td { padding: 6px; }
+  .add-plus { width: 100%; height: 42px; }
 }
 </style>
 </head>
@@ -4070,86 +4067,15 @@ boot();
 
 <script>
 (function () {
-  if (window.DGM_PREVIEW_UI) return;
-  window.DGM_PREVIEW_UI = true;
-  var wide = null;
-  try { wide = window.matchMedia('(max-width: 980px)'); } catch (e) { wide = { matches: window.innerWidth <= 980, addEventListener: function () {} }; }
-
   var aside = document.querySelector('.panel.left');
+  if (!aside) return;
   var bar = document.createElement('button');
   bar.type = 'button';
   bar.className = 'mob-bar';
-  bar.innerHTML = '<span><b class="mob-title">설정</b><small class="mob-sub"></small></span><span class="mob-caret">▾</span>';
-  if (aside) {
-    aside.insertBefore(bar, aside.firstChild);
-    bar.addEventListener('click', function () { aside.classList.toggle('mob-collapsed'); });
-    if (wide.matches) aside.classList.add('mob-collapsed');
-  }
-  function g(k, d) { try { return (typeof state !== 'undefined' && state[k] != null) ? state[k] : d; } catch (e) { return d; } }
-  function updateBar() {
-    try {
-      var cls = g('cls', ''), lv = g('level', '');
-      var statKey = (cls === '요정' && g('elfStatMode', '') === 'str') ? '힘' : (cls === '기사' || cls === '군주' ? '힘' : '덱스');
-      var statVal = (typeof shownStat === 'function') ? shownStat() : '';
-      var buffN = 0; try { buffN = Object.keys(state.buffs || {}).filter(function (k) { return state.buffs[k]; }).length; } catch (e) {}
-      bar.querySelector('.mob-title').textContent = cls + ' · Lv ' + lv + ' · ' + statKey + ' ' + statVal;
-      bar.querySelector('.mob-sub').textContent = (buffN ? '버프 ' + buffN + '개 · ' : '') +
-        '피격자 AC ' + g('ac', '') + ' · ER ' + g('er', '');
-    } catch (e) {}
-  }
-
-  function decorate() {
-    if (!window.matchMedia || !window.matchMedia('(max-width: 980px)').matches) return;
-    var rows = document.querySelectorAll('#weaponBody tr[data-id]');
-    rows.forEach(function (tr) {
-      var band = tr.querySelector('td.stat-band');
-      if (!band) return;
-      var grid = band.querySelector('.stat-grid');
-      var cells = Array.prototype.slice.call(tr.children);
-      var bandIdx = cells.indexOf(band);
-      var tfTd = cells[bandIdx - 1];
-      var weaponTd = cells[bandIdx - 2];
-      if (!weaponTd) return;
-      if (grid) {
-        var spans = grid.querySelectorAll('span.num');
-        var ap = spans[0], hit = spans[1];
-        var meta = weaponTd.querySelector('.mob-meta');
-        if (!meta && ap) {
-          meta = document.createElement('span');
-          meta.className = 'mob-meta';
-          meta.textContent = '공속 ' + ap.textContent.trim() + ' · 명중 ' + (hit ? hit.textContent.trim() : '');
-          weaponTd.appendChild(meta);
-        }
-        if (ap) ap.style.display = 'none';
-        if (hit) hit.style.display = 'none';
-      }
-      if (tfTd && tfTd !== weaponTd && !tfTd.querySelector('.mob-tf')) {
-        var t = document.createElement('span');
-        t.className = 'mob-tf';
-        t.textContent = (tfTd.textContent || '').trim();
-        weaponTd.appendChild(t);
-        tfTd.classList.add('mob-hide-col');
-      }
-    });
-    var ths = document.querySelectorAll('thead th');
-    if (ths.length >= 6) { ths[3].classList.add('mob-hide-col'); ths[ths.length - 2].classList.add('mob-hide-col'); }
-    var hs = document.querySelectorAll('thead .stat-grid > span');
-    if (hs[0]) hs[0].style.display = 'none';
-    if (hs[1]) hs[1].style.display = 'none';
-    document.querySelectorAll('#weaponBody tr:not([data-id]) > td').forEach(function (td) { td.setAttribute('colspan', '6'); });
-    updateBar();
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var tb = document.getElementById('weaponBody');
-    if (tb) {
-      new MutationObserver(function () { try { decorate(); } catch (e) {} })
-        .observe(tb, { childList: true });
-    }
-    setTimeout(function () { try { decorate(); } catch (e) {} }, 0);
-    setInterval(function () { try { decorate(); } catch (e) {} updateBar(); }, 900);
-  });
-  window.addEventListener('resize', function () { try { decorate(); } catch (e) {} });
+  bar.innerHTML = '<span><b>설정</b> <small>클래스·레벨·버프</small></span><span class="mob-caret">▾ 접기</span>';
+  aside.insertBefore(bar, aside.firstChild);
+  bar.addEventListener('click', function () { aside.classList.toggle('mob-collapsed'); });
+  if (window.innerWidth <= 980) aside.classList.add('mob-collapsed');
 })();
 </script>
 </body>

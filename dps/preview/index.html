@@ -4153,7 +4153,8 @@ function mount() {
   const restored = fromAccount ? true : load();
   if (!restored) {
     applyPreset(ELF_PRESET);
-    /* 피격자 설정 기본값: ER·리덕션 0 */
+    /* 피격자 설정 기본값: AC·ER·리덕션 0 */
+    state.ac = 0;
     state.er = 0;
     state.extraDr = 0;
   }

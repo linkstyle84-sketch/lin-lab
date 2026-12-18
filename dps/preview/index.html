@@ -4214,13 +4214,13 @@ boot();
   var bar = document.createElement('button');
   bar.type = 'button';
   bar.className = 'mob-bar';
-  bar.innerHTML = '<span><b class="mob-title">설정</b> <small class="mob-sub">클래스·레벨·버프</small></span><span class="mob-caret">▾ 펼치기</span>';
+  bar.innerHTML = '<span><b class="mob-title">설정</b> <small class="mob-sub">클래스·레벨·버프</small></span><span class="mob-caret">▴ 접기</span>';
   aside.insertBefore(bar, aside.firstChild);
   bar.addEventListener('click', function () {
     aside.classList.toggle('mob-collapsed');
     bar.querySelector('.mob-caret').textContent = aside.classList.contains('mob-collapsed') ? '▾ 펼치기' : '▴ 접기';
   });
-  if (window.innerWidth <= 980) aside.classList.add('mob-collapsed');
+  if (window.innerWidth <= 980) aside.classList.remove('mob-collapsed');
 
   /* 모바일: 키보드 '다음'을 눌러도 커서가 다음 칸으로 넘어가지 않게 */
   document.addEventListener('keydown', function (e) {

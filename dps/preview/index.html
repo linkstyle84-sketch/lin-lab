@@ -578,6 +578,7 @@ button.dps-cell:hover { color: var(--gold-2); }
 .cmp-check { width: 20px; height: 20px; margin: 0; accent-color: var(--gold-2); cursor: pointer; }
 .cmp-gain { display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--gold-2); white-space: nowrap; }
 .cmp-gain .num { font-size: 15px; }
+.cmp-focus { box-shadow: inset 0 0 0 1px var(--gold); background: #1d1810; }
 .cmp-weapon { margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid #3a3120; }
 .cmp-thumb {
   width: 64px;
@@ -1906,6 +1907,7 @@ const state = {
   selectedId: null,
   popup: null,
   compareMode: 'all',
+  compareFocus: null,
   materials: {},
   sheet: null,
   dollBonus: null,
@@ -2764,7 +2766,6 @@ function renderMaterials() {
 
 function metricOf(result) {
   if (!result || result.empty || result.missing) return null;
-  if ((state.sortKey === 'dpsUndeadSmall' || state.sortKey === 'dpsUndeadLarge') && !hasUndead(result)) return null;
   return result[state.sortKey];
 }
 
@@ -2883,7 +2884,6 @@ function hasUndead(result) {
 }
 
 function gaugeValue(result, key) {
-  if ((key === 'dpsUndeadSmall' || key === 'dpsUndeadLarge') && !hasUndead(result)) return null;
   return Number(result[key]) || 0;
 }
 
@@ -2914,7 +2914,7 @@ function weaponCalcLines(result, view, heading, dualPart) {
   const arrowDice = view.large ? p.arrowDiceLarge : p.arrowDice;
   const dice = view.large ? p.diceLarge : p.diceSmall;
   const avg = result[view.avg];
-  const undeadBlocked = !!view.undead && !dualPart && !hasUndead(result);
+  const undeadBlocked = false;
   const dmgBits = [p.maxDice
     ? `최대 주사위 ${fmtNum(weaponDice)} = ${fmtNum(dice)}`
     : `주사위 (${fmtNum(weaponDice)}+${fmtNum(arrowDice)}+1)/2 = ${fmtNum(dice)}`];
@@ -2991,11 +2991,9 @@ function heroHtml(view) {
   const label = focus.label;
   const undeadSort = !!focus.undead;
   const score = result && !result.missing && !result.empty
-    ? (undeadSort && !hasUndead(result) ? null : result[state.detailKey] ?? result.dpsSmall)
+    ? (result[state.detailKey] ?? result.dpsSmall)
     : null;
-  const scoreText = result && !result.missing && !result.empty && undeadSort && !hasUndead(result)
-    ? '-'
-    : (score == null ? '—' : Number(score).toFixed(1));
+  const scoreText = score == null ? '—' : Number(score).toFixed(1);
   const dual = !!(result && result.dual && result.dual.off);
   const off = dual ? result.dual.off : null;
   const title = !picked
@@ -3097,15 +3095,16 @@ function compareHtml(view) {
       : `+${result.enchant} ${result.name}`;
     if (mode === 'all') {
       const gauges = GAUGES.map(([key, label]) => barHtml(label, gaugeValue(result, key), maxes[key])).join('');
-      return `<div class="cmp-weapon"><div class="cmp-head"><span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span><span class="cmp-total">총점 <b class="num">${row.total.toFixed(1)}</b></span></div><div class="cmp-bars">${gauges}</div></div>`;
+      return `<div class="cmp-weapon${focusCls}"><div class="cmp-head"><span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span><span class="cmp-total">총점 <b class="num">${row.total.toFixed(1)}</b></span></div><div class="cmp-bars">${gauges}</div></div>`;
     }
     const val = gaugeValue(result, mode);
     const shown = val == null ? '-' : val.toFixed(1);
     const width = val == null || singleMax <= 0 ? 0 : Math.max(0, Math.min(100, (val / singleMax) * 100));
     const id = String(row.item.row.id);
+    const focusCls = (state.compareFocus === row.item.row.id) ? ' cmp-focus' : '';
     const check = `<input type="checkbox" class="cmp-check" data-cmp-check="${esc(id)}" aria-label="${esc(ariaName)} 추타 비교"${compareChecks.has(id) ? ' checked' : ''}>`;
     const gain = `<span class="cmp-gain">${(gains[index] || []).map((line) => `<span>${paintNums(line)}</span>`).join('')}</span>`;
-    return `<div class="cmp-line cmp-pick">${check}<span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span>${gain}<div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div><span class="cmp-score num">${shown}</span></div>`;
+    return `<div class="cmp-line cmp-pick${focusCls}">${check}<span class="cmp-rank num">${index + 1}</span>${thumb}<span class="cmp-label">${name}</span>${gain}<div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div><span class="cmp-score num">${shown}</span></div>`;
   }).join('');
   return `<div class="compare-tabs">${tabs}</div><p class="compare-note">${note}</p><div class="cmp-list">${body}</div>`;
 }
@@ -3310,7 +3309,6 @@ function renderTable(view) {
     const cell = (key, digits) => {
       if (!row.name || !result || result.missing || result.empty) return '—';
       if (result.aps == null) return '—';
-      if ((key === 'dpsUndeadSmall' || key === 'dpsUndeadLarge') && !hasUndead(result)) return '-';
       const n = result[key];
       if (digits == null) return fmtNum(n);
       return Number(n).toFixed(digits);
@@ -3338,7 +3336,7 @@ function renderTable(view) {
       ${dualGear}
       <td class="left grow c-xf">${transformMenu(row.transform)}</td>
       <td class="stat-band c-stat" colspan="6"><div class="stat-grid"><span class="num ${apsClass}" data-l="공속">${esc(apsText)}</span><span class="num" data-l="명중">${esc(hitText)}</span>${dpsCell('dpsSmall', '작몹')}${dpsCell('dpsLarge', '큰몹')}${dpsCell('dpsUndeadSmall', '언데드S')}${dpsCell('dpsUndeadLarge', '언데드L')}</div></td>
-      <td class="c-detail"><button type="button" class="ghost small" data-detail="${row.id}">상세보기</button></td>
+      <td class="c-detail"><button type="button" class="ghost small" data-detail="${row.id}">상세보기</button><button type="button" class="ghost small" data-compare-row="${row.id}">무기비교</button></td>
       <td class="c-del"><button type="button" class="x" data-del="${row.id}" aria-label="행 삭제">×</button></td>
     </tr>`;
   }).join('') + addRow;
@@ -3854,6 +3852,13 @@ function bind() {
     }
     if (e.target.closest('[data-add]')) {
       state.rows.push(rowFrom('', 9, transformForLevel(state.cls, state.level)));
+      refresh();
+      return;
+    }
+    const cmpRow = e.target.closest('[data-compare-row]');
+    if (cmpRow) {
+      state.compareFocus = Number(cmpRow.dataset.compareRow);
+      state.popup = 'compare';
       refresh();
       return;
     }

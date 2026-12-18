@@ -1060,7 +1060,9 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .mob-bar small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; font-weight: 400; }
   .mob-bar .mob-caret { color: var(--gold); font-size: 13px; }
   .panel.left.mob-collapsed .mob-caret { display: inline-block; }
-  .panel.left.mob-collapsed > *:not(.mob-bar) { display: none; }
+  .panel.left.mob-collapsed > *:not(.mob-bar):not(.load-char-row) { display: none; }
+  .panel.left.mob-collapsed .load-char-row { display: flex; margin: 0 0 4px; }
+  .panel.left.mob-collapsed .load-char-row .ghost { width: 100%; }
   .panel.left .block-head { margin-bottom: 6px; }
 
   /* 표: 가로 스크롤 + 왼쪽 두 열 고정, 크기만 줄인다 */
@@ -4074,7 +4076,10 @@ boot();
   bar.className = 'mob-bar';
   bar.innerHTML = '<span><b>설정</b> <small>클래스·레벨·버프</small></span><span class="mob-caret">▾ 접기</span>';
   aside.insertBefore(bar, aside.firstChild);
-  bar.addEventListener('click', function () { aside.classList.toggle('mob-collapsed'); });
+  bar.addEventListener('click', function () {
+    aside.classList.toggle('mob-collapsed');
+    bar.querySelector('.mob-caret').textContent = aside.classList.contains('mob-collapsed') ? '▾ 펼치기' : '▴ 접기';
+  });
   if (window.innerWidth <= 980) aside.classList.add('mob-collapsed');
 })();
 </script>

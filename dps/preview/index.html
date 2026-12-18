@@ -1065,30 +1065,38 @@ footer.note { margin-top: 8px; color: var(--muted); font-size: 14px; }
   .panel.left.mob-collapsed .load-char-row .ghost { width: 100%; }
   .panel.left .block-head { margin-bottom: 6px; }
 
-  /* 표: 가로 스크롤 + 왼쪽 두 열 고정, 크기만 줄인다 */
-  .table-wrap { max-height: none; overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch;
-    border: 1px solid #3a2c12; }
-  table { font-size: 15px; width: max-content; min-width: 100%; }
-  th, td { padding: 8px 6px; }
-  thead th:first-child { display: none; }
-  tbody tr[data-id] > td:first-child { display: none; }
-  select.enchant { width: 46px; height: 40px; font-size: 15px; padding: 0 2px; }
-  .wpick-btn, .wpick-btn.xf { width: 96px; font-size: 13px; padding: 3px 14px 3px 4px; }
+  /* 표: 모바일에서는 한 줄이 카드가 된다 */
+  .table-wrap { max-height: none; overflow: visible; border: 0; }
+  table { display: block; width: 100%; border-collapse: separate; font-size: 15px; }
+  thead { display: none; }
+  tbody { display: block; }
+  tbody tr[data-id] { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 6px 8px;
+    margin: 0 0 8px; padding: 8px 8px 10px; border: 1px solid #3a2c12; border-radius: 4px; background: #14100a; }
+  tbody tr[data-id].pick { background: #221d12; border-color: var(--gold); }
+  tbody tr[data-id] > td { display: block; width: auto; padding: 0; border: 0; text-align: left; white-space: normal; }
+  td.c-rank { display: none; }
+  td.c-gear, td.c-xf { grid-column: 1; }
+  td.c-stat { grid-column: 1 / -1; margin-top: 2px; padding-top: 7px; border-top: 1px dashed #3a2c12; }
+  td.c-detail { grid-column: 1; }
+  td.c-del { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; }
+  .dual-stack { gap: 4px; }
+  .dual-line { grid-template-columns: 16px 56px minmax(0, 1fr); gap: 4px; }
+  .dual-line select.cell, .dual-line .no-enchant { width: 56px; min-width: 56px; }
+  select.enchant { width: 56px; height: 38px; font-size: 15px; padding: 0; }
+  .wpick-btn, .wpick-btn.xf { width: 100%; min-width: 0; font-size: 13px; padding: 4px 16px 4px 4px; box-sizing: border-box; }
   .wpick-btn .menu-art { width: 22px; height: 22px; }
-  .dual-line .wpick-btn { width: 100%; }
   .wpick-menu { max-width: 94vw; }
-  .wpick-menu.arms { width: min(94vw, 420px); }
-  th.stat-band, td.stat-band { width: auto; }
-  .stat-grid { grid-template-columns: repeat(6, minmax(58px, auto)) !important; }
-  .stat-grid > * { white-space: nowrap; }
-  .stat-grid .num, td.num { font-size: 14px; }
-  .dps-cell { padding: 6px 4px; font-size: 14px; min-width: 56px; white-space: nowrap; }
-  td .ghost.small { font-size: 13px; }
+  .stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 4px; }
+  .stat-grid > *, .stat-grid .num, td.num { display: block; width: 100%; white-space: nowrap; text-align: center;
+    font-size: 13px; padding: 0; background: none; border: 0; color: var(--text); }
+  .stat-grid > *::before { content: attr(data-l); display: block; margin-bottom: 1px; color: var(--muted); font-size: 10px; font-weight: 400; }
+  td .ghost.small { font-size: 12px; padding: 5px 8px; }
   .x { font-size: 17px; padding: 2px 4px; }
+  tbody tr.add-row { display: block; }
+  .add-row td { display: block; padding: 0; border: 0; }
   .hero-id { flex-wrap: wrap; gap: 6px; }
   .right-head { flex-wrap: wrap; gap: 6px; }
-  .add-row td { padding: 6px; }
-  .add-plus { width: 100%; height: 42px; }
+  .add-plus { width: 100%; height: 40px; }
 }
 </style>
 </head>
@@ -3262,7 +3270,8 @@ function openWeaponMenu(btn) {
   const arms = menu.classList.contains('arms');
   const openUp = below < (arms ? 280 : 180) && above > below;
   const space = Math.max(arms ? 220 : 80, Math.min(arms ? 440 : 320, openUp ? above : below));
-  menu.style.width = arms ? '440px' : `${Math.max(rect.width, 220)}px`;
+  const maxW = Math.max(200, window.innerWidth - margin * 2);
+  menu.style.width = arms ? `${Math.min(440, maxW)}px` : `${Math.max(Math.min(rect.width, maxW), 200)}px`;
   menu.style.maxHeight = `${space}px`;
   menu.style.height = arms ? `${space}px` : '';
   menu.hidden = false;
@@ -3307,14 +3316,14 @@ function renderTable(view) {
       return Number(n).toFixed(digits);
     };
     const hitText = !row.name || !result || result.missing ? '—' : result.hitNote ? result.hitNote : `${result.hitRate.toFixed(1)}%`;
-    const dpsCell = (key) => {
+    const dpsCell = (key, label) => {
       const text = cell(key, 1);
-      if (!row.name) return `<span class="num">${esc(text)}</span>`;
-      return `<button type="button" class="dps-cell num" data-detail="${row.id}" data-detail-key="${key}">${esc(text)}</button>`;
+      if (!row.name) return `<span class="num" data-l="${label}">${esc(text)}</span>`;
+      return `<button type="button" class="dps-cell num" data-l="${label}" data-detail="${row.id}" data-detail-key="${key}">${esc(text)}</button>`;
     };
     const dualGear = (function () {
       if (state.cls !== '도적') {
-        return `<td class="left" data-fix="1">${enchantCell}</td><td class="left grow" data-fix="2">${weaponMenu(row.name, { slot: 'main' })}</td>`;
+        return `<td class="left c-gear">${enchantCell}</td><td class="left grow c-gear">${weaponMenu(row.name, { slot: 'main' })}</td>`;
       }
       normalizeOffhand(row);
       const pouchSlot = isPouchName(row.offName) || weaponTypeOf(row.name) !== '단검';
@@ -3322,15 +3331,15 @@ function renderTable(view) {
       const offEnchants = offList.map((n) => ({ value: String(n), label: '+' + n }));
       const offLocked = !pouchSlot && noEnchantWeapon(row.offName);
       const offEnc = offLocked ? '<span class="no-enchant">불가</span>' : selectHtml('enchant-off', String(row.offEnchant ?? (pouchSlot ? 0 : 9)), offEnchants);
-      return `<td class="left grow" colspan="2" data-fix="1"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', allowTypes: offAllowedTypes(row.name) })}</div></div></td>`;
+      return `<td class="left grow c-gear" colspan="2"><div class="dual-stack"><div class="dual-line"><span class="dual-tag">주</span>${enchantCell}${weaponMenu(row.name, { slot: 'main' })}</div><div class="dual-line"><span class="dual-tag">보</span>${offEnc}${weaponMenu(row.offName || '', { slot: 'off', allowTypes: offAllowedTypes(row.name) })}</div></div></td>`;
     })();
     return `<tr data-id="${row.id}" class="${state.selectedId === row.id ? 'pick' : ''}">
-      <td>${rank}</td>
+      <td class="c-rank">${rank}</td>
       ${dualGear}
-      <td class="left grow">${transformMenu(row.transform)}</td>
-      <td class="stat-band" colspan="6"><div class="stat-grid"><span class="num ${apsClass}">${esc(apsText)}</span><span class="num">${esc(hitText)}</span>${dpsCell('dpsSmall')}${dpsCell('dpsLarge')}${dpsCell('dpsUndeadSmall')}${dpsCell('dpsUndeadLarge')}</div></td>
-      <td><button type="button" class="ghost small" data-detail="${row.id}">상세보기</button></td>
-      <td><button type="button" class="x" data-del="${row.id}" aria-label="행 삭제">×</button></td>
+      <td class="left grow c-xf">${transformMenu(row.transform)}</td>
+      <td class="stat-band c-stat" colspan="6"><div class="stat-grid"><span class="num ${apsClass}" data-l="공속">${esc(apsText)}</span><span class="num" data-l="명중">${esc(hitText)}</span>${dpsCell('dpsSmall', '작몹')}${dpsCell('dpsLarge', '큰몹')}${dpsCell('dpsUndeadSmall', '언데드S')}${dpsCell('dpsUndeadLarge', '언데드L')}</div></td>
+      <td class="c-detail"><button type="button" class="ghost small" data-detail="${row.id}">상세보기</button></td>
+      <td class="c-del"><button type="button" class="x" data-del="${row.id}" aria-label="행 삭제">×</button></td>
     </tr>`;
   }).join('') + addRow;
 }

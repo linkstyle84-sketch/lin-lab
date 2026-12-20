@@ -1869,6 +1869,13 @@
     }
     function dexAcBonus() {
       var dex = effStat('dex');
+      if (dex >= 47) return 10;
+      if (dex >= 44) return 9;
+      if (dex >= 40) return 8;
+      if (dex >= 37) return 7;
+      if (dex >= 33) return 6;
+      if (dex >= 30) return 5;
+      if (dex >= 26) return 4;
       if (dex >= 23) return 3;
       if (dex >= 19) return 2;
       if (dex >= 16) return 1;

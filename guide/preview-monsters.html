@@ -32,6 +32,9 @@
     .mon-db span.wk.w-earth { color: #c9a86a; }
     .mon-db span.wk.w-wind { color: #8be2a8; }
     .mon-db .kind-line { display: inline-block; margin-left: 4px; }
+    .fx-rows { display: flex; flex-direction: column; gap: 6px; }
+    .fx-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+    .fx-label { color: var(--gold, #e4c36a); font-weight: 800; font-size: 13px; margin-right: 2px; }
   </style>
 </head>
 <body class="gear-db mon-db">
@@ -54,7 +57,7 @@
       <a href="spells.html"><img src="btn-db-spell.jpg" alt="마법DB"></a>
       </nav>
     </div>
-<div style="margin:0 0 14px;padding:12px 14px;border:1px solid #6b5a2a;border-radius:12px;background:rgba(228,195,106,.08);color:#e4c36a;font-weight:800;font-size:13px;line-height:1.6">[시안] 종류 체크박스(일반·언데드·손상·보스)와 상세 창의 취약 속성·공격 마법 속성 칸 시험판입니다. 정식 페이지에는 아직 반영하지 않았습니다.</div>    <h1>몬스터</h1>
+<div style="margin:0 0 14px;padding:12px 14px;border:1px solid #6b5a2a;border-radius:12px;background:rgba(228,195,106,.08);color:#e4c36a;font-weight:800;font-size:13px;line-height:1.6">[시안] 몬스터 종류 체크박스(일반·언데드·손상·보스)와 취약 속성 체크박스(불·물·바람·땅), 상세 창의 취약 속성·공격 마법 속성 칸 시험판입니다. 정식 페이지에는 아직 반영하지 않았습니다.</div>    <h1>몬스터</h1>
     <section class="tool-doc" aria-label="페이지 설명">
       <h2>몬스터DB란</h2>
       <h3>이 페이지는</h3>
@@ -82,7 +85,10 @@
     </section>
     <div class="find-row">
       <input class="find" type="search" placeholder="몬스터명, 출현 지역, 드롭 아이템 검색" aria-label="검색">
-      <div class="fx-checks"><label><input type="checkbox" id="general">일반</label><label><input type="checkbox" id="undead">언데드</label><label><input type="checkbox" id="damage">손상</label><label><input type="checkbox" id="boss">보스</label></div>
+      <div class="fx-rows">
+        <div class="fx-row"><span class="fx-label">몬스터 종류</span><label><input type="checkbox" id="general">일반</label><label><input type="checkbox" id="undead">언데드</label><label><input type="checkbox" id="damage">손상</label><label><input type="checkbox" id="boss">보스</label></div>
+        <div class="fx-row"><span class="fx-label">취약 속성</span><label><input type="checkbox" id="w-fire">불</label><label><input type="checkbox" id="w-water">물</label><label><input type="checkbox" id="w-wind">바람</label><label><input type="checkbox" id="w-earth">땅</label></div>
+      </div>
     </div>
     <div class="seg-row">
       <div class="seg" id="tops"><button type="button" data-top="" class="on">전체</button><button type="button" data-top="필드">필드</button><button type="button" data-top="던전">던전</button></div>
@@ -175,6 +181,12 @@
       if (!on.length) return true;
       return on.every(Boolean);
     }
+    var WCHK = { '불': document.getElementById('w-fire'), '물': document.getElementById('w-water'), '바람': document.getElementById('w-wind'), '땅': document.getElementById('w-earth') };
+    function weakOk(m) {
+      var on = Object.keys(WCHK).filter(function (k) { return WCHK[k].checked; });
+      if (!on.length) return true;
+      return (m.wa || []).some(function (w) { return on.indexOf(w) >= 0; });
+    }
     function attrCell(m) {
       var k = kindBadges(m);
       return k || '—';
@@ -187,6 +199,7 @@
       var q = input.value.trim().toLowerCase();
       var list = MON.filter(function (m) {
         if (!kindOk(m)) return false;
+        if (!weakOk(m)) return false;
         if (curTop && m.t.indexOf(curTop) < 0) return false;
         if (curGroup && m.g.indexOf(curGroup) < 0) return false;
         if (curSub && m.r.indexOf(curSub) < 0) return false;
@@ -244,6 +257,7 @@
     undead.addEventListener('change', render);
     damage.addEventListener('change', render);
     boss.addEventListener('change', render);
+    Object.keys(WCHK).forEach(function (k) { WCHK[k].addEventListener('change', render); });
     rows.addEventListener('click', function (e) {
       var tr = e.target.closest('tr[data-k]');
       if (tr) openMon(tr.dataset.k);

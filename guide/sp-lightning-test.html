@@ -27,6 +27,8 @@
     .sec-head h2 { margin: 0; font-size: 19px; font-weight: 900; color: var(--gold); }
     .stat { font-size: 12.5px; font-weight: 700; color: var(--muted); }
     .stat b { color: var(--ink); }
+    .trial-head { margin: 14px 0 6px; font-size: 13px; font-weight: 800; color: var(--gold); }
+    .trial-head span { margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
     table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
     table.grid td { border: 1px solid var(--line); padding: 0 2px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
     table.grid tr.hp-row td { height: 40px; font-size: clamp(10px, 1.7vw, 15px); font-weight: 800; position: relative; }
@@ -54,9 +56,9 @@
 <div class="wrap">
   <h1>흑장로 인형 · 콜라이트닝 SP 테스트</h1>
   <p class="desc">
-    SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회</b>씩, 가로 10칸 × 세로 10칸.<br>
+    SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회를 두 세트</b>(1세트·2세트) 씩, 가로 10칸 × 세로 10칸.<br>
     위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.<br>
-    맨 위 <b>SP별 요약</b>에 시도 수·⚡ 발동 수·발동률·발동 평균·비발동 평균·차이가 나옵니다.<br>
+    맨 위 <b>SP별 요약</b>은 두 세트를 합친 시도 수·⚡ 발동 수·발동률·발동 평균·비발동 평균·차이입니다.<br>
     <b>발동 평균</b>은 평타(물리)에 콜라이트닝 발동 데미지가 합산된 값, <b>비발동 평균</b>은 평타(물리)만, <b>차이</b>는 그 빼기 값(콜라이트닝 발동 데미지)입니다.
   </p>
   <div id="summary"></div>
@@ -75,71 +77,92 @@
     return Number(n).toLocaleString('ko-KR');
   }
 
+  function trialStats(t) {
+    var hits = (t && t.hits) || [];
+    var startHp = (t && t.startHp != null) ? t.startHp : null;
+    var dmgs = [];
+    var filled = 0, bolts = 0, boltSum = 0, noSum = 0, noCnt = 0;
+    var boltHps = [];
+    for (var i = 0; i < NUM; i++) {
+      var cur = hits[i];
+      var prevHp = (i === 0) ? startHp : (hits[i - 1] && hits[i - 1].hp != null ? hits[i - 1].hp : null);
+      var curHp = (cur && cur.hp != null) ? cur.hp : null;
+      var d = null;
+      if (curHp !== null) {
+        filled++;
+        if (prevHp !== null) d = prevHp - curHp;
+        if (cur && cur.bolt) { bolts++; if (d !== null) boltSum += d; boltHps.push(curHp); }
+        else if (d !== null) { noSum += d; noCnt++; }
+      }
+      dmgs.push(d);
+    }
+    return { hits: hits, startHp: startHp, dmgs: dmgs, filled: filled, bolts: bolts, boltSum: boltSum, noSum: noSum, noCnt: noCnt, boltHps: boltHps };
+  }
+
+  function gridHtml(st, cap) {
+    var hits = st.hits, dmgs = st.dmgs;
+    var html = '<table class="grid"><tbody>';
+    for (var r = 0; r < 10; r++) {
+      html += '<tr class="hp-row">';
+      for (var c = 0; c < 10; c++) {
+        var i2 = r * 10 + c;
+        var h = hits[i2];
+        var has = h && h.hp != null;
+        var bolt = has && h.bolt;
+        var cls = 'hp' + (has ? '' : ' empty') + (bolt ? ' bolt' : '');
+        html += '<td class="' + cls + '"><span class="idx">' + (i2 + 1) + '</span>' + (bolt ? '<span class="bm">⚡</span>' : '') + (has ? fmt(h.hp) : '') + '</td>';
+      }
+      html += '</tr><tr class="dmg-row">';
+      for (var c2 = 0; c2 < 10; c2++) {
+        var i3 = r * 10 + c2;
+        var hv = hits[i3];
+        html += '<td class="' + (hv && hv.bolt ? 'bolt' : '') + '">' + (dmgs[i3] === null ? '' : fmt(dmgs[i3])) + '</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+    return html;
+  }
+
   function render(data) {
     var sections = (data && data.sections) || [];
     var rows = [];
     board.innerHTML = '';
 
-    sections.forEach(function (sec, si) {
-      var hits = sec.hits || [];
-      var dmgs = [];
-      var filled = 0, bolts = 0, boltSum = 0, noSum = 0, noCnt = 0;
-      for (var i = 0; i < NUM; i++) {
-        var cur = hits[i];
-        var prevHp = (i === 0) ? sec.startHp : (hits[i - 1] && hits[i - 1].hp != null ? hits[i - 1].hp : null);
-        var curHp = (cur && cur.hp != null) ? cur.hp : null;
-        var d = null;
-        if (curHp !== null) {
-          filled++;
-          if (prevHp !== null) d = prevHp - curHp;
-          if (cur && cur.bolt) { bolts++; if (d !== null) boltSum += d; }
-          else if (d !== null) { noSum += d; noCnt++; }
-        }
-        dmgs.push(d);
-      }
-      var boltHps = [];
-      for (var bi = 0; bi < NUM; bi++) {
-        if (hits[bi] && hits[bi].hp != null && hits[bi].bolt) boltHps.push(hits[bi].hp);
-      }
-      rows.push({ sp: sec.sp, filled: filled, bolts: bolts, boltAvg: bolts && boltSum ? boltSum / bolts : null, noAvg: noCnt ? noSum / noCnt : null, hasBoltSum: boltSum, boltHps: boltHps });
+    sections.forEach(function (sec) {
+      var trials = sec.trials || [];
+      var agg = { sp: sec.sp, filled: 0, bolts: 0, boltSum: 0, noSum: 0, noCnt: 0, boltHps: [] };
 
       var el = document.createElement('section');
       el.className = 'sec';
-      var stats = '시작 HP <b>' + fmt(sec.startHp) + '</b> · 기록 <b>' + filled + '</b>/' + NUM + ' · ⚡ <b>' + bolts + '</b>회';
-      if (bolts > 0 && boltSum) stats += ' · ⚡ 타격 평균 <b>' + (boltSum / bolts).toFixed(1) + '</b>';
-      if (noCnt > 0) stats += ' · 비발동 평균 <b>' + (noSum / noCnt).toFixed(1) + '</b>';
+      var html = '<div class="sec-head"><h2>SP ' + sec.sp + '</h2></div>';
 
-      var html = '<div class="sec-head"><h2>SP ' + sec.sp + '</h2><div class="stat">' + stats + '</div></div>';
-      html += '<table class="grid"><tbody>';
-      for (var r = 0; r < 10; r++) {
-        html += '<tr class="hp-row">';
-        for (var c = 0; c < 10; c++) {
-          var i2 = r * 10 + c;
-          var h = hits[i2];
-          var has = h && h.hp != null;
-          var bolt = has && h.bolt;
-          var cls = 'hp' + (has ? '' : ' empty') + (bolt ? ' bolt' : '');
-          html += '<td class="' + cls + '"><span class="idx">' + (i2 + 1) + '</span>' + (bolt ? '<span class="bm">⚡</span>' : '') + (has ? fmt(h.hp) : '') + '</td>';
-        }
-        html += '</tr><tr class="dmg-row">';
-        for (var c2 = 0; c2 < 10; c2++) {
-          var i3 = r * 10 + c2;
-          var hv = hits[i3];
-          html += '<td class="' + (hv && hv.bolt ? 'bolt' : '') + '">' + (dmgs[i3] === null ? '' : fmt(dmgs[i3])) + '</td>';
-        }
-        html += '</tr>';
-      }
-      html += '</tbody></table>';
+      trials.forEach(function (t, ti) {
+        var st = trialStats(t);
+        agg.filled += st.filled; agg.bolts += st.bolts; agg.boltSum += st.boltSum;
+        agg.noSum += st.noSum; agg.noCnt += st.noCnt;
+        agg.boltHps = agg.boltHps.concat(st.boltHps);
+
+        var stats = '시작 HP <b>' + fmt(st.startHp) + '</b> · 기록 <b>' + st.filled + '</b>/' + NUM + ' · ⚡ <b>' + st.bolts + '</b>회';
+        if (st.bolts > 0 && st.boltSum) stats += ' · ⚡ 평균 <b>' + (st.boltSum / st.bolts).toFixed(1) + '</b>';
+        if (st.noCnt > 0) stats += ' · 비발동 평균 <b>' + (st.noSum / st.noCnt).toFixed(1) + '</b>';
+        html += '<div class="trial-head">' + (ti + 1) + '세트<span>' + stats + '</span></div>';
+        html += gridHtml(st, NUM);
+      });
+
       el.innerHTML = html;
       board.appendChild(el);
+      rows.push(agg);
     });
 
     if (rows.length) {
-      var ch = '<h2>SP별 요약</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>발동률</th><th>발동 평균</th><th>비발동 평균</th><th>차이</th></tr></thead><tbody>';
+      var ch = '<h2>SP별 요약 (두 세트 합산)</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>발동률</th><th>발동 평균</th><th>비발동 평균</th><th>차이</th></tr></thead><tbody>';
       rows.forEach(function (x) {
+        var boltAvg = x.bolts ? x.boltSum / x.bolts : null;
+        var noAvg = x.noCnt ? x.noSum / x.noCnt : null;
         var rate = x.filled ? (x.bolts / x.filled * 100) : null;
-        var extra = (x.bolts && x.hasBoltSum && x.noAvg !== null) ? (x.boltAvg - x.noAvg).toFixed(1) : '—';
-        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/100</td><td>' + x.bolts + '회</td><td>' + (rate !== null ? rate.toFixed(1) + '%' : '—') + '</td><td>' + (x.bolts && x.hasBoltSum ? x.boltAvg.toFixed(1) : '—') + '</td><td>' + (x.noAvg !== null ? x.noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
+        var extra = (boltAvg !== null && noAvg !== null) ? (boltAvg - noAvg).toFixed(1) : '—';
+        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/200</td><td>' + x.bolts + '회</td><td>' + (rate !== null ? rate.toFixed(1) + '%' : '—') + '</td><td>' + (boltAvg !== null ? boltAvg.toFixed(1) : '—') + '</td><td>' + (noAvg !== null ? noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
       });
       ch += '</tbody></table>';
       ch += '<div class="bnote">발동 평균 = 평타(물리) + 콜라이트닝 발동 데미지 합산 · 비발동 평균 = 평타(물리)만 · 차이 = 발동 평균 − 비발동 평균(콜라이트닝 발동 데미지)</div>';

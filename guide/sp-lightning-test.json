@@ -3670,6 +3670,10 @@
           "startHp": 258,
           "hits": [
             {
+              "hp": 258,
+              "bolt": false
+            },
+            {
               "hp": 256,
               "bolt": false
             },
@@ -4063,10 +4067,6 @@
             },
             {
               "hp": 44,
-              "bolt": false
-            },
-            {
-              "hp": 43,
               "bolt": false
             }
           ]
@@ -4480,10 +4480,6 @@
           "startHp": 258,
           "hits": [
             {
-              "hp": 258,
-              "bolt": false
-            },
-            {
               "hp": 257,
               "bolt": false
             },
@@ -4877,6 +4873,10 @@
             },
             {
               "hp": 23,
+              "bolt": false
+            },
+            {
+              "hp": 22,
               "bolt": false
             }
           ]

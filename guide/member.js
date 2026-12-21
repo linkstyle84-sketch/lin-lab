@@ -1201,7 +1201,7 @@
         if (!img.hasAttribute('data-img-i')) img.setAttribute('data-img-i', '0');
       }
     });
-    return String(wrap.innerHTML || '').trim().slice(0, 20000);
+    return String(wrap.innerHTML || '').trim().slice(0, 400000);
   }
 
   function normalizePostImages(list) {

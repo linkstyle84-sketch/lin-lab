@@ -388,7 +388,7 @@
         '<div class="wpop-line"><b>크기</b><span>' + (m.b == null ? '—' : m.b ? '큰 몬스터' : '작은 몬스터') + '</span></div>' +
         '<div class="wpop-line"><b>취약 속성</b><span>' + (weakBadges(m) || '—') + '</span></div>' +
         '<div class="wpop-line"><b>공격 마법 속성</b><span>' + (m.at ? esc(m.at) : '—') + '</span></div>' +
-        '<div class="wpop-line"><b>경험치</b><span>' + (m.e == null ? '—' : m.e.toLocaleString()) + '</span></div>' +
+        '<div class="wpop-line"><b>경험치</b><span>' + (m.e == null ? '—' : m.e.toLocaleString() + ' exp') + '</span></div>' +
         '<div class="wpop-line"><b>출현 지역</b><span class="pop-list">' + (m.r.length ? m.r.map(esc).join('<br>') : '—') + '</span></div>' +
         (m.ds ? '<p class="item-desc">' + esc(m.ds) + '</p>' : '') +
         '<h4 class="pop-h">드롭 아이템</h4>';

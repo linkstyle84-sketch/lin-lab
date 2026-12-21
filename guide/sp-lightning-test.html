@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>[임시] 흑장로 인형 콜라이트닝 SP 테스트 | 도건 린클 연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #0c0a08; --ink: #f6edd6; --muted: #cbb994; --gold: #e4c36a; --line: rgba(228, 195, 106, 0.28); --bolt: #8fd6ff; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%;
+      background: radial-gradient(900px 380px at 50% -60px, #3a2410 0%, transparent 62%), var(--bg);
+      color: var(--ink); font-family: "Noto Sans KR", sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    .wrap { width: min(1000px, calc(100% - 20px)); margin: 0 auto; padding: 24px 0 60px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; color: var(--gold); }
+    .desc { margin: 0 0 18px; font-size: 13px; line-height: 1.7; font-weight: 600; color: var(--muted); }
+    .desc b { color: var(--gold); }
+    .desc .b2 { color: var(--bolt); }
+    .sec { margin: 0 0 18px; padding: 14px 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    .sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+    .sec-head h2 { margin: 0; font-size: 19px; font-weight: 900; color: var(--gold); }
+    .stat { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .stat b { color: var(--ink); }
+    table.grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.grid td { border: 1px solid var(--line); padding: 0 2px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+    table.grid tr.hp-row td { height: 40px; font-size: clamp(10px, 1.7vw, 15px); font-weight: 800; position: relative; }
+    table.grid tr.dmg-row td { height: 24px; font-size: clamp(9px, 1.5vw, 12.5px); font-weight: 700; color: var(--muted); background: rgba(0, 0, 0, 0.28); border-top-color: rgba(228, 195, 106, 0.12); }
+    table.grid tr.dmg-row td.bolt { color: var(--bolt); }
+    td.hp.bolt { color: #cdeaff; background: rgba(143, 214, 255, 0.10); }
+    td.hp.empty { color: rgba(203, 185, 148, 0.30); }
+    .idx { position: absolute; left: 3px; top: 2px; font-size: 8px; font-weight: 600; color: rgba(203, 185, 148, 0.5); }
+    .bm { position: absolute; right: 3px; top: 1px; font-size: 11px; line-height: 1.2; }
+    .cmp { margin: 24px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    .cmp h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; color: var(--gold); }
+    table.cmp-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    table.cmp-t th, table.cmp-t td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
+    table.cmp-t th { color: var(--gold); font-weight: 800; font-size: 12px; }
+    table.cmp-t td { font-weight: 700; }
+    .foot { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .foot a { color: var(--gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>흑장로 인형 · 콜라이트닝 SP 테스트</h1>
+  <p class="desc">
+    SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회</b>씩, 가로 10칸 × 세로 10칸.<br>
+    위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.
+  </p>
+  <div id="board"></div>
+  <div id="compare"></div>
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+(function () {
+  var board = document.getElementById('board');
+  var compare = document.getElementById('compare');
+  var foot = document.getElementById('foot');
+  var NUM = 100;
+
+  function fmt(n) {
+    if (n === null || n === undefined || isNaN(n)) return '';
+    return Number(n).toLocaleString('ko-KR');
+  }
+
+  function render(data) {
+    var sections = (data && data.sections) || [];
+    var rows = [];
+    board.innerHTML = '';
+
+    sections.forEach(function (sec, si) {
+      var hits = sec.hits || [];
+      var dmgs = [];
+      var filled = 0, bolts = 0, boltSum = 0, noSum = 0, noCnt = 0;
+      for (var i = 0; i < NUM; i++) {
+        var cur = hits[i];
+        var prevHp = (i === 0) ? sec.startHp : (hits[i - 1] && hits[i - 1].hp != null ? hits[i - 1].hp : null);
+        var curHp = (cur && cur.hp != null) ? cur.hp : null;
+        var d = null;
+        if (curHp !== null) {
+          filled++;
+          if (prevHp !== null) d = prevHp - curHp;
+          if (cur && cur.bolt) { bolts++; if (d !== null) boltSum += d; }
+          else if (d !== null) { noSum += d; noCnt++; }
+        }
+        dmgs.push(d);
+      }
+      rows.push({ sp: sec.sp, filled: filled, bolts: bolts, boltAvg: bolts && boltSum ? boltSum / bolts : null, noAvg: noCnt ? noSum / noCnt : null, hasBoltSum: boltSum });
+
+      var el = document.createElement('section');
+      el.className = 'sec';
+      var stats = '기록 <b>' + filled + '</b>/' + NUM + ' · ⚡ <b>' + bolts + '</b>회';
+      if (bolts > 0 && boltSum) stats += ' · ⚡ 타격 평균 <b>' + (boltSum / bolts).toFixed(1) + '</b>';
+      if (noCnt > 0) stats += ' · 비발동 평균 <b>' + (noSum / noCnt).toFixed(1) + '</b>';
+
+      var html = '<div class="sec-head"><h2>SP ' + sec.sp + '</h2><div class="stat">' + stats + '</div></div>';
+      html += '<table class="grid"><tbody>';
+      for (var r = 0; r < 10; r++) {
+        html += '<tr class="hp-row">';
+        for (var c = 0; c < 10; c++) {
+          var i2 = r * 10 + c;
+          var h = hits[i2];
+          var has = h && h.hp != null;
+          var bolt = has && h.bolt;
+          var cls = 'hp' + (has ? '' : ' empty') + (bolt ? ' bolt' : '');
+          html += '<td class="' + cls + '"><span class="idx">' + (i2 + 1) + '</span>' + (bolt ? '<span class="bm">⚡</span>' : '') + (has ? fmt(h.hp) : '') + '</td>';
+        }
+        html += '</tr><tr class="dmg-row">';
+        for (var c2 = 0; c2 < 10; c2++) {
+          var i3 = r * 10 + c2;
+          var hv = hits[i3];
+          html += '<td class="' + (hv && hv.bolt ? 'bolt' : '') + '">' + (dmgs[i3] === null ? '' : fmt(dmgs[i3])) + '</td>';
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      el.innerHTML = html;
+      board.appendChild(el);
+    });
+
+    if (rows.length) {
+      var ch = '<h2>SP별 비교</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>⚡ 타격 평균</th><th>비발동 평균</th></tr></thead><tbody>';
+      rows.forEach(function (x) {
+        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/100</td><td>' + x.bolts + '회</td><td>' + (x.bolts && x.hasBoltSum ? x.boltAvg.toFixed(1) : '—') + '</td><td>' + (x.noAvg !== null ? x.noAvg.toFixed(1) : '—') + '</td></tr>';
+      });
+      ch += '</tbody></table>';
+      compare.innerHTML = ch;
+    }
+
+    foot.innerHTML = '임시 페이지 · 최종 갱신 ' + (data && data.updated ? data.updated : '') + ' · <a href="../">도건 린클 연구소 홈</a>';
+  }
+
+  fetch('sp-lightning-test.json?ts=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(render)
+    .catch(function () { board.textContent = '기록을 불러오지 못했습니다.'; });
+})();
+</script>
+</body>
+</html>

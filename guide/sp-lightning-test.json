@@ -1,6 +1,6 @@
 {
   "title": "흑장로 인형 콜라이트닝 SP 테스트",
-  "updated": "2026-12-21 20:50",
+  "updated": "2026-12-21 20:51",
   "note": "sections[].trials: SP별 100회 시도 3세트(총 300회). trials[].hits: 각 타격 뒤 남은 HP. bolt: 콜라이트닝 발동 여부. startHp: 첫 타격 전 HP.",
   "sections": [
     {
@@ -1667,7 +1667,64 @@
         },
         {
           "startHp": 258,
-          "hits": []
+          "hits": [
+            {
+              "hp": 256,
+              "bolt": false
+            },
+            {
+              "hp": 255,
+              "bolt": false
+            },
+            {
+              "hp": 254,
+              "bolt": false
+            },
+            {
+              "hp": 253,
+              "bolt": false
+            },
+            {
+              "hp": 251,
+              "bolt": false
+            },
+            {
+              "hp": 242,
+              "bolt": true
+            },
+            {
+              "hp": 241,
+              "bolt": false
+            },
+            {
+              "hp": 240,
+              "bolt": false
+            },
+            {
+              "hp": 238,
+              "bolt": false
+            },
+            {
+              "hp": 237,
+              "bolt": false
+            },
+            {
+              "hp": 236,
+              "bolt": false
+            },
+            {
+              "hp": 235,
+              "bolt": false
+            },
+            {
+              "hp": 234,
+              "bolt": false
+            },
+            {
+              "hp": 233,
+              "bolt": false
+            }
+          ]
         },
         {
           "startHp": 258,

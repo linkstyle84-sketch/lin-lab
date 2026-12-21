@@ -1,6 +1,6 @@
 {
   "title": "흑장로 인형 콜라이트닝 SP 테스트",
-  "updated": "2026-12-21 21:15",
+  "updated": "2026-12-21 21:16",
   "note": "sections[].trials: SP별 100회 시도 3세트(총 300회). trials[].hits: 각 타격 뒤 남은 HP. bolt: 콜라이트닝 발동 여부. startHp: 첫 타격 전 HP.",
   "sections": [
     {
@@ -820,267 +820,299 @@
           "startHp": 258,
           "hits": [
             {
-              "hp": 2,
+              "hp": 256,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 254,
               "bolt": false
             },
             {
-              "hp": 6,
+              "hp": 253,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 252,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 251,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 250,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 249,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 247,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 245,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 244,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 242,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 241,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 240,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 239,
               "bolt": false
             },
             {
-              "hp": 1,
+              "hp": 238,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 236,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 235,
               "bolt": false
             },
             {
-              "hp": 0,
+              "hp": 234,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 233,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 232,
               "bolt": false
             },
             {
-              "hp": 9,
+              "hp": 231,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 229,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 219,
+              "bolt": true
+            },
+            {
+              "hp": 217,
+              "bolt": false
+            },
+            {
+              "hp": 216,
+              "bolt": false
+            },
+            {
+              "hp": 214,
+              "bolt": false
+            },
+            {
+              "hp": 213,
+              "bolt": false
+            },
+            {
+              "hp": 204,
+              "bolt": true
+            },
+            {
+              "hp": 202,
+              "bolt": false
+            },
+            {
+              "hp": 200,
               "bolt": false
             },
             {
-              "hp": 7,
+              "hp": 199,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 198,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 197,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 195,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 193,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 191,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 189,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 187,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 185,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 184,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 183,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 181,
               "bolt": false
             },
             {
-              "hp": 1,
+              "hp": 179,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 178,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 177,
               "bolt": false
             },
             {
-              "hp": 0,
+              "hp": 176,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 175,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 173,
               "bolt": false
             },
             {
-              "hp": 9,
+              "hp": 171,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 170,
               "bolt": false
+            },
+            {
+              "hp": 158,
+              "bolt": true
             },
             {
-              "hp": 3,
+              "hp": 157,
               "bolt": false
             },
             {
-              "hp": 8,
+              "hp": 156,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 154,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 153,
               "bolt": false
             },
             {
-              "hp": 6,
+              "hp": 152,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 151,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 150,
               "bolt": false
             },
             {
-              "hp": 5,
+              "hp": 149,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 148,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 147,
               "bolt": false
             },
             {
-              "hp": 4,
+              "hp": 145,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 143,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 142,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 141,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 140,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 138,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 136,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 134,
               "bolt": false
             },
             {
-              "hp": 3,
+              "hp": 132,
               "bolt": false
             },
             {
-              "hp": 1,
+              "hp": 131,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 130,
               "bolt": false
             },
             {
-              "hp": 2,
+              "hp": 129,
               "bolt": false
             },
             {
-              "hp": 9,
+              "hp": 128,
               "bolt": false
             }
           ]

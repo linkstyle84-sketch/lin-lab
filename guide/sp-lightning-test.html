@@ -48,6 +48,12 @@
     table.cmp-t th, table.cmp-t td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
     table.cmp-t th { color: var(--gold); font-weight: 800; font-size: 12px; }
     table.cmp-t td { font-weight: 700; }
+    #conc { margin: 0 0 18px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    #conc h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; color: var(--gold); }
+    #conc ol { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.85; font-weight: 600; }
+    #conc li { margin: 0 0 4px; }
+    #conc b { color: var(--gold); }
+    #conc .cc { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.8; font-weight: 600; color: var(--muted); }
     .foot { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
     .foot a { color: var(--gold); text-decoration: none; }
   </style>
@@ -61,6 +67,17 @@
     맨 위 <b>SP별 요약</b>은 세 세트를 합친 시도 수·⚡ 발동 수·발동률·발동 뎀 + 미발동 뎀·비발동 평균·발동 뎀입니다.<br>
     <b>발동 뎀 + 미발동 뎀</b>은 평타(물리)에 콜라이트닝 발동 데미지가 합산된 값, <b>비발동 평균</b>은 평타(물리)만, <b>발동 뎀</b>은 그 빼기 값(콜라이트닝 발동 데미지)입니다.
   </p>
+  <div id="conc">
+    <h2>결론 (SP 0~3 각 300회 · 총 1,200회)</h2>
+    <ol>
+      <li><b>발동률</b> — SP0 9.3% · SP1 8.0% · SP2 9.0% · SP3 9.0%. 전부 9% 근처로 사실상 같습니다.</li>
+      <li><b>발동 타격 평균 데미지</b> — 8.93 · 8.33 · 7.89 · 8.56. 순서가 오르내리고 신뢰구간도 겹칩니다.</li>
+      <li><b>물리 평타 평균</b> — 1.48 · 1.49 · 1.47 · 1.45. SP와 무관하게 1.5 근처입니다.</li>
+      <li><b>콜라이트닝 순수 추가 데미지</b>(발동 타격 − 평타) — 7.45 · 6.84 · 6.42 · 7.11. SP를 올린다고 커지는 흐름이 없습니다. 회귀로 SP 1당 증가분을 계산하면 <b>−0.16</b>(95% 오차 ±0.32)으로 사실상 0입니다.</li>
+      <li><b>300회 누적 데미지</b> — 653 · 611 · 612 · 625, 회당 평균 2.18 · 2.04 · 2.04 · 2.08. 최대 차이 3% 안쪽입니다.</li>
+    </ol>
+    <p class="cc"><b>흑장로 인형 콜라이트닝은 SP에 영향받지 않는 것으로 보입니다.</b> SP 1당 1 이상 벌어졌다면 이 표본에서 드러났을 텐데 그런 흐름이 없습니다. 다만 발동 표본이 SP별 24~28회라 0.5 안쪽의 작은 차이는 구분할 수 없다는 점은 전제로 두어야 합니다.</p>
+  </div>
   <div id="summary"></div>
   <div id="board"></div>
   <p class="foot" id="foot"></p>

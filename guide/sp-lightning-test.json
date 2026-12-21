@@ -805,6 +805,14 @@
             {
               "hp": 21,
               "bolt": true
+            },
+            {
+              "hp": 20,
+              "bolt": false
+            },
+            {
+              "hp": 18,
+              "bolt": false
             }
           ]
         },

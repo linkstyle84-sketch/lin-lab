@@ -164,7 +164,7 @@
         var noAvg = x.noCnt ? x.noSum / x.noCnt : null;
         var rate = x.filled ? (x.bolts / x.filled * 100) : null;
         var extra = (boltAvg !== null && noAvg !== null) ? (boltAvg - noAvg).toFixed(1) : '—';
-        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/200</td><td>' + x.bolts + '회</td><td>' + (rate !== null ? rate.toFixed(1) + '%' : '—') + '</td><td>' + (boltAvg !== null ? boltAvg.toFixed(1) : '—') + '</td><td>' + (noAvg !== null ? noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
+        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '회</td><td>' + x.bolts + '회</td><td>' + (rate !== null ? rate.toFixed(1) + '%' : '—') + '</td><td>' + (boltAvg !== null ? boltAvg.toFixed(1) : '—') + '</td><td>' + (noAvg !== null ? noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
       });
       ch += '</tbody></table>';
       ch += '<div class="bnote">발동 뎀 + 미발동 뎀 = 발동 타격의 평타 + 콜라이트닝 데미지 · 비발동 평균 = 평타(물리)만 · 발동 뎀 = 발동 뎀 + 미발동 뎀 − 비발동 평균(콜라이트닝 발동 데미지)</div>';

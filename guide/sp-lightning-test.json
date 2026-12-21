@@ -2402,6 +2402,42 @@
             {
               "hp": 69,
               "bolt": true
+            },
+            {
+              "hp": 67,
+              "bolt": false
+            },
+            {
+              "hp": 66,
+              "bolt": false
+            },
+            {
+              "hp": 65,
+              "bolt": false
+            },
+            {
+              "hp": 63,
+              "bolt": false
+            },
+            {
+              "hp": 61,
+              "bolt": false
+            },
+            {
+              "hp": 60,
+              "bolt": false
+            },
+            {
+              "hp": 59,
+              "bolt": false
+            },
+            {
+              "hp": 57,
+              "bolt": false
+            },
+            {
+              "hp": 45,
+              "bolt": true
             }
           ]
         }

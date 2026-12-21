@@ -19,7 +19,7 @@
     { id: 'snowman', stage: 2, name: '눈사람', icon: 'dolls/snowman.png', fx: '근거리 대미지 +1, 명중 +1', dmg: 1, acc: 1, flicker: false, note: '' },
     { id: 'succubus', stage: 2, name: '서큐버스', icon: 'dolls/succubus.png', fx: '64초 MP+15', dmg: 0, acc: 0, flicker: true, note: '플리커 유지' },
     { id: 'kingbugbear', stage: 3, name: '킹 버그베어', icon: 'dolls/kingbugbear.png', fx: '근거리 대미지 +2, 명중 +2', dmg: 2, acc: 2, flicker: false, note: '' },
-    { id: 'elderblack', stage: 3, name: '흑장로', icon: 'dolls/elderblack.png', fx: '64초 MP+15 · 콜라이트닝 추타환산 +1', dmg: 1, acc: 0, flicker: true, note: '플리커 유지' }
+    { id: 'elderblack', stage: 3, name: '흑장로', icon: 'dolls/elderblack.png', fx: '64초 MP+15 · 콜라이트닝 추타환산 +0.7', dmg: 0.7, acc: 0, flicker: true, note: '플리커 유지' }
   ];
 
   var POUCHES = [
@@ -1311,7 +1311,7 @@
         subEl.innerHTML = '내 캐릭터를 불러오면 그 스펙으로 마법인형 효율을 비교할 수 있습니다.';
         cards.innerHTML = '<p class="dg-sim-foot">먼저 <b>내 캐릭터 불러오기</b>를 눌러 주세요.</p>';
         $('js-verdict').textContent = '';
-        $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +1로 환산합니다.';
+        $('js-foot').textContent = '플리커 유지 인형(서큐버스·흑장로)은 이동 시간에 촐+용+플 이속(+14.4%)과 재시전 모션을 반영합니다. 흑장로 콜라이트닝은 추타 +0.7로 환산합니다.';
         return;
       }
 
@@ -1387,7 +1387,7 @@
         fmt(rows[0].r.perHour, 1) + '마리/시) 입니다.';
       $('js-foot').textContent =
         mon.label + ' HP ' + mon.hp + ' / AC ' + mon.ac +
-        '. 서큐·흑장로는 플리커 상시(이속 +14.4%, 재시전 모션 포함). 흑장로 콜라이트닝은 추타 +1 환산. 선택한 인형만 비교됩니다.';
+        '. 서큐·흑장로는 플리커 상시(이속 +14.4%, 재시전 모션 포함). 흑장로 콜라이트닝은 추타 +0.7 환산. 선택한 인형만 비교됩니다.';
     }
 
     loadEngine().then(function (db) { dbCache = db; }).catch(function () {});

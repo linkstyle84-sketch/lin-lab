@@ -33,8 +33,8 @@
     },
     kingbugDmg: 2,
     kingbugAcc: 2,
-    /* 흑장로: 서큐와 동일하게 플리커 유지(64초 MP+15), 콜라이트닝 추타 환산 +1 */
-    elderDmg: 1,
+    /* 흑장로: 서큐와 동일하게 플리커 유지(64초 MP+15), 콜라이트닝 추타 환산 +0.7 */
+    elderDmg: 0.7,
     hp: 330,
     victimAc: -55,
     /* 명중 필요 사냥터(버땅 심연·그신 1층급) 대표 AC. 킹버그 명중+2 차이를 반영 */
@@ -463,7 +463,7 @@
         '<dl class="js-stats-b"></dl>' +
       '</section>' +
       '<section class="dg-sim-card js-card-c">' +
-        '<div class="dg-sim-card-head"><span class="dg-sim-no">3</span><div><b>촐+용+플 + 흑장로</b><small>MP+15/64초 · 콜라이트닝 추타환산 +1 · 플리커 상시</small></div><span class="dg-sim-badge js-badge-c"></span></div>' +
+        '<div class="dg-sim-card-head"><span class="dg-sim-no">3</span><div><b>촐+용+플 + 흑장로</b><small>MP+15/64초 · 콜라이트닝 추타환산 +0.7 · 플리커 상시</small></div><span class="dg-sim-badge js-badge-c"></span></div>' +
         '<dl class="js-stats-c"></dl>' +
       '</section>' +
     '</div>' +

@@ -224,11 +224,10 @@
       curGroup = '';
       curSub = '';
       this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      groupRow.hidden = !curTop;
-      groupRow.innerHTML = curTop ? '<button type="button" data-g="" class="on">ALL</button>' + GROUPS[curTop].map(function (g) { return '<button type="button" data-g="' + esc(g[0]) + '">' + esc(g[0]) + '</button>'; }).join('') : '';
-      subRow.hidden = true;
-      subRow.innerHTML = '';
+      buildGroups();
+      buildSubs();
       render();
+      syncUrl('push');
     });
     groupRow.addEventListener('click', function (e) {
       var b = e.target.closest('button');
@@ -236,11 +235,9 @@
       curGroup = b.dataset.g;
       curSub = '';
       this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      var g = GROUPS[curTop].filter(function (x) { return x[0] === curGroup; })[0];
-      var subs = g ? g[1] : [];
-      subRow.hidden = !subs.length;
-      subRow.innerHTML = subs.length ? '<button type="button" data-s="" class="on">ALL</button>' + subs.map(function (s) { return '<button type="button" data-s="' + esc(s[0]) + '">' + esc(s[1]) + '</button>'; }).join('') : '';
+      buildSubs();
       render();
+      syncUrl('push');
     });
     subRow.addEventListener('click', function (e) {
       var b = e.target.closest('button');
@@ -248,19 +245,91 @@
       curSub = b.dataset.s;
       this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
       render();
+      syncUrl('push');
     });
     sortTh.addEventListener('click', function () {
       dir = dir === 'up' ? 'down' : dir === 'down' ? '' : 'up';
       if (dir) sortTh.dataset.dir = dir; else delete sortTh.dataset.dir;
       render();
+      syncUrl('push');
     });
-    input.addEventListener('input', render);
+    input.addEventListener('input', function () { render(); syncUrl('replace'); });
     var general = document.getElementById('general'), boss = document.getElementById('boss');
-    general.addEventListener('change', render);
-    undead.addEventListener('change', render);
-    damage.addEventListener('change', render);
-    boss.addEventListener('change', render);
-    Object.keys(WCHK).forEach(function (k) { WCHK[k].addEventListener('change', render); });
+    function onFilterChange() { render(); syncUrl('push'); }
+    general.addEventListener('change', onFilterChange);
+    undead.addEventListener('change', onFilterChange);
+    damage.addEventListener('change', onFilterChange);
+    boss.addEventListener('change', onFilterChange);
+    Object.keys(WCHK).forEach(function (k) { WCHK[k].addEventListener('change', onFilterChange); });
+    var KIND_IDS = ['general', 'undead', 'damage', 'boss'];
+    var WEAK_ID = { fire: 'w-fire', water: 'w-water', wind: 'w-wind', earth: 'w-earth' };
+    var WEAK_IDS = ['fire', 'water', 'wind', 'earth'];
+    function buildGroups() {
+      var html = '';
+      if (curTop) {
+        html = '<button type="button" data-g=""' + (curGroup ? '' : ' class="on"') + '>ALL</button>' +
+          GROUPS[curTop].map(function (g) { return '<button type="button" data-g="' + esc(g[0]) + '"' + (g[0] === curGroup ? ' class="on"' : '') + '>' + esc(g[0]) + '</button>'; }).join('');
+      }
+      groupRow.innerHTML = html;
+      groupRow.hidden = !curTop;
+    }
+    function buildSubs() {
+      var g = curTop ? GROUPS[curTop].filter(function (x) { return x[0] === curGroup; })[0] : null;
+      var subs = g ? g[1] : [];
+      subRow.innerHTML = subs.length ? '<button type="button" data-s=""' + (curSub ? '' : ' class="on"') + '>ALL</button>' + subs.map(function (s) { return '<button type="button" data-s="' + esc(s[0]) + '"' + (s[0] === curSub ? ' class="on"' : '') + '>' + esc(s[1]) + '</button>'; }).join('') : '';
+      subRow.hidden = !subs.length;
+    }
+    function applyFromUrl() {
+      var p = new URLSearchParams(location.search);
+      var cat = p.get('cat') === 'field' ? '필드' : p.get('cat') === 'dungeon' ? '던전' : '';
+      var g = '', r = '';
+      if (cat) {
+        var gn = p.get('g') || '';
+        var grp = gn ? GROUPS[cat].filter(function (x) { return x[0] === gn; })[0] : null;
+        if (!gn && p.get('r')) { cat = ''; }
+        else if (gn && !grp) { cat = ''; }
+        else if (grp) {
+          g = gn;
+          var rn = p.get('r') || '';
+          if (rn && grp[1].some(function (s) { return s[0] === rn; })) r = rn;
+          else if (rn) { cat = ''; g = ''; }
+        }
+      }
+      curTop = cat; curGroup = g; curSub = r;
+      input.value = p.get('q') || '';
+      var ks = (p.get('k') || '').split(',');
+      KIND_IDS.forEach(function (id) { document.getElementById(id).checked = ks.indexOf(id) >= 0; });
+      var ws = (p.get('w') || '').split(',');
+      WEAK_IDS.forEach(function (id) { document.getElementById(WEAK_ID[id]).checked = ws.indexOf(id) >= 0; });
+      var so = p.get('sort');
+      dir = so === 'up' ? 'up' : so === 'down' ? 'down' : '';
+      if (dir) sortTh.dataset.dir = dir; else delete sortTh.dataset.dir;
+      document.querySelectorAll('#tops button').forEach(function (x) { x.classList.toggle('on', x.dataset.top === curTop); });
+      buildGroups();
+      buildSubs();
+      render();
+    }
+    function buildUrl() {
+      var p = new URLSearchParams();
+      if (curTop) p.set('cat', curTop === '필드' ? 'field' : 'dungeon');
+      if (curTop && curGroup) p.set('g', curGroup);
+      if (curTop && curGroup && curSub) p.set('r', curSub);
+      var q = input.value.trim();
+      if (q) p.set('q', q);
+      var ks = KIND_IDS.filter(function (id) { return document.getElementById(id).checked; });
+      if (ks.length) p.set('k', ks.join(','));
+      var ws = WEAK_IDS.filter(function (id) { return document.getElementById(WEAK_ID[id]).checked; });
+      if (ws.length) p.set('w', ws.join(','));
+      if (dir) p.set('sort', dir);
+      var s = p.toString();
+      return location.pathname + (s ? '?' + s : '') + location.hash;
+    }
+    function syncUrl(mode) {
+      var url = buildUrl();
+      if (url === location.pathname + location.search + location.hash) return;
+      if (mode === 'push') history.pushState(null, '', url); else history.replaceState(null, '', url);
+    }
+    window.addEventListener('popstate', applyFromUrl);
     rows.addEventListener('click', function (e) {
       var tr = e.target.closest('tr[data-k]');
       if (tr) openMon(tr.dataset.k);
@@ -334,7 +403,7 @@
       pop.hidden = false;
       pop.querySelector('.wpop-card').scrollTop = 0;
     }
-    render();
+    applyFromUrl();
     var params = new URLSearchParams(location.search);
     var mon0 = params.get('mon');
     var FROM = { weapon: 'items-weapon.html', armor: 'items-armor.html', accessory: 'items-accessory.html', etc: 'items-etc.html' };

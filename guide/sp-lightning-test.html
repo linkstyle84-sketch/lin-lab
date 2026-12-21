@@ -59,7 +59,7 @@
     SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회를 세 세트</b>(1·2·3세트) 씩, 모두 300회, 가로 10칸 × 세로 10칸.<br>
     위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.<br>
     맨 위 <b>SP별 요약</b>은 세 세트를 합친 시도 수·⚡ 발동 수·발동률·발동 뎀 + 미발동 뎀·비발동 평균·발동 뎀입니다.<br>
-    <b>발동 평균</b>은 평타(물리)에 콜라이트닝 발동 데미지가 합산된 값, <b>비발동 평균</b>은 평타(물리)만, <b>차이</b>는 그 빼기 값(콜라이트닝 발동 데미지)입니다.
+    <b>발동 뎀 + 미발동 뎀</b>은 평타(물리)에 콜라이트닝 발동 데미지가 합산된 값, <b>비발동 평균</b>은 평타(물리)만, <b>발동 뎀</b>은 그 빼기 값(콜라이트닝 발동 데미지)입니다.
   </p>
   <div id="summary"></div>
   <div id="board"></div>
@@ -146,7 +146,7 @@
         agg.boltDmgs = agg.boltDmgs.concat(st.boltDmgs);
 
         var stats = '시작 HP <b>' + fmt(st.startHp) + '</b> · 기록 <b>' + st.filled + '</b>/' + NUM + ' · ⚡ <b>' + st.bolts + '</b>회';
-        if (st.bolts > 0 && st.boltSum) stats += ' · ⚡ 평균 <b>' + (st.boltSum / st.bolts).toFixed(1) + '</b>';
+        if (st.bolts > 0 && st.boltSum) stats += ' · ⚡ 발동 뎀 + 미발동 뎀 <b>' + (st.boltSum / st.bolts).toFixed(1) + '</b>';
         if (st.noCnt > 0) stats += ' · 비발동 평균 <b>' + (st.noSum / st.noCnt).toFixed(1) + '</b>';
         html += '<div class="trial-head">' + (ti + 1) + '세트<span>' + stats + '</span></div>';
         html += gridHtml(st, NUM);

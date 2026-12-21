@@ -36,8 +36,11 @@
     td.hp.empty { color: rgba(203, 185, 148, 0.30); }
     .idx { position: absolute; left: 3px; top: 2px; font-size: 8px; font-weight: 600; color: rgba(203, 185, 148, 0.5); }
     .bm { position: absolute; right: 3px; top: 1px; font-size: 11px; line-height: 1.2; }
-    .cmp { margin: 24px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
-    .cmp h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; color: var(--gold); }
+    #summary { margin: 0 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    #summary h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; color: var(--gold); }
+    .bolts { margin: 10px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+    .bline { margin: 4px 0 0; }
+    .bline b { color: var(--bolt); }
     table.cmp-t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
     table.cmp-t th, table.cmp-t td { border: 1px solid var(--line); padding: 6px 4px; text-align: center; }
     table.cmp-t th { color: var(--gold); font-weight: 800; font-size: 12px; }
@@ -51,16 +54,17 @@
   <h1>흑장로 인형 · 콜라이트닝 SP 테스트</h1>
   <p class="desc">
     SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회</b>씩, 가로 10칸 × 세로 10칸.<br>
-    위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.
+    위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.<br>
+    맨 위 <b>SP별 요약</b>에 시도 수·⚡ 발동 수·평균이 나오고, ⚡ 추가분은 (⚡ 타격 평균 − 비발동 평균)입니다.
   </p>
+  <div id="summary"></div>
   <div id="board"></div>
-  <div id="compare"></div>
   <p class="foot" id="foot"></p>
 </div>
 <script>
 (function () {
   var board = document.getElementById('board');
-  var compare = document.getElementById('compare');
+  var summary = document.getElementById('summary');
   var foot = document.getElementById('foot');
   var NUM = 100;
 
@@ -91,7 +95,11 @@
         }
         dmgs.push(d);
       }
-      rows.push({ sp: sec.sp, filled: filled, bolts: bolts, boltAvg: bolts && boltSum ? boltSum / bolts : null, noAvg: noCnt ? noSum / noCnt : null, hasBoltSum: boltSum });
+      var boltHps = [];
+      for (var bi = 0; bi < NUM; bi++) {
+        if (hits[bi] && hits[bi].hp != null && hits[bi].bolt) boltHps.push(hits[bi].hp);
+      }
+      rows.push({ sp: sec.sp, filled: filled, bolts: bolts, boltAvg: bolts && boltSum ? boltSum / bolts : null, noAvg: noCnt ? noSum / noCnt : null, hasBoltSum: boltSum, boltHps: boltHps });
 
       var el = document.createElement('section');
       el.className = 'sec';
@@ -125,12 +133,18 @@
     });
 
     if (rows.length) {
-      var ch = '<h2>SP별 비교</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>⚡ 타격 평균</th><th>비발동 평균</th></tr></thead><tbody>';
+      var ch = '<h2>SP별 요약</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>⚡ 타격 평균</th><th>비발동 평균</th><th>⚡ 추가분</th></tr></thead><tbody>';
       rows.forEach(function (x) {
-        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/100</td><td>' + x.bolts + '회</td><td>' + (x.bolts && x.hasBoltSum ? x.boltAvg.toFixed(1) : '—') + '</td><td>' + (x.noAvg !== null ? x.noAvg.toFixed(1) : '—') + '</td></tr>';
+        var extra = (x.bolts && x.hasBoltSum && x.noAvg !== null) ? (x.boltAvg - x.noAvg).toFixed(1) : '—';
+        ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/100</td><td>' + x.bolts + '회</td><td>' + (x.bolts && x.hasBoltSum ? x.boltAvg.toFixed(1) : '—') + '</td><td>' + (x.noAvg !== null ? x.noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
       });
       ch += '</tbody></table>';
-      compare.innerHTML = ch;
+      ch += '<div class="bolts">';
+      rows.forEach(function (x) {
+        if (x.boltHps.length) ch += '<div class="bline"><b>SP ' + x.sp + ' ⚡</b> ' + x.boltHps.join(', ') + '</div>';
+      });
+      ch += '</div>';
+      summary.innerHTML = ch;
     }
 
     foot.innerHTML = '임시 페이지 · 최종 갱신 ' + (data && data.updated ? data.updated : '') + ' · <a href="../">도건 린클 연구소 홈</a>';

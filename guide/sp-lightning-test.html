@@ -58,7 +58,7 @@
   <p class="desc">
     SP 0 · SP 1 · SP 2 · SP 3 각 <b>100회를 세 세트</b>(1·2·3세트) 씩, 모두 300회, 가로 10칸 × 세로 10칸.<br>
     위 줄은 맞은 뒤 남은 HP, <span class="b2">⚡</span>는 콜라이트닝 발동 타격, 그 아래 줄은 바로 전 HP와의 차이(데미지)입니다.<br>
-    맨 위 <b>SP별 요약</b>은 세 세트를 합친 시도 수·⚡ 발동 수·발동률·발동 평균·비발동 평균·차이입니다.<br>
+    맨 위 <b>SP별 요약</b>은 세 세트를 합친 시도 수·⚡ 발동 수·발동률·발동 뎀 + 미발동 뎀·비발동 평균·발동 뎀입니다.<br>
     <b>발동 평균</b>은 평타(물리)에 콜라이트닝 발동 데미지가 합산된 값, <b>비발동 평균</b>은 평타(물리)만, <b>차이</b>는 그 빼기 값(콜라이트닝 발동 데미지)입니다.
   </p>
   <div id="summary"></div>
@@ -158,7 +158,7 @@
     });
 
     if (rows.length) {
-      var ch = '<h2>SP별 요약 (세 세트 합산)</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>발동률</th><th>발동 평균</th><th>비발동 평균</th><th>차이</th></tr></thead><tbody>';
+      var ch = '<h2>SP별 요약 (세 세트 합산)</h2><table class="cmp-t"><thead><tr><th>SP</th><th>시도</th><th>⚡ 발동</th><th>발동률</th><th>발동 뎀 + 미발동 뎀</th><th>비발동 평균</th><th>발동 뎀</th></tr></thead><tbody>';
       rows.forEach(function (x) {
         var boltAvg = x.bolts ? x.boltSum / x.bolts : null;
         var noAvg = x.noCnt ? x.noSum / x.noCnt : null;
@@ -167,7 +167,7 @@
         ch += '<tr><td>' + x.sp + '</td><td>' + x.filled + '/200</td><td>' + x.bolts + '회</td><td>' + (rate !== null ? rate.toFixed(1) + '%' : '—') + '</td><td>' + (boltAvg !== null ? boltAvg.toFixed(1) : '—') + '</td><td>' + (noAvg !== null ? noAvg.toFixed(1) : '—') + '</td><td>' + extra + '</td></tr>';
       });
       ch += '</tbody></table>';
-      ch += '<div class="bnote">발동 평균 = 평타(물리) + 콜라이트닝 발동 데미지 합산 · 비발동 평균 = 평타(물리)만 · 차이 = 발동 평균 − 비발동 평균(콜라이트닝 발동 데미지)</div>';
+      ch += '<div class="bnote">발동 뎀 + 미발동 뎀 = 발동 타격의 평타 + 콜라이트닝 데미지 · 비발동 평균 = 평타(물리)만 · 발동 뎀 = 발동 뎀 + 미발동 뎀 − 비발동 평균(콜라이트닝 발동 데미지)</div>';
       ch += '<div class="bolts">';
       rows.forEach(function (x) {
         if (x.boltDmgs.length) ch += '<div class="bline"><b>SP ' + x.sp + ' ⚡ 발동 데미지</b> ' + x.boltDmgs.join(', ') + '</div>';

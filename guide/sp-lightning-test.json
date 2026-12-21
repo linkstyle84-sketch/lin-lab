@@ -1,6 +1,6 @@
 {
   "title": "흑장로 인형 콜라이트닝 SP 테스트",
-  "updated": "2026-12-21 21:12",
+  "updated": "2026-12-21 21:13",
   "note": "sections[].trials: SP별 100회 시도 3세트(총 300회). trials[].hits: 각 타격 뒤 남은 HP. bolt: 콜라이트닝 발동 여부. startHp: 첫 타격 전 HP.",
   "sections": [
     {
@@ -716,6 +716,94 @@
             },
             {
               "hp": 79,
+              "bolt": true
+            },
+            {
+              "hp": 78,
+              "bolt": false
+            },
+            {
+              "hp": 76,
+              "bolt": false
+            },
+            {
+              "hp": 75,
+              "bolt": false
+            },
+            {
+              "hp": 73,
+              "bolt": false
+            },
+            {
+              "hp": 62,
+              "bolt": true
+            },
+            {
+              "hp": 61,
+              "bolt": false
+            },
+            {
+              "hp": 60,
+              "bolt": false
+            },
+            {
+              "hp": 58,
+              "bolt": false
+            },
+            {
+              "hp": 56,
+              "bolt": false
+            },
+            {
+              "hp": 54,
+              "bolt": false
+            },
+            {
+              "hp": 53,
+              "bolt": false
+            },
+            {
+              "hp": 51,
+              "bolt": false
+            },
+            {
+              "hp": 50,
+              "bolt": false
+            },
+            {
+              "hp": 49,
+              "bolt": false
+            },
+            {
+              "hp": 48,
+              "bolt": false
+            },
+            {
+              "hp": 46,
+              "bolt": false
+            },
+            {
+              "hp": 37,
+              "bolt": true
+            },
+            {
+              "hp": 35,
+              "bolt": false
+            },
+            {
+              "hp": 33,
+              "bolt": false
+            },
+            {
+              "hp": 32,
+              "bolt": false
+            },
+            {
+              "hp": 30,
+              "bolt": false
+            },
+            {
+              "hp": 21,
               "bolt": true
             }
           ]

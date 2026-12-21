@@ -105,7 +105,7 @@
 
       var el = document.createElement('section');
       el.className = 'sec';
-      var stats = '기록 <b>' + filled + '</b>/' + NUM + ' · ⚡ <b>' + bolts + '</b>회';
+      var stats = '시작 HP <b>' + fmt(sec.startHp) + '</b> · 기록 <b>' + filled + '</b>/' + NUM + ' · ⚡ <b>' + bolts + '</b>회';
       if (bolts > 0 && boltSum) stats += ' · ⚡ 타격 평균 <b>' + (boltSum / bolts).toFixed(1) + '</b>';
       if (noCnt > 0) stats += ' · 비발동 평균 <b>' + (noSum / noCnt).toFixed(1) + '</b>';
 

@@ -76,6 +76,11 @@ def fix_body(body, pid8, base):
             return tag[:-1] + ' src="%simg/7b729460-%s.png">' % (base, m.group(1))
         body = re.sub(r'<img[^>]*data-img-i="(\d+)"[^>]*>', inline_repl, body)
     body = re.sub(r'src="(?:/guide/)?dolls/', 'src="/guide/dolls/', body)
+    if pid8 in ('f0e0d7dc', 'd843df1f', '09683242'):
+        # 에디터에서 복사한 어두운 배경색은 게시판 배경과 같은 색이라 안 보이지만 정적 페이지에서는 검은 띄가 된다
+        body = body.replace(' background-color: rgb(12, 10, 8);', '')
+        body = body.replace('background-color: rgb(12, 10, 8);', '')
+        body = body.replace(' style=""', '')
     if 'dg-report' not in body:
         body = '<div class="dg-report">' + body + '</div>'
     return body

@@ -114,6 +114,25 @@
     table.tb.raw-tb { min-width: 300px; }
     .raw-tb td.vals { text-align: left; white-space: normal; word-break: keep-all; line-height: 1.75; }
     .raw-tb td.vals .v { white-space: nowrap; }
+    table.tb.raw84-tb { min-width: 300px; }
+    .raw84-tb td { padding: 5px 8px; }
+    @media (max-width: 520px) {
+      .raw84-tb td { padding: 5px 6px; }
+      .raw84-tb tr.hd td.nm { max-width: 110px; white-space: normal; word-break: keep-all; line-height: 1.35; }
+    }
+    .char-box { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 10px 16px; align-items: start; margin-top: 8px; }
+    .char-kv { margin: 0; display: grid; gap: 4px; font-size: 13px; line-height: 1.55; }
+    .char-kv > div { display: flex; gap: 8px; padding: 4px 9px; border: 1px solid rgba(228, 195, 106, 0.14); border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
+    .char-kv dt { flex: none; min-width: 92px; color: var(--gold); font-weight: 800; }
+    .char-kv dd { margin: 0; min-width: 0; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .char-shot { margin: 0; }
+    @media (max-width: 640px) { .char-shot { width: 100%; } }
+    .char-shot img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .char-shot figcaption { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+    @media (max-width: 640px) {
+      .char-box { grid-template-columns: minmax(0, 1fr); }
+      .char-shot { max-width: 340px; margin: 0 auto; }
+    }
     .price-tb td { padding: 9px 12px; }
     .price-tb .pv { color: var(--gold); font-size: 14.5px; font-weight: 800; }
     .price-tb .pw { color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -134,7 +153,7 @@
     <ul>
       <li><a href="#s1">1. 몬스터 3종 개요</a></li>
       <li><a href="#s2">2. 경험치 실측</a></li>
-      <li><a href="#s3">3. 타격 수와 AC</a></li>
+      <li><a href="#s3">3. 몬스터 처치 유효타격수 + Miss, 몬스터 추정 AC</a></li>
       <li><a href="#s4">4. 밀집도·출현 빈도</a></li>
       <li><a href="#s5">5. 정리</a></li>
     </ul>
@@ -217,32 +236,37 @@
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
             <td>몬스터</td>
             <td>잡은 마리 수</td>
-            <td>경험치 증가분</td>
             <td>마리당 exp(최소~최대)</td>
+            <td>마리당 환산 경험치(최소~최대)</td>
+            <td>환산 합계</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
             <td align="center">20</td>
-            <td align="center">0.1114%</td>
             <td align="center">0.0055 ~ 0.0059%</td>
+            <td align="center">약 2,297 ~ 2,464</td>
+            <td align="center">약 46,525</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
             <td align="center">20</td>
-            <td align="center">0.1156%</td>
             <td align="center">0.0055 ~ 0.0060%</td>
+            <td align="center">약 2,297 ~ 2,506</td>
+            <td align="center">약 48,279</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
             <td align="center">20</td>
-            <td align="center">0.1185%</td>
             <td align="center">0.0055 ~ 0.0060%</td>
+            <td align="center">약 2,297 ~ 2,506</td>
+            <td align="center">약 49,490</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p class="note" style="margin-top:10px"><b>특이사항</b> — 이 사냥터는 같은 몬스터라도 경험치가 고정되어 있지 않고, 잡을 때마다 최소~최대 사이에서 달라집니다. 위 수치는 경험치 표시를 0.0001% 단위로 읽은 값이라 실제 폭은 이보다 넓을 수 있습니다.</p>
     <p class="note" style="margin-top:8px">* 47레벨 기준. 몬스터별로 20마리씩 모든 구간의 경험치 증가분을 합산해 최소~최대만 적었습니다(마리당 평균: 검사 0.00557% · 궁수 0.00578% · 마법사 0.00592%). 경험치 표시가 0.0001% 단위라 그 아래 폭은 읽을 수 없고, 20마리 표본이라 실제 범위는 더 넓을 수 있습니다.</p>
+    <p class="note" style="margin-top:6px">* 환산 합계 = 마리별 경험치 증가분 합 × 41,764,114 (1% = 417,641.14). 마리당 환산 = 마리당 exp(최소~최대) × 417,641.14. 47 → 48 필요 경험치 <b>41,764,114</b> 기준이고, 기준값은 <a href="/guide/article/level-exp-table.html">리니지 클래식 레벨별 경험치 테이블</a>에서 가져왔습니다.</p>
     <p class="note" style="margin-top:12px"><b>실측 원자료</b> — 몬스터별 20마리씩, 총 60마리의 마리당 경험치(%)입니다.</p>
     <div class="tbl-wrap">
       <table class="tb raw-tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
@@ -268,44 +292,6 @@
     </div>
     <p class="note" style="margin-top:8px">* 구간 기록: 1차 0.3863% → 0.5251%(24마리) · 2차 0.7972% → 0.9624%(29마리) · 3차 0.9624% → 0.0264%(7마리, 자릿넘김). 3차 마법사는 0.99xx% → 1.0xxx% 자릿넘김 구간이라 앞뒤 시작·끝값을 따로 받아 계산했고(마지막 1마리 0.0204% → 0.0264%), 1차 궁수 10마리 중 1마리(0.5136% 구간)는 종류 표시가 없어 궁수로 묶었습니다.</p>
 
-    <h3>환산 경험치 — 47레벨 기준(% × 417,641.14)</h3>
-    <p class="note">2번 표의 경험치 증가분을 실제 경험치로 환산한 값입니다. 47 → 48 필요 경험치 <b>41,764,114</b>(1% = <b>417,641.14</b>)를 기준으로 계산했습니다. 기준값은 <a href="/guide/article/level-exp-table.html">리니지 클래식 레벨별 경험치 테이블</a>에서 가져왔습니다.</p>
-    <div class="tbl-wrap">
-      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
-        <tbody>
-          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
-            <td>몬스터</td>
-            <td>잡은 마리 수</td>
-            <td>경험치 증가분</td>
-            <td>환산 합계</td>
-            <td>마리당 환산 경험치</td>
-          </tr>
-          <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
-            <td align="center">20</td>
-            <td align="center">0.1114%</td>
-            <td align="center">약 46,525</td>
-            <td align="center">약 2,326</td>
-          </tr>
-          <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
-            <td align="center">20</td>
-            <td align="center">0.1156%</td>
-            <td align="center">약 48,279</td>
-            <td align="center">약 2,414</td>
-          </tr>
-          <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
-            <td align="center">20</td>
-            <td align="center">0.1185%</td>
-            <td align="center">약 49,490</td>
-            <td align="center">약 2,475</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note" style="margin-top:8px">* 환산 합계 = 경험치 증가분 × 417,641.14, 마리당 값 = 합계 ÷ 마리 수(반올림).</p>
-
     <h3>타르곤 습지와 그림자 신전: 심연·오만의 탑 경험치 비교</h3>
     <p class="note">타르곤 습지 3종의 <b>환산</b> 마리당 경험치와 그림자 신전: 심연 4종의 <b>실측</b> 경험치, 오만의 탑 31~40층 3종의 경험치를 나란히 놓았습니다. 타르곤 습지는 47 → 48 필요 경험치 <b>41,764,114</b>(1% = 417,641.14) 기준으로 환산했고, 그림자 신전: 심연과 오만의 탑 31~40층은 46 → 47 필요 경험치 <b>40,020,732</b>(1% = 400,207.32, 1칸 = 40.0207) 기준으로 잰 실측값입니다.</p>
     <div class="tbl-wrap">
@@ -322,21 +308,21 @@
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
             <td align="center">타르곤 습지</td>
             <td align="center">48</td>
-            <td align="center">약 2,326</td>
+            <td align="center">약 2,297 ~ 2,464</td>
             <td align="center">환산 · 2026-12-22</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
             <td align="center">타르곤 습지</td>
             <td align="center">49</td>
-            <td align="center">약 2,414</td>
+            <td align="center">약 2,297 ~ 2,506</td>
             <td align="center">환산 · 2026-12-22</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
             <td align="center">타르곤 습지</td>
             <td align="center">50</td>
-            <td align="center">약 2,475</td>
+            <td align="center">약 2,297 ~ 2,506</td>
             <td align="center">환산 · 2026-12-22</td>
           </tr>
           <tr style="font-size:13px">
@@ -396,53 +382,207 @@
   </section>
 
   <section class="sec" id="s3">
-    <h2>3. 타격 수와 AC</h2>
-    <p class="note">몬스터 한 마리를 잡을 때까지 친 횟수입니다. 유효 타격과 미스 횟수를 마리마다 기록해 합계와 마리당 평균을 냈습니다.</p>
+    <h2>3. 몬스터 처치 유효타격수 + Miss, 몬스터 추정 AC</h2>
+    <p class="note">몬스터 한 마리를 잡을 때까지 유효 타격과 Miss가 각각 몇 번 나왔는지 마리마다 따로 적었습니다. 그 값으로 마리별 표와 종합 표를 만들었습니다.</p>
+    <h3>내 캐릭터 장비·버프</h3>
+    <div class="char-box">
+      <dl class="char-kv">
+        <div><dt>레벨 · 클래스</dt><dd>47 · 도적</dd></div>
+        <div><dt>총 명중</dt><dd>+98</dd></div>
+        <div><dt>작은 대상 대미지</dt><dd>33 ~ 36</dd></div>
+        <div><dt>큰 대상 대미지</dt><dd>33 ~ 35</dd></div>
+        <div><dt>언데드 작은 대상</dt><dd>34 ~ 55</dd></div>
+        <div><dt>합계 추타</dt><dd>+32</dd></div>
+        <div><dt>합계 AC</dt><dd>-82</dd></div>
+        <div><dt>리덕션</dt><dd>+1</dd></div>
+        <div><dt>MR · ER</dt><dd>24% · 16</dd></div>
+        <div><dt>STR · DEX</dt><dd>27 · 16</dd></div>
+        <div><dt>HP · MP</dt><dd>470 · 237</dd></div>
+        <div><dt>장비</dt><dd>+9 요정족 단검(주무기) / +7 요정족 단검(보조 · 쌍단검) / +7 수정 갑옷 / +7 마법의 투구(힘) / +7 보호 망토 / +7 티셔츠 / +7 강철 장갑 / +7 강철 부츠 / 해골 목걸이 / 수호의 반지 / 완력의 반지 / 불 정령의 벨트 (방패 없음)</dd></div>
+        <div><dt>변신 · 인형</dt><dd>Lv1 샤르나 · 흑장로</dd></div>
+        <div><dt>버프 22개</dt><dd>스탯 상승 · 듀얼 대거 · 플리커 스텝 · 베일 · 스틸 · 인챈트 마이티 · 인챈트 덱스터리티 · 블레스 웨폰 · 브레스 오브 파이어 · 블레스 오브 어스 · 글로잉 오라 · 브레이브 오라 · 전투 강화 주문서 · 따뜻한 붕어빵 · 따뜻한 군고구마 · 청명한 아덴의 기운 · 구독 · 보안서비스 · 신성한 오만의 유산 · 신성한 아덴의 유산 · 실드 · 블레스드 아머</dd></div>
+      </dl>
+      <figure class="char-shot">
+        <img src="img/targon-char-buffs.png" alt="내 캐릭터 장비창과 버프 — 47레벨 도적, 총 명중 +98, 합계 AC -82" width="634" height="799" decoding="async">
+        <figcaption>내 캐릭터 장비·버프</figcaption>
+      </figure>
+    </div>
+    <h3>실측 원자료 — 마리별 유효 타격수·Miss</h3>
+    <p class="note">2026-12-22 09:37~10:04 측정. 마리마다 유효 타격수와 Miss를 각각 적었습니다. 총 84마리(검사 26 · 궁수 36 · 마법사 22).</p>
+    <div class="tbl-wrap">
+      <table class="tb raw84-tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
+            <td>처치 번호</td>
+            <td>유효 타격수</td>
+            <td>Miss</td>
+          </tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">1</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">2</td><td align="center">17</td><td align="center">4</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">3</td><td align="center">14</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">4</td><td align="center">14</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">5</td><td align="center">16</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">6</td><td align="center">14</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">7</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">8</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">9</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">10</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">11</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">12</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">13</td><td align="center">16</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">14</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">15</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">16</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">17</td><td align="center">14</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">18</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">19</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">20</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">21</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">22</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">23</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">24</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">25</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td><td align="center">26</td><td align="center">15</td><td align="center">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tb raw84-tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
+            <td>처치 번호</td>
+            <td>유효 타격수</td>
+            <td>Miss</td>
+          </tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">1</td><td align="center">16</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">2</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">3</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">4</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">5</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">6</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">7</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">8</td><td align="center">16</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">9</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">10</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">11</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">12</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">13</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">14</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">15</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">16</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">17</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">18</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">19</td><td align="center">16</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">20</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">21</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">22</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">23</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">24</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">25</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">26</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">27</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">28</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">29</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">30</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">31</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">32</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">33</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">34</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">35</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td><td align="center">36</td><td align="center">16</td><td align="center">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tb raw84-tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
+            <td>처치 번호</td>
+            <td>유효 타격수</td>
+            <td>Miss</td>
+          </tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">1</td><td align="center">15</td><td align="center">2</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">2</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">3</td><td align="center">16</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">4</td><td align="center">16</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">5</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">6</td><td align="center">15</td><td align="center">1</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">7</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">8</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">9</td><td align="center">15</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">10</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">11</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">12</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">13</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">14</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">15</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">16</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">17</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">18</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">19</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">20</td><td align="center">16</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">21</td><td align="center">17</td><td align="center">0</td></tr>
+          <tr style="font-size:13px"><td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td><td align="center">22</td><td align="center">17</td><td align="center">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>종합 표</h3>
     <div class="tbl-wrap">
       <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
         <tbody>
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
             <td>몬스터</td>
-            <td>측정 마리 수</td>
-            <td>유효 타격 합계</td>
-            <td>마리당 평균 유효 타격</td>
+            <td>처치수</td>
+            <td>유효타격 합계</td>
             <td>미스 합계</td>
-            <td>마리당 평균 미스</td>
+            <td>평균 유효타격</td>
+            <td>평균 미스</td>
+            <td>명중률</td>
+            <td>몬스터 추정 HP</td>
+            <td>몬스터 추정AC</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
             <td align="center">26</td>
             <td align="center">392</td>
-            <td align="center">15.08</td>
             <td align="center">15</td>
+            <td align="center">15.08</td>
             <td align="center">0.58</td>
+            <td align="center">96.31%</td>
+            <td align="center">약 520</td>
+            <td align="center" class="ph">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
             <td align="center">36</td>
             <td align="center">557</td>
-            <td align="center">15.47</td>
             <td align="center">19</td>
+            <td align="center">15.47</td>
             <td align="center">0.53</td>
+            <td align="center">96.70%</td>
+            <td align="center">약 534</td>
+            <td align="center" class="ph">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
             <td align="center">22</td>
             <td align="center">356</td>
-            <td align="center">16.18</td>
             <td align="center">6</td>
+            <td align="center">16.18</td>
             <td align="center">0.27</td>
+            <td align="center">98.34%</td>
+            <td align="center">약 558</td>
+            <td align="center" class="ph">—</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="note" style="margin-top:8px">2026-12-22 측정, 마리당 유효 타격·미스 횟수를 그대로 기록.</p>
-    <p class="note" style="margin-top:12px"><b>실측 원자료</b> — 전체: 총 84마리, 유효 타격 합계 1,305, 미스 합계 40.</p>
-    <ul class="note" style="margin:4px 0 0; padding-left:18px; line-height:1.75">
-      <li>검사(26): 유효 15 / 17 / 14 / 14 / 16 / 14 / 15 / 15 / 15 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 14 / 15 / 16 / 16 / 15 / 15 / 15 / 15 / 15 / 15 — 미스 1 / 4 / 1 / 0 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 1 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
-      <li>궁수(36): 유효 16 / 15 / 15 / 15 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 15 / 16 / 15 / 16 / 16 / 16 / 15 / 16 / 15 / 15 / 16 / 16 / 15 / 16 / 16 / 17 / 16 / 15 / 15 / 16 / 16 — 미스 2 / 0 / 1 / 0 / 1 / 2 / 1 / 2 / 2 / 1 / 0 / 0 / 2 / 2 / 0 / 2 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
-      <li>마법사(22): 유효 15 / 15 / 16 / 16 / 16 / 15 / 16 / 15 / 15 / 17 / 16 / 16 / 16 / 17 / 17 / 17 / 17 / 17 / 17 / 16 / 17 / 17 — 미스 2 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
-    </ul>
+    <p class="note" style="margin-top:8px">* 명중률 = 유효타격 합계 ÷ (유효타격 합계 + Miss 합계), 소수 둘째 자리까지 반올림.<br>
+    * 몬스터 추정 HP = 평균대미지 × 평균 유효타격. 평균대미지는 작은 대상 대미지 33~36의 평균 <b>34.5</b>를 썼고, 백 단위에서 반올림했습니다.<br>
+    * 몬스터 추정AC는 무기 DPS 측정기에서 확인한 값을 받은 뒤 입력합니다.</p>
   </section>
 
   <section class="sec" id="s4">
@@ -456,7 +596,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 11:55 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 11:49 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 <script src="db-stack.js?v=20261222c"></script>
 <script>

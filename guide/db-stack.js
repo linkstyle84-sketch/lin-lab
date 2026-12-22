@@ -98,6 +98,18 @@ function srcHtml(name, noSet) {
   if (!s.m && !s.c && !s.q && !s.u && !s.cbtn) h += '<p class="wpop-note">공식 사전에 몬스터 드롭·제작 정보가 없는 아이템입니다. (퀘스트·상점·이벤트 등)</p>';
   return h;
 }
+/* 같은 팝업에서 '출처(공식 사전)' 줄을 빼고 보여 줄 때 쓰는 변형 (측정판·연구일지 글 공용).
+   페이지에서 window.srcHtml = srcHtmlNoSource 로 바꿔 끼운다. */
+var srcHtmlBase = srcHtml;
+function srcHtmlNoSource(name, noSet) {
+  var box = document.createElement('div');
+  box.innerHTML = srcHtmlBase(name, noSet);
+  box.querySelectorAll('.wpop-line').forEach(function (el) {
+    var b = el.firstElementChild;
+    if (b && b.tagName === 'B' && b.textContent.trim() === '출처') el.remove();
+  });
+  return box.innerHTML;
+}
 (function () {
   var stack = [];
   var CLS = { 군주: 'lord', 기사: 'knight', 요정: 'elf', 마법사: 'mage' };

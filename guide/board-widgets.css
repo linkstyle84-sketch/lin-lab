@@ -1243,3 +1243,80 @@ span.dg-doll-art { background: #1a1510; }
 @media (max-width: 640px) {
   .dg-doll-cards { grid-template-columns: 1fr; }
 }
+
+/* ---------- 연구일지 글: 아이템 팝업 버튼과 공용 팝업(db-stack.js) ----------
+   측정판(targon-swamp-test.html)과 같은 모양·색. .it 버튼은 .dg-report 안에서만 적용한다. */
+.dg-report .it {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px 2px 4px;
+  border: 1px solid var(--line, rgba(228, 195, 106, 0.28));
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.dg-report button.it { cursor: pointer; }
+.dg-report button.it:hover,
+.dg-report button.it:focus-visible { border-color: var(--gold, #e4c36a); color: var(--gold, #e4c36a); }
+.dg-report .it.hot { color: #ff6b6b; }
+.dg-report .it.purp { color: #b197fc; }
+
+/* 공용 아이템 팝업 (측정판 인라인 CSS와 같은 규칙) */
+.wpop[hidden] { display: none; }
+.wpop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: rgba(0, 0, 0, 0.66); }
+.wpop-card { width: min(560px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; padding: 22px 22px 18px; border-radius: 16px; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); background: #16110d; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+.wpop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.wpop-icon { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.wpop-head h3 { margin: 0; font-size: 22px; font-weight: 900; }
+.wpop-sub { margin: 2px 0 0; color: var(--muted, #cbb994); font-size: 13px; font-weight: 800; }
+.wpop-x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted, #cbb994); font: inherit; font-size: 20px; font-weight: 900; cursor: pointer; }
+.wpop-x:hover { color: var(--ink, #f6edd6); }
+.wpop-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 8px; font-weight: 800; }
+.wpop-line b { color: var(--gold, #e4c36a); font-weight: 900; }
+.wpop-line > b { min-width: 72px; }
+.wpop-note { margin: 8px 0 0; color: var(--muted, #cbb994); font-size: 13px; font-weight: 800; }
+.pop-h { margin: 14px 0 8px; padding-top: 12px; border-top: 1px solid var(--line, rgba(228, 195, 106, 0.28)); color: var(--gold, #e4c36a); font-size: 15px; font-weight: 900; }
+.pop-list { line-height: 1.6; }
+.more { color: var(--muted, #cbb994); font-size: 0.88em; }
+.chips { display: flex; flex: 1; flex-wrap: wrap; gap: 4px; }
+.chip { padding: 2px 8px; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); border-radius: 8px; font-size: 13px; }
+.drop-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; background: #120e0b; color: var(--ink, #f6edd6); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.drop-chip img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
+.drop-chip .mon-ico { margin-right: 2px; }
+.drop-chip:hover { border-color: var(--gold, #e4c36a); color: var(--gold, #e4c36a); }
+a.drop-chip { text-decoration: none; }
+.item-desc { margin: 8px 0; color: var(--muted, #cbb994); font-size: 13px; font-weight: 800; white-space: pre-line; }
+.craft-link { color: #8ec5ff; font-weight: 900; text-decoration: none; }
+.craft-link:hover { text-decoration: underline; }
+.mat-list, .npc-list { margin: 0; padding: 0; list-style: none; }
+.mat-list li, .npc-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-weight: 800; }
+.mat-list img { width: 32px; height: 32px; image-rendering: pixelated; }
+.mat-list li > b { margin-left: auto; color: var(--gold, #e4c36a); }
+.npc-list li b { min-width: 64px; color: var(--ink, #f6edd6); }
+.src-craft { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); border-radius: 8px; background: rgba(18, 14, 11, 0.6); }
+.src-craft-h { margin: 0 0 6px; font-weight: 800; }
+.src-craft-h > b, .src-npc > b { margin-right: 6px; color: var(--gold, #e4c36a); }
+.src-npc { margin: 6px 0 0; font-size: 13px; font-weight: 800; line-height: 1.6; }
+.cls-grid { display: inline-flex; gap: 3px; vertical-align: middle; }
+.cls-grid img { display: block; width: 20px; height: 20px; }
+.set-box { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); border-radius: 10px; background: #120e0b; }
+.set-title { margin: 0 0 8px; color: #8fd18f; font-weight: 900; }
+.set-items { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.set-item { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); border-radius: 8px; background: transparent; color: var(--ink, #f6edd6); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.set-item img { width: 24px; height: 24px; }
+.set-item:hover, .set-item.on { border-color: var(--gold, #e4c36a); color: var(--gold, #e4c36a); }
+.set-bonus { margin: 0; font-weight: 800; }
+.set-bonus b { margin-right: 6px; color: var(--gold, #e4c36a); }
+.craft-mat-row { margin: 0 0 10px; }
+.craft-mat-btn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px; border: 1px solid var(--gold, #e4c36a); border-radius: 10px; background: rgba(228, 195, 106, 0.18); color: var(--gold, #e4c36a); font: inherit; font-size: 14px; font-weight: 900; line-height: 1.3; text-decoration: none; cursor: pointer; }
+.craft-mat-btn:hover { background: var(--gold, #e4c36a); color: #120e0b; }
+.stack-pop { background: rgba(0, 0, 0, 0.28); }
+.stack-pop .wpop-card { max-height: calc(100vh - 80px); border-color: rgba(228, 195, 106, 0.55); box-shadow: -8px -8px 24px rgba(0, 0, 0, 0.55), 0 24px 60px rgba(0, 0, 0, 0.7); animation: stack-in 0.16s ease-out; }
+@keyframes stack-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+.mon-ico { display: inline-block; flex: none; margin-right: 6px; border-radius: 5px; background-color: #120e0b; background-repeat: no-repeat; vertical-align: middle; image-rendering: pixelated; }
+.mon-ico-lg { margin-right: 0; border: 1px solid var(--line, rgba(228, 195, 106, 0.28)); }

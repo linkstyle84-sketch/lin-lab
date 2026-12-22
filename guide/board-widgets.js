@@ -4,8 +4,29 @@
   var widgets = {};
   var savedState = {};
 
+  /* 게시글 본문에 아이템·몬스터 이름 버튼([data-stack-item], [data-stack-mon])이 있으면
+     측정판과 같은 공용 팝업(db-stack.js)을 그 글에서만 불러온다.
+     팝업의 '출처(공식 사전)' 줄은 측정판과 같은 규칙(srcHtmlNoSource)으로 숨긴다. */
+  var stackPopLoading = false;
+  function ensureStackPop(container) {
+    if (!container || !container.querySelector) return;
+    if (!container.querySelector('[data-stack-item],[data-stack-mon]')) return;
+    if (window.DgStackPopReady || stackPopLoading) return;
+    stackPopLoading = true;
+    var s = document.createElement('script');
+    s.src = 'db-stack.js?v=20261222d';
+    s.onload = function () {
+      stackPopLoading = false;
+      window.DgStackPopReady = true;
+      if (typeof srcHtmlNoSource === 'function') window.srcHtml = srcHtmlNoSource;
+    };
+    s.onerror = function () { stackPopLoading = false; };
+    document.head.appendChild(s);
+  }
+
   function mount(container) {
     if (!container || !container.querySelectorAll) return;
+    ensureStackPop(container);
     Array.prototype.forEach.call(container.querySelectorAll('[data-dg-widget]'), function (node) {
       var name = node.getAttribute('data-dg-widget');
       var factory = widgets[name];

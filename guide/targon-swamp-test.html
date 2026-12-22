@@ -135,6 +135,10 @@
     .char-kv > div { display: flex; gap: 8px; padding: 4px 9px; border: 1px solid rgba(228, 195, 106, 0.14); border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
     .char-kv dt { flex: none; min-width: 92px; color: var(--gold); font-weight: 800; }
     .char-kv dd { margin: 0; min-width: 0; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+    .ico-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: -1px 0; vertical-align: middle; }
+    .ico-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 7px 2px 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.25); font-size: 12px; line-height: 1.4; font-weight: 700; white-space: nowrap; }
+    .ico-chip img { width: 20px; height: 20px; flex: none; object-fit: contain; image-rendering: pixelated; }
+    .ico-note { align-self: center; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .char-shot { margin: 0; }
     @media (max-width: 640px) { .char-shot { width: 100%; } }
     .char-shot img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
@@ -398,22 +402,66 @@
     <div class="char-box">
       <dl class="char-kv">
         <div><dt>레벨 · 클래스</dt><dd>47 · 도적</dd></div>
-        <div><dt>총 명중</dt><dd>+98</dd></div>
-        <div><dt>작은 대상 대미지</dt><dd>33 ~ 36</dd></div>
-        <div><dt>큰 대상 대미지</dt><dd>33 ~ 35</dd></div>
-        <div><dt>언데드 작은 대상</dt><dd>34 ~ 55</dd></div>
-        <div><dt>합계 추타</dt><dd>+32</dd></div>
-        <div><dt>합계 AC</dt><dd>-82</dd></div>
+        <div><dt>총 명중</dt><dd>+97</dd></div>
+        <div><dt>작은 대상 대미지</dt><dd>32 ~ 35</dd></div>
+        <div><dt>큰 대상 대미지</dt><dd>32 ~ 34</dd></div>
+        <div><dt>언데드 작은 대상</dt><dd>33 ~ 54</dd></div>
+        <div><dt>언데드 큰 대상</dt><dd>33 ~ 53</dd></div>
+        <div><dt>합계 추타</dt><dd>+31</dd></div>
+        <div><dt>합계 AC</dt><dd>-80</dd></div>
         <div><dt>리덕션</dt><dd>+1</dd></div>
         <div><dt>MR · ER</dt><dd>24% · 16</dd></div>
-        <div><dt>STR · DEX</dt><dd>27 · 16</dd></div>
+        <div><dt>STR · DEX</dt><dd>26 · 16</dd></div>
+        <div><dt>CON · INT</dt><dd>11 · 9</dd></div>
+        <div><dt>WIS · CHA</dt><dd>16 · 8</dd></div>
         <div><dt>HP · MP</dt><dd>470 · 237</dd></div>
-        <div><dt>장비</dt><dd>+9 요정족 단검(주무기) / +7 요정족 단검(보조 · 쌍단검) / +7 수정 갑옷 / +7 마법의 투구(힘) / +7 보호 망토 / +7 티셔츠 / +7 강철 장갑 / +7 강철 부츠 / 해골 목걸이 / 수호의 반지 / 완력의 반지 / 불 정령의 벨트 (방패 없음)</dd></div>
-        <div><dt>변신 · 인형</dt><dd>Lv1 샤르나 · 흑장로</dd></div>
-        <div><dt>버프 22개</dt><dd>스탯 상승 · 듀얼 대거 · 플리커 스텝 · 베일 · 스틸 · 인챈트 마이티 · 인챈트 덱스터리티 · 블레스 웨폰 · 브레스 오브 파이어 · 블레스 오브 어스 · 글로잉 오라 · 브레이브 오라 · 전투 강화 주문서 · 따뜻한 붕어빵 · 따뜻한 군고구마 · 청명한 아덴의 기운 · 구독 · 보안서비스 · 신성한 오만의 유산 · 신성한 아덴의 유산 · 실드 · 블레스드 아머</dd></div>
+        <!-- 아이콘: 장비 item-icons/(아이템 DB) · 변신 transforms/ · 인형 dolls/ · 버프 buff-icons/(db-buffs.js) -->
+        <div><dt>장비</dt><dd><span class="ico-chips">
+          <span class="ico-chip"><img src="item-icons/33.png" alt="" width="20" height="20">+9 요정족 단검</span>
+          <span class="ico-chip"><img src="item-icons/33.png" alt="" width="20" height="20">+7 요정족 단검(보조)</span>
+          <span class="ico-chip"><img src="item-icons/32.png" alt="" width="20" height="20">+7 수정 갑옷</span>
+          <span class="ico-chip"><img src="item-icons/167.png" alt="" width="20" height="20">+6 마법의 투구: 치유</span>
+          <span class="ico-chip"><img src="item-icons/30.png" alt="" width="20" height="20">+7 보호 망토</span>
+          <span class="ico-chip"><img src="item-icons/110.png" alt="" width="20" height="20">+7 티셔츠</span>
+          <span class="ico-chip"><img src="item-icons/506.png" alt="" width="20" height="20">+7 강철 장갑</span>
+          <span class="ico-chip"><img src="item-icons/509.png" alt="" width="20" height="20">+7 강철 부츠</span>
+          <span class="ico-chip"><img src="item-icons/20650.png" alt="" width="20" height="20">해골 목걸이</span>
+          <span class="ico-chip"><img src="item-icons/628.png" alt="" width="20" height="20">화령의 반지(좌)</span>
+          <span class="ico-chip"><img src="item-icons/628.png" alt="" width="20" height="20">화령의 반지(우)</span>
+          <span class="ico-chip"><img src="item-icons/3806.png" alt="" width="20" height="20">불 정령의 벨트</span>
+          <span class="ico-note">(방패 없음)</span>
+        </span></dd></div>
+        <div><dt>변신 · 인형</dt><dd><span class="ico-chips">
+          <span class="ico-chip"><img src="transforms/샤르나 변신 주문서.png" alt="" width="20" height="20">Lv1 샤르나</span>
+          <span class="ico-chip"><img src="dolls/elderblack.png" alt="" width="20" height="20">흑장로</span>
+        </span></dd></div>
+        <div><dt>버프 22개</dt><dd><span class="ico-chips">
+          <span class="ico-chip"><img src="buff-icons/랭킹스탯상승.png" alt="" width="20" height="20">스탯 상승</span>
+          <span class="ico-chip"><img src="buff-icons/듀얼대거.png" alt="" width="20" height="20">듀얼 대거</span>
+          <span class="ico-chip"><img src="buff-icons/플리커스텝.png" alt="" width="20" height="20">플리커 스텝</span>
+          <span class="ico-chip"><img src="buff-icons/베일.png" alt="" width="20" height="20">베일</span>
+          <span class="ico-chip"><img src="buff-icons/스틸.png" alt="" width="20" height="20">스틸</span>
+          <span class="ico-chip"><img src="buff-icons/인챈트마이티.png" alt="" width="20" height="20">인챈트 마이티</span>
+          <span class="ico-chip"><img src="buff-icons/인챈트덱스터리티.png" alt="" width="20" height="20">인챈트 덱스터리티</span>
+          <span class="ico-chip"><img src="buff-icons/블레스웨폰.png" alt="" width="20" height="20">블레스 웨폰</span>
+          <span class="ico-chip"><img src="buff-icons/브레스오브파이어.png" alt="" width="20" height="20">브레스 오브 파이어</span>
+          <span class="ico-chip"><img src="buff-icons/브레스오브어스.png" alt="" width="20" height="20">블레스 오브 어스</span>
+          <span class="ico-chip"><img src="buff-icons/글로잉오라.png" alt="" width="20" height="20">글로잉 오라</span>
+          <span class="ico-chip"><img src="buff-icons/브레이브오라.png" alt="" width="20" height="20">브레이브 오라</span>
+          <span class="ico-chip"><img src="buff-icons/전강.png" alt="" width="20" height="20">전투 강화 주문서</span>
+          <span class="ico-chip"><img src="buff-icons/따뜻한붕어빵.png" alt="" width="20" height="20">따뜻한 붕어빵</span>
+          <span class="ico-chip"><img src="buff-icons/따뜻한군고구마.png" alt="" width="20" height="20">따뜻한 군고구마</span>
+          <span class="ico-chip"><img src="buff-icons/청명한기운.png" alt="" width="20" height="20">청명한 아덴의 기운</span>
+          <span class="ico-chip"><img src="buff-icons/구독.png" alt="" width="20" height="20">구독</span>
+          <span class="ico-chip"><img src="buff-icons/보안서비스.png" alt="" width="20" height="20">보안서비스</span>
+          <span class="ico-chip"><img src="buff-icons/신성한오만의유산.png" alt="" width="20" height="20">신성한 오만의 유산</span>
+          <span class="ico-chip"><img src="buff-icons/신성한아덴의유산.png" alt="" width="20" height="20">신성한 아덴의 유산</span>
+          <span class="ico-chip"><img src="buff-icons/실드.png" alt="" width="20" height="20">실드</span>
+          <span class="ico-chip"><img src="buff-icons/블레스드아머.png" alt="" width="20" height="20">블레스드 아머</span>
+        </span></dd></div>
       </dl>
       <figure class="char-shot">
-        <img src="img/targon-char-buffs.png" alt="내 캐릭터 장비창과 버프 — 47레벨 도적, 총 명중 +98, 합계 AC -82" width="634" height="799" decoding="async">
+        <img src="img/targon-char-buffs-2026-12-22.png" alt="내 캐릭터 장비창과 버프 — 47레벨 도적, 총 명중 +97, 합계 AC -80" width="632" height="755" decoding="async">
         <figcaption>내 캐릭터 장비·버프</figcaption>
       </figure>
     </div>
@@ -601,8 +649,8 @@
             <td align="center">15.08</td>
             <td align="center">0.58</td>
             <td align="center">96.31%</td>
-            <td align="center">약 520</td>
-            <td align="center" class="ph">—</td>
+            <td align="center">약 505</td>
+            <td align="center">AC-73</td>
             <td align="center">+97</td>
           </tr>
           <tr style="font-size:13px">
@@ -613,8 +661,8 @@
             <td align="center">15.47</td>
             <td align="center">0.53</td>
             <td align="center">96.70%</td>
-            <td align="center">약 534</td>
-            <td align="center" class="ph">—</td>
+            <td align="center">약 518</td>
+            <td align="center">AC-73</td>
             <td align="center">+97</td>
           </tr>
           <tr style="font-size:13px">
@@ -625,17 +673,17 @@
             <td align="center">16.18</td>
             <td align="center">0.27</td>
             <td align="center">98.34%</td>
-            <td align="center">약 558</td>
-            <td align="center" class="ph">—</td>
+            <td align="center">약 542</td>
+            <td align="center">AC-73</td>
             <td align="center">+97</td>
           </tr>
         </tbody>
       </table>
     </div>
     <p class="note" style="margin-top:8px">* 명중률 = 유효타격 합계 ÷ (유효타격 합계 + Miss 합계), 소수 둘째 자리까지 반올림.<br>
-    * 몬스터 추정 HP = 평균대미지 × 평균 유효타격. 평균대미지는 작은 대상 대미지 33~36의 평균 <b>34.5</b>를 썼고, 백 단위에서 반올림했습니다.<br>
-    * 몬스터 추정AC는 무기 DPS 측정기에서 확인한 값을 받은 뒤 입력합니다.<br>
-    * 이 사냥터는 위 표의 내 캐릭터 총 명중(+97) 기준이며, 추가 명중이 필요 없는 사냥터입니다.</p>
+    * 몬스터 추정 HP = 평균대미지 × 평균 유효타격. 평균대미지는 작은 대상 대미지 32~35의 평균 <b>33.5</b>를 썼고, 백 단위에서 반올림했습니다.<br>
+    * 몬스터 추정AC는 AC-73 입니다.<br>
+    * 도건캐릭 레벨47 힘26 +9요단 기준으로 합계 명중+97일 경우 추가 명중이 필요 없는 사냥터입니다.</p>
   </section>
 
   <section class="sec" id="s4">
@@ -649,7 +697,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 12:41 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 12:46 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 <script src="db-stack.js?v=20261222c"></script>
 <script>

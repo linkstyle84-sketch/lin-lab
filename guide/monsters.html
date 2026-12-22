@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="speed.css">
-  <link rel="stylesheet" href="items.css?v=34">
+  <link rel="stylesheet" href="items.css?v=35">
   <link rel="stylesheet" href="topnav.css?v=1">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
   <style>
@@ -336,6 +336,7 @@
     });
     var CLS = { 군주: 'lord', 기사: 'knight', 요정: 'elf', 마법사: 'mage' };
     var QUEST = { '21002': ['도적 45레벨 퀘스트 보상', 'quest-thief.html#q45'] };
+    var ITEM_USE = { '21042': { u: [['고대 명궁의 가더', '21010.png'], ['고대 투사의 가더', '21011.png'], ['수호의 가더', '21012.png']], cbtn: [['가더 제작 재료', 'craft.html?sub=가더&mat=신비한 모루']], w: 'https://lineageclassic.plaync.com/ko-kr/info/item?detail=item_3620_0_0' } };
     var ipop = document.getElementById('ipop');
     document.getElementById('ipop-x').addEventListener('click', function () { ipop.hidden = true; });
     ipop.addEventListener('click', function (e) {
@@ -374,6 +375,16 @@
         return '<button type="button" class="chip drop-chip" data-mon="' + k + '">' + ico(MON[k], 24, 'mon-ico') + esc(MON[k].n) + ' <span class="more">Lv.' + MON[k].l + '</span></button>';
       }).join('') + '</div>';
       if (it.cr) h += '<p class="wpop-note"><a class="craft-link" href="craft.html?q=' + encodeURIComponent(it.n) + '">제작DB에서 제작법 보기 ›</a></p>';
+      var use = ITEM_USE[String(id)];
+      if (use) {
+        if (use.cbtn) h += '<div class="craft-mat-row">' + use.cbtn.map(function (b) {
+          return '<a class="chip craft-mat-btn" href="' + esc(b[1]) + '">' + esc(b[0]) + ' ›</a>';
+        }).join('') + '</div>';
+        if (use.u) h += '<h4 class="pop-h">사용처 <span class="more">제작 재료</span></h4><div class="chips">' + use.u.map(function (u) {
+          return '<a class="chip drop-chip" href="craft.html?q=' + encodeURIComponent(u[0]) + '"><img src="item-icons/' + u[1] + '" alt="" loading="lazy">' + esc(u[0]) + '</a>';
+        }).join('') + '</div>';
+        if (use.w) h += '<div class="wpop-line"><b>출처</b><span><a href="' + esc(use.w) + '" target="_blank" rel="noopener">공식 사전</a></span></div>';
+      }
       document.getElementById('ipop-body').innerHTML = h;
       ipop.hidden = false;
       ipop.querySelector('.wpop-card').scrollTop = 0;

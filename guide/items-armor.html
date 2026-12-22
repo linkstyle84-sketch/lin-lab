@@ -112,7 +112,7 @@
       <div id="wpop-body"></div>
     </div>
   </div>
-  <script id="src-js" src="db-stack.js?v=20261222a"></script>
+  <script id="src-js" src="db-stack.js?v=20261222b"></script>
   <script>
     var input = document.querySelector('.find');
     var current = 'all';
@@ -290,10 +290,12 @@
         stat('무게', armor.weight),
         stat('안전 인첸트', armor.safe),
         stat('옵션', armor.fx || '—')
-      ].join('') + setHtml(armor.set) + (armor.max ? '' : '<p class="wpop-note">인첸트할 수 없는 방어구입니다.</p>') + srcHtml(armor.name);
+      ].join('') + setHtml(armor.set) + (armor.max ? '' : '<p class="wpop-note">인첸트할 수 없는 방어구입니다.</p>') + srcHtml(armor.name, !!armor.set);
     }
     function setHtml(set) {
       if (!set) return '';
+      var shared = window.srcSet ? srcSet(armor.name, 'data-set-item') : '';
+      if (shared) return shared;
       var parts = set.items.map(function (name) {
         var row = document.querySelector('tr[data-name="' + name + '"]');
         var img = row && row.querySelector('img');

@@ -46,6 +46,29 @@ def load_posts():
     d = json.load(open(SRC, encoding='utf-8'))
     return {p['id']: p for p in d}
 
+# 게시판 renderBody 와 같은 규칙: 본문 텍스트의 유튜브 URL 을 링크 + 임베드로 바꾼다
+YT_RE = re.compile(r"https?://(?:www\.)?(?:youtube\.com/(?:watch\?[^\s\"'<>]+|embed/[^\s\"'<>]+|shorts/[^\s\"'<>]+)|youtu\.be/[^\s\"'<>]+)", re.I)
+YT_ID_RE = re.compile(r"(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([A-Za-z0-9_-]{6,})")
+
+def yt_block(url):
+    safe = html.escape(url, quote=True)
+    m = YT_ID_RE.search(url)
+    link = '<p class="yt-link"><a href="%s" target="_blank" rel="noopener">%s</a></p>' % (safe, safe)
+    if not m:
+        return link
+    return link + ('<div class="yt-embed"><iframe src="https://www.youtube-nocookie.com/embed/%s'
+                   '?rel=0" title="YouTube" allow="accelerometer; autoplay; clipboard-write; '
+                   'encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>'
+                   % m.group(1))
+
+def linkify_youtube(body):
+    def repl(m):
+        tag, text = m.group(1), m.group(2)
+        if tag:
+            return tag
+        return YT_RE.sub(lambda mm: yt_block(mm.group(0)), text)
+    return re.sub(r'(<[^>]+>)|([^<]+)', repl, body, flags=re.S)
+
 def fix_body(body, pid8, base):
     # 게시판 편집기 흔적 정리
     body = body.replace('<p class="editor-gap"></p>', '')
@@ -81,6 +104,7 @@ def fix_body(body, pid8, base):
         body = body.replace(' background-color: rgb(12, 10, 8);', '')
         body = body.replace('background-color: rgb(12, 10, 8);', '')
         body = body.replace(' style=""', '')
+    body = linkify_youtube(body)
     if 'dg-report' not in body:
         body = '<div class="dg-report">' + body + '</div>'
     return body
@@ -126,6 +150,7 @@ HEAD = """<!DOCTYPE html>
 </nav>
 <p class="legal"><a href="/guide/privacy.html">개인정보처리방침</a> · <a href="/guide/terms.html">이용약관</a> · <a href="/">도건 린클 연구소 홈</a></p>
 </div>
+<script src="/guide/article/article-widgets.js?v=1" defer></script>
 </body>
 </html>
 """
@@ -213,6 +238,13 @@ body.lab-article {
 .art-pager .next { text-align: right; }
 .legal { margin: 22px 0 0; color: #cbb994; font-size: 12.5px; font-weight: 700; text-align: center; }
 .legal a { color: #e4c36a; text-decoration: none; }
+.art-body .yt-link { margin: 8px 0 6px; word-break: break-all; }
+.art-body .yt-link a { color: #e4c36a; font-weight: 800; text-decoration: underline; }
+.art-body .yt-embed {
+  margin: 0 0 14px; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(228, 195, 106, 0.28); background: #000; aspect-ratio: 16 / 9;
+}
+.art-body .yt-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
 @media (max-width: 620px) {
   .art-frame { padding: 18px 16px 22px; border-width: 16px; border-image-width: 16px; }
   .art-frame h1 { font-size: 21px; }

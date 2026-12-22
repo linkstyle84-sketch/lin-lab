@@ -78,6 +78,13 @@ body.lab-article {
 .art-pager .next { text-align: right; }
 .legal { margin: 22px 0 0; color: #cbb994; font-size: 12.5px; font-weight: 700; text-align: center; }
 .legal a { color: #e4c36a; text-decoration: none; }
+.art-body .yt-link { margin: 8px 0 6px; word-break: break-all; }
+.art-body .yt-link a { color: #e4c36a; font-weight: 800; text-decoration: underline; }
+.art-body .yt-embed {
+  margin: 0 0 14px; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(228, 195, 106, 0.28); background: #000; aspect-ratio: 16 / 9;
+}
+.art-body .yt-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
 @media (max-width: 620px) {
   .art-frame { padding: 18px 16px 22px; border-width: 16px; border-image-width: 16px; }
   .art-frame h1 { font-size: 21px; }

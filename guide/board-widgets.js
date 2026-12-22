@@ -14,7 +14,7 @@
     if (window.DgStackPopReady || stackPopLoading) return;
     stackPopLoading = true;
     var s = document.createElement('script');
-    s.src = 'db-stack.js?v=20261222d';
+    s.src = '/guide/db-stack.js?v=20261222e';
     s.onload = function () {
       stackPopLoading = false;
       window.DgStackPopReady = true;

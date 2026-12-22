@@ -54,6 +54,9 @@
     .drops .it img { width: 20px; height: 20px; flex: none; image-rendering: pixelated; }
     .drops button.it { cursor: pointer; font-family: inherit; color: inherit; }
     .drops button.it:hover, .drops button.it:focus-visible { border-color: var(--gold); color: var(--gold); }
+    .note button.it { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.25); font-family: inherit; font-size: 12px; line-height: 1.4; font-weight: 700; color: inherit; white-space: nowrap; cursor: pointer; vertical-align: middle; }
+    .note button.it img { width: 20px; height: 20px; flex: none; image-rendering: pixelated; }
+    .note button.it:hover, .note button.it:focus-visible { border-color: var(--gold); color: var(--gold); }
     /* 공용 아이템 팝업 (db-stack.js stack-pop, items.css 규칙) */
     .wpop[hidden] { display: none; }
     .wpop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: rgba(0, 0, 0, 0.66); }
@@ -162,7 +165,7 @@
             <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td>마법 몬스터</td>
             <td class="txt">원거리 불속성 마법 + 근거리 공격</td>
-            <td class="txt nm"><div class="drops"><span class="it"><img src="item-icons/89.png" alt="" loading="lazy">비늘 갑옷</span><button type="button" class="it hot" data-stack-item="21032"><img src="item-icons/21032.png" alt="" loading="lazy">리자드맨의 장갑</button><button type="button" class="it" data-stack-item="21031"><img src="item-icons/21031.png" alt="" loading="lazy">리자드맨의 갑옷</button><button type="button" class="it" data-stack-item="21033"><img src="item-icons/21033.png" alt="" loading="lazy">리자드맨의 부츠</button><button type="button" class="it" data-stack-item="21030"><img src="item-icons/21030.png" alt="" loading="lazy">리자드맨의 투구</button><span class="it"><img src="item-icons/5.png" alt="" loading="lazy">아데나</span><span class="it"><img src="item-icons/77.png" alt="" loading="lazy">초록 물약</span><span class="it"><img src="item-icons/473.png" alt="" loading="lazy">축복받은 순간이동 주문서</span><span class="it"><img src="item-icons/473.png" alt="" loading="lazy">순간이동 주문서</span><span class="it"><img src="item-icons/467.png" alt="" loading="lazy">갑옷 마법 주문서</span><span class="it"><img src="item-icons/235.png" alt="" loading="lazy">마력의 돌</span><span class="it"><img src="item-icons/75.png" alt="" loading="lazy">파란 물약</span><button type="button" class="it purp" data-stack-item="21042"><img src="item-icons/21042.png" alt="" loading="lazy">신비한 모루</button><button type="button" class="it" data-stack-item="21044"><img src="item-icons/21025.png" alt="" loading="lazy">타르곤 부적</button></div></td>
+            <td class="txt nm"><div class="drops"><span class="it"><img src="item-icons/89.png" alt="" loading="lazy">비늘 갑옷</span><button type="button" class="it hot" data-stack-item="21032"><img src="item-icons/21032.png" alt="" loading="lazy">리자드맨의 장갑</button><button type="button" class="it" data-stack-item="21031"><img src="item-icons/21031.png" alt="" loading="lazy">리자드맨의 갑옷</button><button type="button" class="it" data-stack-item="21033"><img src="item-icons/21033.png" alt="" loading="lazy">리자드맨의 부츠</button><button type="button" class="it" data-stack-item="21030"><img src="item-icons/21030.png" alt="" loading="lazy">리자드맨의 투구</button><span class="it"><img src="item-icons/5.png" alt="" loading="lazy">아데나</span><span class="it"><img src="item-icons/77.png" alt="" loading="lazy">초록 물약</span><span class="it"><img src="item-icons/473.png" alt="" loading="lazy">축복받은 순간이동 주문서</span><span class="it"><img src="item-icons/473.png" alt="" loading="lazy">순간이동 주문서</span><span class="it"><img src="item-icons/467.png" alt="" loading="lazy">갑옷 마법 주문서</span><span class="it"><img src="item-icons/235.png" alt="" loading="lazy">마력의 돌</span><span class="it"><img src="item-icons/75.png" alt="" loading="lazy">파란 물약</span><button type="button" class="it purp" data-stack-item="21042"><img src="item-icons/21072.png" alt="" loading="lazy">신비한 모루</button><button type="button" class="it" data-stack-item="21044"><img src="item-icons/21025.png" alt="" loading="lazy">타르곤 부적</button></div></td>
           </tr>
         </tbody>
       </table>
@@ -178,29 +181,29 @@
             <td>가격</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><div class="drops"><button type="button" class="it hot" data-stack-item="21032"><img src="item-icons/21032.png" alt="" loading="lazy">리자드맨의 장갑</button></div></td>
-            <td align="center"><span class="pv">274만</span> <span class="pw">(2,740,000원)</span></td>
+            <td class="nm" align="left"><div class="drops"><button type="button" class="it purp" data-stack-item="21042"><img src="item-icons/21072.png" alt="" loading="lazy">신비한 모루</button></div></td>
+            <td align="center"><span class="pv">1,320만 아덴</span> <span class="pw">(13,200,000 아덴)</span></td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><div class="drops"><button type="button" class="it purp" data-stack-item="21042"><img src="item-icons/21042.png" alt="" loading="lazy">신비한 모루</button></div></td>
-            <td align="center"><span class="pv">1,320만</span> <span class="pw">(13,200,000원)</span></td>
+            <td class="nm" align="left"><div class="drops"><button type="button" class="it hot" data-stack-item="21032"><img src="item-icons/21032.png" alt="" loading="lazy">리자드맨의 장갑</button></div></td>
+            <td align="center"><span class="pv">274만 아덴</span> <span class="pw">(2,740,000 아덴)</span></td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><div class="drops"><button type="button" class="it" data-stack-item="21031"><img src="item-icons/21031.png" alt="" loading="lazy">리자드맨의 갑옷</button></div></td>
-            <td align="center"><span class="pv">40만</span> <span class="pw">(400,000원)</span></td>
-          </tr>
-          <tr style="font-size:13px">
-            <td class="nm" align="left"><div class="drops"><button type="button" class="it" data-stack-item="21030"><img src="item-icons/21030.png" alt="" loading="lazy">리자드맨의 투구</button></div></td>
-            <td align="center"><span class="pv">13만</span> <span class="pw">(130,000원)</span></td>
+            <td align="center"><span class="pv">40만 아덴</span> <span class="pw">(400,000 아덴)</span></td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left"><div class="drops"><button type="button" class="it" data-stack-item="21033"><img src="item-icons/21033.png" alt="" loading="lazy">리자드맨의 부츠</button></div></td>
-            <td align="center"><span class="pv">16만</span> <span class="pw">(160,000원)</span></td>
+            <td align="center"><span class="pv">16만 아덴</span> <span class="pw">(160,000 아덴)</span></td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><div class="drops"><button type="button" class="it" data-stack-item="21030"><img src="item-icons/21030.png" alt="" loading="lazy">리자드맨의 투구</button></div></td>
+            <td align="center"><span class="pv">13만 아덴</span> <span class="pw">(130,000 아덴)</span></td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="note" style="margin-top:10px"><b>타르곤 부적 쓰임새</b> — 트리아 마을 유물 수집가 <b>자크로</b>에게 타르곤 부적 20개를 주면 몬스터 1마리를 <b>고용</b>할 수 있습니다. 고용 몬스터는 <b>리자드맨 예거 검사</b>·<b>리자드맨 예거 궁수</b>·<b>리자드맨 예거 마법사</b>이고, 고용한 몬스터는 <b>1시간</b> 동안 함께할 수 있습니다. 고용 가능 수량은 카리스마 8 기준 1마리입니다. 타르곤 부적은 리자드맨의 검사·궁수·마법사 투구의 제작 재료로도 쓰입니다.</p>
+    <p class="note" style="margin-top:10px"><b>타르곤 부적 특이사항</b> — 트리아 마을 유물 수집가 <b>자크로</b>에게 <button type="button" class="it" data-stack-item="21044"><img src="item-icons/21025.png" alt="" loading="lazy">타르곤 부적</button> 20개를 주면 예거 한 마리를 <b>고용</b>할 수 있습니다. 고용 예거는 <b>리자드맨 예거 검사</b>·<b>리자드맨 예거 궁수</b>·<b>리자드맨 예거 마법사</b>이고, 고용한 예거는 <b>1시간</b> 동안 함께할 수 있습니다. 고용 가능 수량은 CHA 8 기준 1마리입니다. 타르곤 부적은 리자드맨의 검사, 궁수, 마법사 투구의 제작 재료로도 쓰입니다.</p>
   </section>
 
   <section class="sec" id="s2">
@@ -445,6 +448,22 @@
 
   <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 11:00 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
-<script src="db-stack.js?v=20261222b"></script>
+<script src="db-stack.js?v=20261222c"></script>
+<script>
+// 이 페이지의 아이템 팝업에서는 '출처(공식 사전)' 줄을 빼서 보여 준다. 공용 db-stack.js 데이터는 다른 페이지를 위해 그대로 둔다.
+(function () {
+  if (typeof srcHtml !== 'function') return;
+  var orig = srcHtml;
+  srcHtml = function (name, noSet) {
+    var box = document.createElement('div');
+    box.innerHTML = orig(name, noSet);
+    box.querySelectorAll('.wpop-line').forEach(function (el) {
+      var b = el.firstElementChild;
+      if (b && b.tagName === 'B' && b.textContent.trim() === '출처') el.remove();
+    });
+    return box.innerHTML;
+  };
+})();
+</script>
 </body>
 </html>

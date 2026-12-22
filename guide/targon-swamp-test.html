@@ -111,6 +111,9 @@
     @keyframes stack-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
     .mon-ico-lg { margin-right: 0; border: 1px solid var(--line); }
     table.tb.price-tb { min-width: 300px; }
+    table.tb.raw-tb { min-width: 300px; }
+    .raw-tb td.vals { text-align: left; white-space: normal; word-break: keep-all; line-height: 1.75; }
+    .raw-tb td.vals .v { white-space: nowrap; }
     .price-tb td { padding: 9px 12px; }
     .price-tb .pv { color: var(--gold); font-size: 14.5px; font-weight: 800; }
     .price-tb .pw { color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -215,48 +218,55 @@
             <td>몬스터</td>
             <td>잡은 마리 수</td>
             <td>경험치 증가분</td>
-            <td>마리당 exp</td>
+            <td>마리당 exp(최소~최대)</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
             <td align="center">20</td>
             <td align="center">0.1114%</td>
-            <td align="center">0.00557%</td>
+            <td align="center">0.0055 ~ 0.0059%</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
             <td align="center">20</td>
             <td align="center">0.1156%</td>
-            <td align="center">0.00578%</td>
+            <td align="center">0.0055 ~ 0.0060%</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
             <td align="center">20</td>
             <td align="center">0.1185%</td>
-            <td align="center">0.00592%</td>
+            <td align="center">0.0055 ~ 0.0060%</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="note" style="margin-top:8px">* 47레벨 기준. 경험치 표시 소수점 넷째 자리까지 읽어 직전 값과의 차이로 계산했습니다. 1차 24마리 뒤 2차 29마리, 3차 7마리로 세 몬스터를 각각 20마리씩 맞춰 합산했습니다. 1차 궁수 10마리 중 1마리(0.5136% 구간)는 종류 표시가 없어 궁수로 묶었습니다. 3차 마법사 구간 일부는 경험치 퍼센트가 0.99xx → 1.0xxx로 자릿넘김되어 앞뒤 시작·끝값을 따로 받아 계산했습니다. 표시가 0.0001% 단위로 끊겨 마리당 값은 ±수십 정도 오차가 있을 수 있습니다.</p>
-    <p class="note" style="margin-top:12px"><b>실측 원자료</b></p>
-    <p class="note" style="margin-top:6px"><b>1차</b> — 시작 0.3863% → 끝 0.5251%, 24마리, 합계 0.1388%.</p>
-    <ul class="note" style="margin:4px 0 0; padding-left:18px; line-height:1.75">
-      <li>검사(6): 0.0058 / 0.0058 / 0.0055 / 0.0059 / 0.0057 / 0.0055</li>
-      <li>궁수(10): 0.0059 / 0.0060 / 0.0058 / 0.0057 / 0.0055 / 0.0056 / 0.0060 / 0.0057 / 0.0058 / 0.0060</li>
-      <li>마법사(8): 0.0060 / 0.0060 / 0.0055 / 0.0058 / 0.0055 / 0.0060 / 0.0058 / 0.0060</li>
-    </ul>
-    <p class="note" style="margin-top:8px"><b>2차</b> — 시작 0.7972% → 끝 0.9624%, 29마리, 합계 0.1652%.</p>
-    <ul class="note" style="margin:4px 0 0; padding-left:18px; line-height:1.75">
-      <li>검사(13): 0.0055 / 0.0055 / 0.0055 / 0.0055 / 0.0056 / 0.0055 / 0.0055 / 0.0055 / 0.0055 / 0.0055 / 0.0056 / 0.0055 / 0.0055</li>
-      <li>궁수(10): 0.0058 / 0.0058 / 0.0057 / 0.0058 / 0.0058 / 0.0057 / 0.0057 / 0.0058 / 0.0057 / 0.0058</li>
-      <li>마법사(6): 0.0060 / 0.0060 / 0.0059 / 0.0060 / 0.0060 / 0.0060</li>
-    </ul>
-    <p class="note" style="margin-top:8px"><b>3차</b> — 시작 0.9624% → 끝 0.0264%(자릿넘김), 7마리, 합계 0.0415%.</p>
-    <ul class="note" style="margin:4px 0 0; padding-left:18px; line-height:1.75">
-      <li>검사(1): 0.0055</li>
-      <li>마법사(6): 0.0060 / 0.0060 / 0.0060 / 0.0060 / 0.0060 / 0.0060 (마지막 1마리는 자릿넘김 뒤 0.0204% → 0.0264%)</li>
-    </ul>
+    <p class="note" style="margin-top:10px"><b>특이사항</b> — 이 사냥터는 같은 몬스터라도 경험치가 고정되어 있지 않고, 잡을 때마다 최소~최대 사이에서 달라집니다. 위 수치는 경험치 표시를 0.0001% 단위로 읽은 값이라 실제 폭은 이보다 넓을 수 있습니다.</p>
+    <p class="note" style="margin-top:8px">* 47레벨 기준. 몬스터별로 20마리씩 모든 구간의 경험치 증가분을 합산해 최소~최대만 적었습니다(마리당 평균: 검사 0.00557% · 궁수 0.00578% · 마법사 0.00592%). 경험치 표시가 0.0001% 단위라 그 아래 폭은 읽을 수 없고, 20마리 표본이라 실제 범위는 더 넓을 수 있습니다.</p>
+    <p class="note" style="margin-top:12px"><b>실측 원자료</b> — 몬스터별 20마리씩, 총 60마리의 마리당 경험치(%)입니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb raw-tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>마리별 경험치(%)</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>검사</td>
+            <td class="vals"><span class="v">0.0058 /</span> <span class="v">0.0058 /</span> <span class="v">0.0055 /</span> <span class="v">0.0059 /</span> <span class="v">0.0057 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0056 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0056 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055 /</span> <span class="v">0.0055</span></td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>궁수</td>
+            <td class="vals"><span class="v">0.0059 /</span> <span class="v">0.0060 /</span> <span class="v">0.0058 /</span> <span class="v">0.0057 /</span> <span class="v">0.0055 /</span> <span class="v">0.0056 /</span> <span class="v">0.0060 /</span> <span class="v">0.0057 /</span> <span class="v">0.0058 /</span> <span class="v">0.0060 /</span> <span class="v">0.0058 /</span> <span class="v">0.0058 /</span> <span class="v">0.0057 /</span> <span class="v">0.0058 /</span> <span class="v">0.0058 /</span> <span class="v">0.0057 /</span> <span class="v">0.0057 /</span> <span class="v">0.0058 /</span> <span class="v">0.0057 /</span> <span class="v">0.0058</span></td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>마법사</td>
+            <td class="vals"><span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0055 /</span> <span class="v">0.0058 /</span> <span class="v">0.0055 /</span> <span class="v">0.0060 /</span> <span class="v">0.0058 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0059 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060 /</span> <span class="v">0.0060</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:8px">* 구간 기록: 1차 0.3863% → 0.5251%(24마리) · 2차 0.7972% → 0.9624%(29마리) · 3차 0.9624% → 0.0264%(7마리, 자릿넘김). 3차 마법사는 0.99xx% → 1.0xxx% 자릿넘김 구간이라 앞뒤 시작·끝값을 따로 받아 계산했고(마지막 1마리 0.0204% → 0.0264%), 1차 궁수 10마리 중 1마리(0.5136% 구간)는 종류 표시가 없어 궁수로 묶었습니다.</p>
 
     <h3>환산 경험치 — 47레벨 기준(% × 417,641.14)</h3>
     <p class="note">2번 표의 경험치 증가분을 실제 경험치로 환산한 값입니다. 47 → 48 필요 경험치 <b>41,764,114</b>(1% = <b>417,641.14</b>)를 기준으로 계산했습니다. 기준값은 <a href="/guide/article/level-exp-table.html">리니지 클래식 레벨별 경험치 테이블</a>에서 가져왔습니다.</p>
@@ -446,7 +456,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 11:00 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 11:55 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 <script src="db-stack.js?v=20261222c"></script>
 <script>

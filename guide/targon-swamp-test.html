@@ -39,11 +39,9 @@
     table.tb { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
     table.tb td { padding: 8px 10px; border: 1px solid rgba(228, 195, 106, 0.14); text-align: center; vertical-align: middle; font-weight: 700; white-space: nowrap; }
     table.tb tr.hd td { background: #2a2010; color: var(--gold); font-size: 12.5px; font-weight: 800; }
-    table.tb td.nm { text-align: left; }
+    table.tb td.nm, table.tb td.lb { text-align: left; }
     table.tb td.txt { white-space: normal; word-break: keep-all; }
     table.tb td.ph { color: rgba(203, 185, 148, 0.45); }
-    .tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, 0.25); font-size: 11.5px; font-weight: 800; line-height: 1.5; color: var(--muted); }
-    .slot { display: inline-block; width: 84px; margin-left: 4px; border-bottom: 1px dashed rgba(203, 185, 148, 0.45); vertical-align: -2px; }
     .ph { color: rgba(203, 185, 148, 0.45); }
     .fill { margin: 8px 0 0; min-height: 1.7em; font-size: 13.5px; line-height: 1.8; font-weight: 700; }
     .foot { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -56,7 +54,7 @@
   <h1>도건 연구일지 — 타르곤 습지 <small>측정판</small></h1>
   <p class="desc">
     타르곤 습지를 직접 돌며 몬스터 3종의 개요·경험치·타격 수·AC·피격·밀집도를 잴 때, 값이 들어갈 자리만 잡아 둔 측정판입니다.<br>
-    아직 재지 않은 칸은 <b>—</b>로 비워 두었고, 몬스터 이름은 <b>1종·2종·3종</b> 자리표시로 두었습니다. 측정값이 나오는 대로 칸을 채우고, 다 채운 표를 그대로 게시판 「도건 연구일지」 글 본문에 옮깁니다.
+    아직 재지 않은 값 칸은 <b>—</b>로 비워 두었고, 1번 표의 드롭 아이템 칸도 비워 두었습니다. 측정값이 나오는 대로 칸을 채우고, 다 채운 표를 그대로 게시판 「도건 연구일지」 글 본문에 옮깁니다.
   </p>
 
   <nav class="toc" aria-label="목차">
@@ -73,29 +71,33 @@
 
   <section class="sec" id="s1">
     <h2>1. 몬스터 3종 개요</h2>
-    <p class="note">타르곤 습지에 나오는 몬스터 3종입니다. 이름은 확인되는 대로 채우고, 유형은 근거리·원거리·마법 중 하나입니다.</p>
+    <p class="note">타르곤 습지에 나오는 몬스터 3종입니다. 유형과 공격 형태는 확인된 대로 적었고, 드롭 아이템은 확인되는 대로 채웁니다.</p>
     <div class="tbl-wrap">
       <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
         <tbody>
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
             <td>이름</td>
             <td>유형(근거리·원거리·마법)</td>
+            <td>공격 형태</td>
             <td>드롭 아이템</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
-            <td class="ph" align="center">—</td>
-            <td class="ph txt" align="center">—</td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td>근거리 몬스터</td>
+            <td class="txt">근거리 물리 공격</td>
+            <td class="txt" align="center">&nbsp;</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
-            <td class="ph" align="center">—</td>
-            <td class="ph txt" align="center">—</td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td>원거리 몬스터</td>
+            <td class="txt">원거리 물리 공격</td>
+            <td class="txt" align="center">&nbsp;</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
-            <td class="ph" align="center">—</td>
-            <td class="ph txt" align="center">—</td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td>마법 몬스터</td>
+            <td class="txt">원거리 불속성 마법 + 근거리 공격</td>
+            <td class="txt" align="center">&nbsp;</td>
           </tr>
         </tbody>
       </table>
@@ -115,19 +117,19 @@
             <td>마리당 exp</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -150,19 +152,19 @@
             <td>몬스터 AC 추정</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -188,21 +190,21 @@
             <td>평균 피해량</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -224,21 +226,21 @@
             <td>빗나감율</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -253,6 +255,7 @@
       <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
         <tbody>
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
             <td>구분</td>
             <td>회피(ER)</td>
             <td>시도 횟수</td>
@@ -260,14 +263,48 @@
             <td>빗나감율</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">위브 적용 전</td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td class="lb" align="left">위브 적용 전</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">위브 적용 후</td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td class="lb" align="left">위브 적용 후</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td class="lb" align="left">위브 적용 전</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td class="lb" align="left">위브 적용 후</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">위브 적용 전</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">위브 적용 후</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -278,35 +315,55 @@
     </div>
 
     <h3>(c) 마법 몬스터 — 불속성 마법(외형상 파이어볼) 피해량과 장비 세팅</h3>
+    <p class="note">불속성 마법(외형상 파이어볼)은 마법 몬스터인 타르곤 리자드맨 마법사가 씁니다. 세팅별로 받는 불속성 마법 피해량과 기본 세팅 대비 감소율을 적습니다.</p>
     <div class="tbl-wrap">
       <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
         <tbody>
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
             <td>세팅</td>
             <td>장비 구성</td>
             <td>불속성 마법 피해량</td>
             <td>감소율</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">기본 세팅</td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
+            <td class="lb" align="left">기본 세팅</td>
             <td class="ph txt" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">세팅 1</td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
+            <td class="lb" align="left">기본 세팅</td>
             <td class="ph txt" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">세팅 2</td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">기본 세팅</td>
             <td class="ph txt" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td align="left">세팅 3</td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">세팅 1</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">세팅 2</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
+            <td class="lb" align="left">세팅 3</td>
             <td class="ph txt" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -330,21 +387,21 @@
             <td>사냥터 전체 출현 빈도</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 검사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 궁수</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
           </tr>
           <tr style="font-size:13px">
-            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="nm" align="left">타르곤 리자드맨 마법사</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
             <td class="ph" align="center">—</td>
@@ -361,7 +418,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 09:05 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 09:08 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 </body>
 </html>

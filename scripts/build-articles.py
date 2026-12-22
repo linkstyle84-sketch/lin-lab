@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""연구일지 8편을 정적 페이지로 만든다.
+"""연구일지 13편을 정적 페이지로 만든다.
 --preview : /preview/article/ 에 미리보기로 (noindex, 상단 미리보기 띠)
 (기본)    : /guide/article/ 에 정식 페이지로
 """
@@ -11,6 +11,10 @@ IMGDIR = os.path.join(os.path.dirname(ROOT), 'lab-imgs')
 PREVIEW = '--preview' in sys.argv
 
 POSTS = [
+    ("7b729460-3fc5-4d86-914a-614c4f5ae748", "targon-swamp-monsters", "타르곤 습지 몬스터 3종 실측 — 경험치·유효타격·추정 AC와 사냥 후기",
+     "타르곤 습지의 리자드맨 검사·궁수·마법사 3종을 47레벨 도적으로 잡아 경험치, 처치 유효타격수·Miss, 추정 AC와 밀집도를 실측한 기록입니다."),
+    ("abd5c8c2-7ca7-4d54-857e-dcf6b6ca2f31", "dark-elder-sp-lightning", "흑장로 인형 발동 콜라이트닝 — SP에 따른 데미지 상승량 테스트",
+     "흑장로 인형이 발동하는 콜라이트닝 데미지가 SP에 따라 달라지는지 SP 0~3 각 300회, 총 1,200회로 실측한 기록입니다."),
     ("a7266403-771c-46b1-b35d-4c23b8b5536e", "ats-monster-exp", "ATS 사냥터 몬스터별 경험치",
      "버려진 땅 일반·심연, 그림자 신전 1층 몬스터를 40레벨에서 잡아 마리당 경험치 획득률과 1업 마릿수를 실측한 표입니다."),
     ("82e8a5d2-9df0-46c5-9347-4a349e63c02f", "level-exp-table", "리니지 클래식 레벨별 경험치 테이블",
@@ -27,6 +31,12 @@ POSTS = [
      "디셉션을 32초마다 다시 걸어 끊김 없이 유지하려면 엠틱이 얼마나 필요한지 계산한 기록입니다."),
     ("38473b6c-4b4f-4c49-9d39-30ba8ce4d368", "dagger-ranking", "도적 단검 무기순위 7~9강 비교",
      "수정단검·미스릴단검·요정족단검·강철단검을 7~9강으로 비교한 DPS 순위입니다. 40레벨 힘20 기준."),
+    ("f0e0d7dc-d36b-4e2d-a935-3aef73aa5f20", "tria-thief-leveling-guide", "시즌2 트리아 신규클래스 도적 육성가이드 (ATS기반)",
+     "시즌2 트리아 신규 클래스 도적을 1레벨부터 ATS 사냥으로 육성하는 레벨 구간별 사냥터 루트를 정리한 가이드입니다."),
+    ("d843df1f-8998-4ba9-acc8-0403abe79837", "tria-thief-gear-setup", "시즌2 트리아 신규클래스 도적 장비셋팅",
+     "시즌2 트리아 신규 클래스 도적의 ATS 사냥 기준 장비 셋팅(무기·방어구·장신구)을 정리한 기록입니다."),
+    ("09683242-ccf7-4855-8e8b-6c8a15e66780", "tria-thief-stat-guide", "시즌2 트리아 신규클래스 도적 스탯찍는법 1차",
+     "시즌2 트리아 신규 클래스 도적의 출시 전 1차 스탯 배분(힘·위즈)을 정리한 기록입니다."),
 ]
 
 def slugify_img(body, pid8):
@@ -53,6 +63,18 @@ def fix_body(body, pid8, base):
                     % (base, f, '단검 DPS 비교 화면'))
         body = re.sub(r'<figure class="editor-img"[^>]*>\s*<img[^>]*>\s*</figure>', repl, body)
         body = re.sub(r'<p class="editor-gap">\s*<br>\s*</p>', '', body)
+    if pid8 == '7b729460':
+        # 큰 그림(data-img-i 3·4)은 art-fig로, 표 안의 작은 몬스터 아이콘(0~2)은 인라인 img에 src만 붙인다
+        def fig_repl(m):
+            return ('<figure class="art-fig"><img src="%simg/7b729460-%s.jpg" alt="%s" loading="lazy"></figure>'
+                    % (base, m.group(1), m.group(2)))
+        body = re.sub(r'<figure class="editor-img"[^>]*data-img-i="(\d+)"[^>]*>\s*<img[^>]*alt="([^"]*)"[^>]*>\s*</figure>', fig_repl, body)
+        def inline_repl(m):
+            tag = m.group(0)
+            if ' src=' in tag:
+                return tag
+            return tag[:-1] + ' src="%simg/7b729460-%s.png">' % (base, m.group(1))
+        body = re.sub(r'<img[^>]*data-img-i="(\d+)"[^>]*>', inline_repl, body)
     body = re.sub(r'src="(?:/guide/)?dolls/', 'src="/guide/dolls/', body)
     if 'dg-report' not in body:
         body = '<div class="dg-report">' + body + '</div>'

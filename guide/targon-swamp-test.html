@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>도건 연구일지 — 타르곤 습지 (측정판) | 도건 린클 연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #0c0a08; --ink: #f6edd6; --muted: #cbb994; --gold: #e4c36a; --line: rgba(228, 195, 106, 0.28); }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%;
+      background: radial-gradient(900px 380px at 50% -60px, #3a2410 0%, transparent 62%), var(--bg);
+      color: var(--ink); font-family: "Noto Sans KR", sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    .wrap { width: min(960px, calc(100% - 20px)); margin: 0 auto; padding: 24px 0 60px; }
+    .kicker { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.02em; color: var(--muted); }
+    h1 { margin: 0 0 10px; font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.35; color: var(--gold); }
+    h1 small { margin-left: 6px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11.5px; font-weight: 800; color: var(--muted); vertical-align: 2px; white-space: nowrap; }
+    .desc { margin: 0 0 16px; font-size: 13px; line-height: 1.7; font-weight: 600; color: var(--muted); }
+    .desc b { color: var(--gold); }
+    .toc { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    .toc p { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: var(--muted); }
+    .toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    .toc li { margin: 0; font-size: 13.5px; font-weight: 800; }
+    .toc a { color: var(--gold); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .sec { margin: 0 0 18px; padding: 14px 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(228, 195, 106, 0.045); }
+    .sec h2 { margin: 0 0 8px; font-size: 19px; font-weight: 900; letter-spacing: -0.01em; color: var(--gold); }
+    .sec h3 { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 900; color: #f0d2a8; }
+    .sec h2 + h3 { margin-top: 10px; padding-top: 0; border-top: 0; }
+    .note { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.65; color: var(--muted); }
+    .note b { color: var(--gold); }
+    .tbl-wrap { max-width: 100%; margin: 8px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
+    table.tb { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    table.tb td { padding: 8px 10px; border: 1px solid rgba(228, 195, 106, 0.14); text-align: center; vertical-align: middle; font-weight: 700; white-space: nowrap; }
+    table.tb tr.hd td { background: #2a2010; color: var(--gold); font-size: 12.5px; font-weight: 800; }
+    table.tb td.nm { text-align: left; }
+    table.tb td.txt { white-space: normal; word-break: keep-all; }
+    table.tb td.ph { color: rgba(203, 185, 148, 0.45); }
+    .tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, 0.25); font-size: 11.5px; font-weight: 800; line-height: 1.5; color: var(--muted); }
+    .slot { display: inline-block; width: 84px; margin-left: 4px; border-bottom: 1px dashed rgba(203, 185, 148, 0.45); vertical-align: -2px; }
+    .ph { color: rgba(203, 185, 148, 0.45); }
+    .fill { margin: 8px 0 0; min-height: 1.7em; font-size: 13.5px; line-height: 1.8; font-weight: 700; }
+    .foot { margin: 18px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .foot a { color: var(--gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">도건 린클 연구소</p>
+  <h1>도건 연구일지 — 타르곤 습지 <small>측정판</small></h1>
+  <p class="desc">
+    타르곤 습지를 직접 돌며 몬스터 3종의 개요·경험치·타격 수·AC·피격·밀집도를 잴 때, 값이 들어갈 자리만 잡아 둔 측정판입니다.<br>
+    아직 재지 않은 칸은 <b>—</b>로 비워 두었고, 몬스터 이름은 <b>1종·2종·3종</b> 자리표시로 두었습니다. 측정값이 나오는 대로 칸을 채우고, 다 채운 표를 그대로 게시판 「도건 연구일지」 글 본문에 옮깁니다.
+  </p>
+
+  <nav class="toc" aria-label="목차">
+    <p>목차</p>
+    <ul>
+      <li><a href="#s1">1. 몬스터 3종 개요</a></li>
+      <li><a href="#s2">2. 경험치 실측</a></li>
+      <li><a href="#s3">3. 타격 수와 AC</a></li>
+      <li><a href="#s4">4. 피격</a></li>
+      <li><a href="#s5">5. 밀집도·출현 빈도</a></li>
+      <li><a href="#s6">6. 정리</a></li>
+    </ul>
+  </nav>
+
+  <section class="sec" id="s1">
+    <h2>1. 몬스터 3종 개요</h2>
+    <p class="note">타르곤 습지에 나오는 몬스터 3종입니다. 이름은 확인되는 대로 채우고, 유형은 근거리·원거리·마법 중 하나입니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>이름</td>
+            <td>유형(근거리·원거리·마법)</td>
+            <td>드롭 아이템</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph txt" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph txt" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph txt" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s2">
+    <h2>2. 경험치 실측</h2>
+    <p class="note">잡기 전후의 경험치 증가분을 잡은 마리 수로 나눈 값이 <b>마리당 exp</b>입니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>잡은 마리 수</td>
+            <td>경험치 증가분</td>
+            <td>마리당 exp</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s3">
+    <h2>3. 타격 수와 AC</h2>
+    <p class="note">몬스터 한 마리를 잡을 때까지 친 횟수입니다. 유효 타격만 센 방 수와 미스까지 포함한 방 수를 비교해 <b>몬스터 AC</b>를 추정합니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>유효 타격만 몇 방</td>
+            <td>미스 포함 몇 방</td>
+            <td>몬스터 AC 추정</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s4">
+    <h2>4. 피격</h2>
+    <p class="note">몬스터 종류별로 맞았을 때를 잽니다. (a) 근거리 몬스터의 피해량, (b) 원거리 몬스터의 피해량·빗나감율과 위브 스킬 적용 전·후 회피 비교, (c) 마법 몬스터의 불속성 마법(외형상 파이어볼) 피해량과 데미지를 줄이는 장비 세팅입니다.</p>
+
+    <h3>(a) 근거리 몬스터 피해량</h3>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>피격 횟수</td>
+            <td>최소 피해량</td>
+            <td>최대 피해량</td>
+            <td>평균 피해량</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>(b) 원거리 몬스터 피해량·빗나감율</h3>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>시도 횟수</td>
+            <td>피해량(최소~최대)</td>
+            <td>평균 피해량</td>
+            <td>빗나감율</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>위브 스킬 적용 전·후 회피 기준 비교</h3>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>구분</td>
+            <td>회피(ER)</td>
+            <td>시도 횟수</td>
+            <td>빗나감 횟수</td>
+            <td>빗나감율</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">위브 적용 전</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">위브 적용 후</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>(c) 마법 몬스터 — 불속성 마법(외형상 파이어볼) 피해량과 장비 세팅</h3>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>세팅</td>
+            <td>장비 구성</td>
+            <td>불속성 마법 피해량</td>
+            <td>감소율</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">기본 세팅</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">세팅 1</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">세팅 2</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td align="left">세팅 3</td>
+            <td class="ph txt" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s5">
+    <h2>5. 밀집도·출현 빈도</h2>
+    <p class="note">구역별로 한 화면에 보이는 마릿수와 리젠, 사냥터 전체에서의 출현 빈도를 잽니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>구역</td>
+            <td>한 화면 마릿수</td>
+            <td>리젠</td>
+            <td>사냥터 전체 출현 빈도</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">1종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">2종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="tag">3종</span><span class="slot"></span></td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+            <td class="ph" align="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="s6">
+    <h2>6. 정리</h2>
+    <p class="note">권장 세팅과 주의점입니다.</p>
+    <p class="fill ph">—</p>
+  </section>
+
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 09:05 · <a href="../">도건 린클 연구소 홈</a></p>
+</div>
+</body>
+</html>

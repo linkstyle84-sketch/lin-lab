@@ -163,6 +163,12 @@
       .char-kv > div { padding: 2px 6px; gap: 4px; }
       .char-kv > div.wide dt { min-width: 60px; }
     }
+    .s5-p { word-break: keep-all; }
+    .s5-shot { margin: 12px 0 0; max-width: 720px; }
+    .s5-shot img { display: block; width: 100%; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .s5-list { margin: 8px 0 0; padding-left: 22px; font-size: 12.5px; line-height: 1.7; font-weight: 600; color: var(--muted); word-break: keep-all; }
+    .s5-list li { margin: 0 0 2px; padding-left: 2px; }
+    .s5-list li::marker { color: var(--gold); font-weight: 800; }
     .price-tb td { padding: 9px 12px; }
     .price-tb .pv { color: var(--gold); font-size: 14.5px; font-weight: 800; }
     .price-tb .pw { color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -643,11 +649,29 @@
 
   <section class="sec" id="s5">
     <h2>5. 정리</h2>
-    <p class="note">권장 세팅과 주의점입니다.</p>
-    <p class="fill ph">—</p>
+    <h3>타르곤 습지의 사냥하면서 느낀 점</h3>
+    <p class="note s5-p">우선 몬스터의 밀집도가 높고 전부 선공 몬스터이기 때문에 물약 소모량이 꽤 많은 편이다.<br>
+    도적의 경우 치투사냥으로 물약 소모량을 현저히 낮출 수 있다.</p>
+    <h3>타르곤 습지 사냥 시 효율적인 장비 및 스킬 셋팅</h3>
+    <ol class="s5-list">
+      <li>방어구 구성은 AC 위주로 하여 물리 공격 회피율을 올린다.</li>
+      <li>화령반지 x2, 불정령벨트 화 속성 저항 30%를 맞춘다.</li>
+      <li>힘 홀수 구간 의식하지 않고 쌍화령반지 필수.</li>
+      <li>화룡비늘 갑옷, 발라카스 마갑주 등 화 속성 저항을 더 올려주면 좋다.</li>
+      <li>AC가 우선이기 때문에 MR 셋팅은 하지 않고 MR 버프 또는 음식으로 대체한다.</li>
+      <li>도적 스킬 "스킬"로 AC-3을 증가시켜서 물리 공격 회피율을 올린다.</li>
+      <li>도적 스킬 "위브"로 ER을 증가시켜서 원거리 회피율을 올린다.</li>
+      <li>모든 몬스터가 선공이어서 몹이 자주 몰리는데 이때 도적 스킬 "디셉션"을 활용하면 더욱 좋다.</li>
+      <li>힐, 디셉션, 위즈, 스틸, 기타 버프까지 스킬을 자주 사용하여 소모된 MP는 파란 물약, 미스릴 단검, MP 회복 인형으로 회복한다.</li>
+    </ol>
+    <p class="note s5-p" style="margin-top:10px">실제 타르곤 습지에 데이터 수집차 사냥을 시작하고 약 10분 정도 지났을 때 뜬금없이 리자드맨 장갑을 획득하였다.<br>
+    드랍율이 좋은 건 아닐 텐데 의아하다..</p>
+    <figure class="s5-shot">
+      <img src="img/targon-lizardman-gloves-drop-2026-12-22.jpg" alt="타르곤 습지에서 획득한 리자드맨의 장갑 인벤토리 화면" width="1200" height="898" loading="lazy" decoding="async">
+    </figure>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 13:08 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 13:21 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 <script src="db-stack.js?v=20261222c"></script>
 <script>

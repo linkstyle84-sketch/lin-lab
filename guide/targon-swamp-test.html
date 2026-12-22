@@ -35,6 +35,8 @@
     .sec h2 + h3 { margin-top: 10px; padding-top: 0; border-top: 0; }
     .note { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.65; color: var(--muted); }
     .note b { color: var(--gold); }
+    .note a { color: var(--gold); text-decoration: none; }
+    .mon-ico { display: inline-block; flex: none; margin-right: 6px; border-radius: 5px; background-color: #120e0b; background-repeat: no-repeat; vertical-align: middle; image-rendering: pixelated; }
     .tbl-wrap { max-width: 100%; margin: 8px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
     table.tb { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
     table.tb td { padding: 8px 10px; border: 1px solid rgba(228, 195, 106, 0.14); text-align: center; vertical-align: middle; font-weight: 700; white-space: nowrap; }
@@ -144,6 +146,110 @@
       <li>궁수(10): 0.0059 / 0.0060 / 0.0058 / 0.0057 / 0.0055 / 0.0056 / 0.0060 / 0.0057 / 0.0058 / 0.0060</li>
       <li>마법사(8): 0.0060 / 0.0060 / 0.0055 / 0.0058 / 0.0055 / 0.0060 / 0.0058 / 0.0060</li>
     </ul>
+
+    <h3>환산 경험치 — 47레벨 기준(% × 417,641.14)</h3>
+    <p class="note">2번 표의 경험치 증가분을 실제 경험치로 환산한 값입니다. 47 → 48 필요 경험치 <b>41,764,114</b>(1% = <b>417,641.14</b>)를 기준으로 계산했습니다. 기준값은 <a href="/guide/article/level-exp-table.html">리니지 클래식 레벨별 경험치 테이블</a>에서 가져왔습니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>잡은 마리 수</td>
+            <td>경험치 증가분</td>
+            <td>환산 합계</td>
+            <td>마리당 환산 경험치</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
+            <td align="center">6</td>
+            <td align="center">0.0342%</td>
+            <td align="center">약 14,283</td>
+            <td align="center">약 2,380</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
+            <td align="center">10</td>
+            <td align="center">0.0580%</td>
+            <td align="center">약 24,223</td>
+            <td align="center">약 2,420</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
+            <td align="center">8</td>
+            <td align="center">0.0466%</td>
+            <td align="center">약 19,462</td>
+            <td align="center">약 2,430</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:8px">* 경험치 표시가 0.0001% 단위로 끊겨 읽혀서 그 차이를 더해 환산했습니다. 그래서 마리당 값은 ±수십 정도 오차가 있을 수 있습니다. 환산 합계 = 경험치 증가분 × 417,641.14, 마리당 값 = 합계 ÷ 마리 수(반올림).</p>
+
+    <h3>타르곤 습지와 그림자 신전: 심연 경험치 비교</h3>
+    <p class="note">타르곤 습지 3종의 <b>환산</b> 마리당 경험치와 그림자 신전: 심연 4종의 <b>실측</b> 경험치를 나란히 놓았습니다. 타르곤 습지는 47 → 48 필요 경험치 <b>41,764,114</b>(1% = 417,641.14) 기준으로 환산했고, 그림자 신전: 심연은 46 → 47 필요 경험치 <b>40,020,732</b>(1% = 400,207.32, 1칸 = 40.0207) 기준으로 잰 실측값입니다.</p>
+    <div class="tbl-wrap">
+      <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
+        <tbody>
+          <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
+            <td>몬스터</td>
+            <td>사냥터</td>
+            <td>레벨</td>
+            <td>경험치</td>
+            <td>비고</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13007.png);background-size:65.45px 65.45px;background-position:-20.18px -21.68px"></span>타르곤 리자드맨 검사</td>
+            <td align="center">타르곤 습지</td>
+            <td align="center">48</td>
+            <td align="center">약 2,380</td>
+            <td align="center">환산 · 2026-12-22</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13008.png);background-size:83.08px 69.23px;background-position:-26.25px -21.35px"></span>타르곤 리자드맨 궁수</td>
+            <td align="center">타르곤 습지</td>
+            <td align="center">49</td>
+            <td align="center">약 2,420</td>
+            <td align="center">환산 · 2026-12-22</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/13009.png);background-size:43.64px 65.45px;background-position:-6.82px -17.73px"></span>타르곤 리자드맨 마법사</td>
+            <td align="center">타르곤 습지</td>
+            <td align="center">50</td>
+            <td align="center">약 2,430</td>
+            <td align="center">환산 · 2026-12-22</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/1887.png);background-size:45.82px 49.09px;background-position:-8.18px -7.50px"></span>혼돈의 사제</td>
+            <td align="center">그림자 신전: 심연</td>
+            <td align="center">51</td>
+            <td align="center">약 2,721</td>
+            <td align="center">실측 · 2026-12-21</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/1890.png);background-size:52.36px 56.73px;background-position:-9.18px -14.00px"></span>혼돈의 사제</td>
+            <td align="center">그림자 신전: 심연</td>
+            <td align="center">51</td>
+            <td align="center">약 2,721</td>
+            <td align="center">실측 · 2026-12-21</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/1888.png);background-size:39.01px 26.00px;background-position:-3.86px 2.00px"></span>혼돈의 사제</td>
+            <td align="center">그림자 신전: 심연</td>
+            <td align="center">52</td>
+            <td align="center">약 2,721</td>
+            <td align="center">실측 · 2026-12-21</td>
+          </tr>
+          <tr style="font-size:13px">
+            <td class="nm" align="left"><span class="mon-ico" style="width:30px;height:30px;background-image:url(monster-icons/1889.png);background-size:37.75px 45.84px;background-position:-3.54px -9.21px"></span>혼돈의 사제</td>
+            <td align="center">그림자 신전: 심연</td>
+            <td align="center">54</td>
+            <td align="center">약 2,863</td>
+            <td align="center">실측 · 2026-12-21</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:8px">* 경험치 칸은 마리당 경험치입니다. 레벨은 몬스터 DB 기준이고, 그림자 신전: 심연 4종은 모두 이름이 혼돈의 사제(51·51·52·54레벨)입니다. 타르곤 습지 3종의 환산값은 0.0001% 표시 단위 때문에 ±수십 정도 오차가 있을 수 있습니다.</p>
   </section>
 
   <section class="sec" id="s3">
@@ -440,7 +546,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 10:01 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 10:07 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 </body>
 </html>

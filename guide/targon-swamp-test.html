@@ -148,37 +148,52 @@
 
   <section class="sec" id="s3">
     <h2>3. 타격 수와 AC</h2>
-    <p class="note">몬스터 한 마리를 잡을 때까지 친 횟수입니다. 유효 타격만 센 방 수와 미스까지 포함한 방 수를 비교해 <b>몬스터 AC</b>를 추정합니다.</p>
+    <p class="note">몬스터 한 마리를 잡을 때까지 친 횟수입니다. 유효 타격과 미스 횟수를 마리마다 기록해 합계와 마리당 평균을 냈습니다.</p>
     <div class="tbl-wrap">
       <table class="tb" border="1" cellspacing="0" cellpadding="3" style="width:100%;border-collapse:collapse">
         <tbody>
           <tr class="hd" style="background:#2a2010;color:#e4c36a;font-size:12.5px;font-weight:800">
             <td>몬스터</td>
-            <td>유효 타격만 몇 방</td>
-            <td>미스 포함 몇 방</td>
-            <td>몬스터 AC 추정</td>
+            <td>측정 마리 수</td>
+            <td>유효 타격 합계</td>
+            <td>마리당 평균 유효 타격</td>
+            <td>미스 합계</td>
+            <td>마리당 평균 미스</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left">타르곤 리자드맨 검사</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
+            <td align="center">26</td>
+            <td align="center">392</td>
+            <td align="center">15.08</td>
+            <td align="center">15</td>
+            <td align="center">0.58</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left">타르곤 리자드맨 궁수</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
+            <td align="center">36</td>
+            <td align="center">557</td>
+            <td align="center">15.47</td>
+            <td align="center">19</td>
+            <td align="center">0.53</td>
           </tr>
           <tr style="font-size:13px">
             <td class="nm" align="left">타르곤 리자드맨 마법사</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
-            <td class="ph" align="center">—</td>
+            <td align="center">22</td>
+            <td align="center">356</td>
+            <td align="center">16.18</td>
+            <td align="center">6</td>
+            <td align="center">0.27</td>
           </tr>
         </tbody>
       </table>
     </div>
+    <p class="note" style="margin-top:8px">2026-12-22 측정, 마리당 유효 타격·미스 횟수를 그대로 기록.</p>
+    <p class="note" style="margin-top:12px"><b>실측 원자료</b> — 전체: 총 84마리, 유효 타격 합계 1,305, 미스 합계 40.</p>
+    <ul class="note" style="margin:4px 0 0; padding-left:18px; line-height:1.75">
+      <li>검사(26): 유효 15 / 17 / 14 / 14 / 16 / 14 / 15 / 15 / 15 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 14 / 15 / 16 / 16 / 15 / 15 / 15 / 15 / 15 / 15 — 미스 1 / 4 / 1 / 0 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 1 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
+      <li>궁수(36): 유효 16 / 15 / 15 / 15 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 16 / 15 / 15 / 15 / 15 / 16 / 15 / 16 / 16 / 16 / 15 / 16 / 15 / 15 / 16 / 16 / 15 / 16 / 16 / 17 / 16 / 15 / 15 / 16 / 16 — 미스 2 / 0 / 1 / 0 / 1 / 2 / 1 / 2 / 2 / 1 / 0 / 0 / 2 / 2 / 0 / 2 / 0 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
+      <li>마법사(22): 유효 15 / 15 / 16 / 16 / 16 / 15 / 16 / 15 / 15 / 17 / 16 / 16 / 16 / 17 / 17 / 17 / 17 / 17 / 17 / 16 / 17 / 17 — 미스 2 / 1 / 1 / 1 / 0 / 1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0</li>
+    </ul>
   </section>
 
   <section class="sec" id="s4">
@@ -425,7 +440,7 @@
     <p class="fill ph">—</p>
   </section>
 
-  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 09:32 · <a href="../">도건 린클 연구소 홈</a></p>
+  <p class="foot">측정판 페이지 · 최종 갱신 2026-12-22 10:01 · <a href="../">도건 린클 연구소 홈</a></p>
 </div>
 </body>
 </html>

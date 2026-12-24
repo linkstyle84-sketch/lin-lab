@@ -103,6 +103,13 @@ const html = `<!DOCTYPE html>
   <style>
 ${css}
   </style>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-C2YBLE85KC"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-C2YBLE85KC');
+  </script>
 </head>
 <body class="dps-locked">
   <div class="stage">

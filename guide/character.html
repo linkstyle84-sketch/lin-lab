@@ -1184,6 +1184,7 @@
   <script src="db-stack.js?v=20261222c"></script>
   <script src="db-gear.js?v=20261220a"></script>
   <script src="db-buffs.js?v=20261222a"></script>
+  <script src="db-hpmp.js?v=20261224a"></script>
   <script src="db-dolls.js"></script>
   <script src="db-transforms.js"></script>
   <script src="db-combat.js?v=20261220a"></script>
@@ -1375,10 +1376,7 @@
     function classLcId() {
       return CLASS_LC[selectedCls] || 'elf';
     }
-    /* 도적 WIS·MP 성장 = 군주 */
-    function wisLcId() {
-      return selectedCls === '도적' ? 'prince' : classLcId();
-    }
+    /* HP/MP 성장은 guide/db-hpmp.js. 도적은 공식 확률정보에 항목이 없다. */
     function statFloor(id) {
       var base = classBase();
       return Number(base[id]) || 1;
@@ -1396,87 +1394,51 @@
     function round2(n) {
       return Math.round(n * 100) / 100;
     }
-    /* lcinfo.io/classes — CON → 레벨당 HP 성장 */
-    function hpGainPerLevel(con) {
-      var id = classLcId();
-      var scaled = con <= 18 ? con : 18 + (con - 18) * 0.6;
-      var s = 0;
-      var o = 0;
-      if (id === 'prince') {
-        s = 5;
-        o = Math.max(5, scaled - 10);
-      } else if (id === 'knight') {
-        s = 6;
-        o = Math.max(6, scaled - 9);
-      } else if (id === 'elf') {
-        s = 5;
-        o = Math.max(5, scaled - 10);
-      } else {
-        s = 3;
-        o = Math.max(3, scaled - 12);
-      }
-      var min = round2(o);
-      var max = round2(s + o);
-      return { min: min, max: max, avg: round2((min + max) / 2) };
+    /* 1레벨 기본 HP/MP는 공식 확률정보에 없다. CON·WIS 보너스 전 기존 표시값. */
+    var HP_BASE_1 = { '군주': 14, '기사': 16, '요정': 15, '마법사': 12 };
+    var MP_BASE_1 = { '군주': 2, '기사': 1, '요정': 4, '마법사': 6 };
+    function hpGainPerLevel() {
+      if (!window.DBHPMP) return null;
+      return DBHPMP.rollSummary(DBHPMP.hpRoll[selectedCls]);
     }
-    function baseHpAt1(con) {
-      var id = classLcId();
-      var base = id === 'prince' ? 14 : id === 'knight' ? 16 : id === 'elf' ? 15 : 12;
-      if (con >= 16) base += 1;
-      if (con >= 17) base += 1;
-      if (con >= 18) base += 1;
-      if (con >= 21) base += Math.floor((con - 17) / 2);
-      return base;
+    function conBonusHp(level, con) {
+      if (!window.DBHPMP || DBHPMP.hpRoll[selectedCls] == null) return null;
+      return DBHPMP.conBonusHp(level, con);
     }
     function calcHpRange(level, con) {
-      var gain = hpGainPerLevel(con);
-      var base = baseHpAt1(con);
-      var lv = Math.max(1, Math.trunc(level) || 1);
+      var gain = hpGainPerLevel();
+      var bonus = conBonusHp(level, con);
+      var base = HP_BASE_1[selectedCls];
+      if (!gain || bonus == null || base == null) return null;
+      var steps = Math.max(0, (Math.trunc(level) || 1) - 1);
       return {
-        min: Math.floor(base + gain.min * (lv - 1)),
-        max: Math.floor(base + gain.max * (lv - 1)),
-        avg: Math.floor(base + gain.avg * (lv - 1))
+        min: Math.floor(base + gain.min * steps + bonus),
+        max: Math.floor(base + gain.max * steps + bonus),
+        avg: Math.floor(base + gain.avg * steps + bonus),
+        bonus: bonus,
+        gain: gain
       };
     }
-    /* lcinfo.io/classes — WIS → 레벨당 MP 성장 */
-    function mpGainPerLevel(wis) {
-      var id = wisLcId();
-      var o = 0;
-      var min = 0;
-      var max = 0;
-      if (id === 'prince') {
-        o = 3 + (wis - 11) * 0.25;
-        min = o - 1;
-        max = o + 1;
-      } else if (id === 'knight') {
-        o = 1 + (wis - 9) * 0.187;
-        if (wis >= 10) o += 0.363;
-        min = o - 1;
-        max = o + 1;
-      } else if (id === 'elf') {
-        o = 4.5 + (wis - 12) * 0.4;
-        min = o - 1.5;
-        max = o + 1.5;
-      } else {
-        o = 6.5 + (wis - 12) * 0.5;
-        min = o - 2;
-        max = o + 2;
-      }
-      o = Math.round(o * 1000) / 1000;
-      return { min: Math.floor(min), max: Math.ceil(max), avg: o };
+    function mpGainPerLevel() {
+      if (!window.DBHPMP) return null;
+      return DBHPMP.rollSummary(DBHPMP.mpRoll[selectedCls]);
     }
-    function baseMpAt1() {
-      var id = wisLcId();
-      return id === 'prince' ? 2 : id === 'knight' ? 1 : id === 'elf' ? 4 : 6;
+    function wisBonusMp(level, wis) {
+      if (!window.DBHPMP) return null;
+      return DBHPMP.wisBonusMp(selectedCls, level, wis);
     }
     function calcMpRange(level, wis) {
-      var gain = mpGainPerLevel(wis);
-      var base = baseMpAt1();
-      var lv = Math.max(1, Math.trunc(level) || 1);
+      var gain = mpGainPerLevel();
+      var bonus = wisBonusMp(level, wis);
+      var base = MP_BASE_1[selectedCls];
+      if (!gain || bonus == null || base == null) return null;
+      var steps = Math.max(0, (Math.trunc(level) || 1) - 1);
       return {
-        min: Math.floor(base + gain.min * (lv - 1)),
-        max: Math.floor(base + gain.max * (lv - 1)),
-        avg: Math.floor(base + gain.avg * (lv - 1))
+        min: Math.floor(base + gain.min * steps + bonus),
+        max: Math.floor(base + gain.max * steps + bonus),
+        avg: Math.floor(base + gain.avg * steps + bonus),
+        bonus: bonus,
+        gain: gain
       };
     }
     /* lcinfo.io/classes — INT → Magic Bonus */
@@ -1692,6 +1654,7 @@
       }
       if (!Number.isFinite(con)) con = statFloor('con');
       if (!Number.isFinite(wis)) wis = statFloor('wis');
+      con += statBonus('con');
       wis += statBonus('wis');
       if (!Number.isFinite(intStat)) intStat = statFloor('int');
       if (!Number.isFinite(str)) str = statFloor('str');
@@ -1702,8 +1665,8 @@
       var buffBonus = buffHpMpBonus();
       var extraHp = doll.hp + gearBonus.hp + buffBonus.hp;
       var extraMp = doll.mp + gearBonus.mp + buffBonus.mp;
-      var avgHp = hp.avg + extraHp;
-      var avgMp = mp.avg + extraMp;
+      var avgHp = hp ? hp.avg + extraHp : null;
+      var avgMp = mp ? mp.avg + extraMp : null;
       /* 도적 프리뷰: HP/MP 고정 표기 */
       if (isThiefPreview()) {
         avgHp = 14;
@@ -1711,10 +1674,14 @@
         extraHp = 0;
         extraMp = 0;
       }
-      setField('hp', avgHp);
-      setField('hpMax', avgHp);
-      setField('mp', avgMp);
-      setField('mpMax', avgMp);
+      if (avgHp != null) {
+        setField('hp', avgHp);
+        setField('hpMax', avgHp);
+      }
+      if (avgMp != null) {
+        setField('mp', avgMp);
+        setField('mpMax', avgMp);
+      }
       setField('magicBonus', calcMagicBonus(intStat + statBonus('int')));
       setField('magicLevel', calcMagicLevel(level));
       setField('weight', calcMaxWeight(str + statBonus('str'), con + statBonus('con')) + doll.weight + buffWeightBonus() + gearOptSum('무게추가', true));
@@ -1722,10 +1689,12 @@
       setField('er', levelErBonus() + buffErBonus());
       sheet._hpAvg = avgHp;
       sheet._mpAvg = avgMp;
+      sheet._hpKnown = avgHp != null;
+      sheet._mpKnown = avgMp != null;
       sheet._hpExtra = extraHp;
       sheet._mpExtra = extraMp;
-      sheet._hpRange = { min: avgHp, max: avgHp, avg: avgHp };
-      sheet._mpRange = { min: avgMp, max: avgMp, avg: avgMp };
+      sheet._hpRange = hp || null;
+      sheet._mpRange = mp || null;
     }
     /* lcinfo: 군주 9 / 기사 5 / 요정 6 / 마법사 12 레벨당 +1 */
     function levelErBonus() {
@@ -2255,26 +2224,26 @@
         line('마법 보너스', '<span class="muted">준비중</span>') +
         line('SP', '<span class="muted">준비중</span>')
       );
-      var hpGain = hpGainPerLevel(con);
-      var conHpNote = (selectedCls === '도적' || selectedCls === '요정')
-        ? ' <span class="muted">(요정·도적 동일)</span>'
-        : '';
+      var hpGain = hpGainPerLevel();
+      var hpBonus = conBonusHp(level, con);
       html += block('CON ' + con + ' 상세',
-        line('레벨당 HP', hpGain.min + '~' + hpGain.max +
-          ' <span class="muted">(평균 ' + hpGain.avg + ')</span>' + conHpNote) +
-        line('최대HP', String(displayHp)) +
+        line('레벨당 HP', hpGain
+          ? (hpGain.min + '~' + hpGain.max + ' <span class="muted">(평균 ' + hpGain.avg + ')</span>')
+          : '<span class="muted">확인 필요</span>') +
+        line('CON 보너스 HP', hpBonus == null ? '<span class="muted">확인 필요</span>' : signed(hpBonus)) +
+        line('최대HP', sheet._hpKnown ? String(displayHp) : '<span class="muted">확인 필요</span>') +
         line('HP 회복(틱)', hpTick.min + '~' + hpTick.max +
           ' <span class="muted">(대기 3초 / 이동 6초 / 전투 12초)</span>') +
         line('최대 소지 무게(STR+CON)', String(weight))
       );
-      var mpGain = mpGainPerLevel(wis);
-      var wisMpNote = (selectedCls === '도적' || selectedCls === '군주')
-        ? ' <span class="muted">(군주·도적 동일)</span>'
-        : '';
+      var mpGain = mpGainPerLevel();
+      var mpBonus = wisBonusMp(level, wis);
       html += block('WIS ' + wis + ' 상세',
-        line('레벨당 MP', mpGain.min + '~' + mpGain.max +
-          ' <span class="muted">(평균 ' + mpGain.avg + ')</span>' + wisMpNote) +
-        line('최대MP', String(displayMp)) +
+        line('레벨당 MP', mpGain
+          ? (mpGain.min + '~' + mpGain.max + ' <span class="muted">(평균 ' + mpGain.avg + ')</span>')
+          : '<span class="muted">확인 필요</span>') +
+        line('WIS 보너스 MP', mpBonus == null ? '<span class="muted">확인 필요</span>' : signed(mpBonus)) +
+        line('최대MP', sheet._mpKnown ? String(displayMp) : '<span class="muted">확인 필요</span>') +
         line('MP 회복(틱)', String(mpTick) +
           ' <span class="muted">(대기 16초 / 이동 32초 / 전투 64초)</span>') +
         line('마법 방어력(MR)', mr + '%' + (gearEnchantMr() ? ' <span class="muted">(인챈트 MR +' + gearEnchantMr() + ')</span>' : ''))
@@ -2318,15 +2287,15 @@
       if (mpIn && document.activeElement !== mpIn) {
         mpIn.value = hasObserved(sheet.mpObserved) ? String(sheet.mpObserved) : '';
       }
-      var hpAvg = sheet._hpAvg || 0;
-      var mpAvg = sheet._mpAvg || 0;
+      var hpAvg = sheet._hpKnown ? sheet._hpAvg : null;
+      var mpAvg = sheet._mpKnown ? sheet._mpAvg : null;
       if (hpTag) {
-        var hpInfo = blessCurseText(sheet.hpObserved, hpAvg);
+        var hpInfo = hpAvg == null ? { text: '', cls: '' } : blessCurseText(sheet.hpObserved, hpAvg);
         hpTag.textContent = hpInfo.text;
         hpTag.className = 'obs-tag' + (hpInfo.cls ? (' ' + hpInfo.cls) : '');
       }
       if (mpTag) {
-        var mpInfo = blessCurseText(sheet.mpObserved, mpAvg);
+        var mpInfo = mpAvg == null ? { text: '', cls: '' } : blessCurseText(sheet.mpObserved, mpAvg);
         mpTag.textContent = mpInfo.text;
         mpTag.className = 'obs-tag' + (mpInfo.cls ? (' ' + mpInfo.cls) : '');
       }
@@ -2665,7 +2634,13 @@
             if (isThiefPreview() && (row.id === 'hp' || row.id === 'mp')) {
               el.textContent = row.id === 'hp' ? '14/14' : '4/4';
             } else {
+              var knownHpMp = row.id === 'hp' ? (sheet && sheet._hpKnown) : (row.id === 'mp' ? (sheet && sheet._mpKnown) : true);
               var avgV = row.id === 'hp' ? (sheet && sheet._hpAvg) : (row.id === 'mp' ? (sheet && sheet._mpAvg) : null);
+              if (!knownHpMp) {
+                el.textContent = '';
+                statOverlayEl.appendChild(el);
+                return;
+              }
               if (!Number.isFinite(avgV)) avgV = num(row.id + 'Max');
               if (!Number.isFinite(avgV)) avgV = num(row.id) || 0;
               var obsKey = row.id === 'hp' ? 'hpObserved' : (row.id === 'mp' ? 'mpObserved' : '');

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>위즈 WIS | 도건 린클 연구소</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="speed.css">
+  <link rel="stylesheet" href="topnav.css?v=1">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4225086389075003" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="wrap">
+        <nav class="site-topnav" aria-label="바로가기">
+      <a href="/">홈</a><span class="sep">·</span>
+      <a href="items-weapon.html">아이템DB</a><span class="sep">·</span>
+      <a href="monsters.html">몬스터DB</a><span class="sep">·</span>
+      <a href="craft.html">제작DB</a><span class="sep">·</span>
+      <a href="spells.html">마법DB</a><span class="sep">·</span>
+      <a href="dolls.html">마법인형</a><span class="sep">·</span>
+      <a href="/dps/">무기DPS측정기</a>
+    </nav>
+    <h1>위즈 WIS · MP</h1>
+    <p class="note">공식 확률정보의 WIS 보너스 MP와 클래스별 레벨업 MP입니다. WIS 10 이상부터 보너스가 오르고, 소수점은 버림입니다. 공식은 (WIS − 7) × (Level − 1) × 클래스 계수 / 1000 입니다. 도적 항목은 공식 페이지에 없습니다. 1레벨 기본 MP는 이 공식 페이지에 없습니다.</p>
+    <p class="note">출처 <a id="src" href="https://probability.plaync.com/lineageclassic/view?probCategoryId=6a98febc94508937f3143e2c">NC 확률정보 · MP</a> · 2026-12-22</p>
+    <h2 style="margin:22px 0 8px;font-size:18px;">클래스별 보너스 MP 계수</h2>
+    <div class="scroll">
+      <table class="bands" id="mp-factor"></table>
+    </div>
+    <h2 style="margin:22px 0 8px;font-size:18px;">레벨업당 MP</h2>
+    <div class="scroll">
+      <table class="bands" id="mp-roll"></table>
+    </div>
+    <h2 style="margin:22px 0 8px;font-size:18px;">WIS별 보너스 MP 예 (50레벨)</h2>
+    <div class="scroll">
+      <table class="bands" id="wis-sample"></table>
+    </div>
+    <p class="legal"><a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · <a href="stat-con.html">체력 CON</a></p>
+  </div>
+  <script src="db-hpmp.js?v=20261224a"></script>
+  <script>
+    (function () {
+      var src = document.getElementById('src');
+      if (src && window.DBHPMP) src.href = DBHPMP.src.mp;
+      var order = ['군주', '기사', '요정', '마법사', '도적'];
+      var factor = document.getElementById('mp-factor');
+      factor.innerHTML = '<thead><tr><th>클래스</th><th>계수</th><th>공식</th></tr></thead><tbody>' +
+        order.map(function (cls) {
+          var n = DBHPMP.mpFactor[cls];
+          if (n == null) return '<tr><td>' + cls + '</td><td class="na" colspan="2">확인 필요</td></tr>';
+          return '<tr><td>' + cls + '</td><td>' + n + '</td><td>(WIS − 7) × (Level − 1) × ' + n + ' / 1000</td></tr>';
+        }).join('') + '</tbody>';
+      var roll = document.getElementById('mp-roll');
+      roll.innerHTML = '<thead><tr><th>클래스</th><th>MP</th><th>확률[%]</th><th>범위</th><th>평균</th></tr></thead><tbody>' +
+        order.map(function (cls) {
+          var rows = DBHPMP.mpRoll[cls];
+          if (!rows) return '<tr><td>' + cls + '</td><td class="na" colspan="4">확인 필요</td></tr>';
+          var sum = DBHPMP.rollSummary(rows);
+          return rows.map(function (r, i) {
+            return '<tr><td>' + (i ? '' : cls) + '</td><td>' + r.v + '</td><td>' + r.p + '</td><td>' +
+              (i ? '' : (sum.min + '~' + sum.max)) + '</td><td>' + (i ? '' : sum.avg) + '</td></tr>';
+          }).join('');
+        }).join('') + '</tbody>';
+      var wisList = [9, 10, 12, 16, 18];
+      var sample = document.getElementById('wis-sample');
+      sample.innerHTML = '<thead><tr><th>WIS</th>' + order.map(function (cls) { return '<th>' + cls + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        wisList.map(function (w) {
+          return '<tr><td>' + w + '</td>' + order.map(function (cls) {
+            var n = DBHPMP.wisBonusMp(cls, 50, w);
+            return '<td>' + (n == null ? '확인 필요' : n) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody>';
+    })();
+  </script>
+  <script src="/count.js?v=7"></script>
+  <script>if (window.LinCount && LinCount.hitSite) LinCount.hitSite('stat-wis', false);</script>
+</body>
+</html>

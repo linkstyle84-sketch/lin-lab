@@ -34,7 +34,7 @@
     .fx-rows { display: flex; flex-direction: column; gap: 6px; }
     .fx-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
     .fx-label { color: var(--gold, #e4c36a); font-weight: 800; font-size: 13px; margin-right: 2px; }
-    .mon-db th:nth-child(7), .mon-db td.exp { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+    .mon-db th:nth-child(7), .mon-db td.exp { width: 108px; text-align: right; font-variant-numeric: tabular-nums; }
     .mon-db th:nth-child(5) { width: 104px; }
     .mon-db th:nth-child(6) { width: 104px; }
   </style>
@@ -222,7 +222,7 @@
         var drops = dropsOf(m);
         return '<tr data-k="' + m.k + '"><td class="name">' + ico(m, 40, 'mon-ico') + esc(m.n) + '</td>' +
           '<td class="reg">' + regionCell(m) + '</td><td>' + (m.l == null ? '—' : m.l) + '</td><td>' + (m.b == null ? '—' : m.b ? '큰' : '작은') + '</td><td>' + attrCell(m) + '</td><td>' + weakCell(m) + '</td>' +
-          '<td class="exp">' + (m.e == null ? '—' : m.e.toLocaleString()) + '</td></tr>';
+          '<td class="exp">' + (m.e == null ? '—' : m.e.toLocaleString() + ' EXP') + '</td></tr>';
       }).join('');
     }
     document.getElementById('tops').addEventListener('click', function (e) {

@@ -235,6 +235,9 @@
       grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
     }
+    .speed-banners.stat-pair {
+      grid-template-columns: 1fr 1fr;
+    }
     .item-cats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -628,7 +631,8 @@
       .board-rail.is-open .board-rail-body { display: block; }
       .login-box { margin-bottom: 10px; }
       .item-cats { grid-template-columns: 1fr 1fr; gap: 10px; }
-      .speed-banners { grid-template-columns: 1fr; gap: 10px; }
+      .speed-banners,
+      .speed-banners.stat-pair { grid-template-columns: 1fr; gap: 10px; }
       .home-top {
         justify-content: space-between;
         align-items: flex-start;
@@ -695,7 +699,7 @@
 <body>
   <div class="wrap">
     <div class="home-top">
-      <p class="site-ver" title="사이트 반영 버전">v6.24 · 2026년 12월 28일 11:38</p>
+      <p class="site-ver" title="사이트 반영 버전">v6.25 · 2026년 12월 28일 20:07</p>
       <div class="topbar" id="topbar">
         <a href="/guide/character.html">내 캐릭터</a>
         <a href="/guide/join.html#login">로그인</a>
@@ -803,6 +807,10 @@
           <a class="speed-banner" href="/guide/stat-str.html"><img src="/guide/btn-str.jpg" alt="힘 STR 추타 명중"></a>
           <a class="speed-banner" href="/guide/stat-dex.html"><img src="/guide/btn-dex.jpg" alt="덱스 DEX 추타 명중"></a>
           <a class="speed-banner" href="/guide/quest-class.html"><img src="/guide/btn-quest-class.jpg" alt="클래스별 퀘스트"></a>
+        </div>
+        <div class="speed-banners stat-pair">
+          <a class="speed-banner" href="/guide/stat-con.html"><img src="/guide/btn-con.jpg?v=2" alt="체력 CON 레벨당 HP"></a>
+          <a class="speed-banner" href="/guide/stat-wis.html"><img src="/guide/btn-wis.jpg" alt="위즈 WIS 레벨당 MP"></a>
         </div>
         <a class="tool" href="/guide/dolls.html"><img src="/guide/btn-doll.png?v=2" alt="마법인형 합성 미리해보기"></a>
 

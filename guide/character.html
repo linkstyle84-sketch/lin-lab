@@ -1383,7 +1383,14 @@
     function classLcId() {
       return CLASS_LC[selectedCls] || 'elf';
     }
-    /* HP/MP 성장은 guide/db-hpmp.js. 도적은 공식 확률정보에 항목이 없다. */
+    /* HP/MP 성장은 guide/db-hpmp.js.
+       공식 확률정보에는 도적 항목이 없다. 캐릭터 페이지는 이전과 같이 HP는 요정, MP는 군주 표를 쓴다. */
+    function hpGrowthCls() {
+      return selectedCls === '도적' ? '요정' : selectedCls;
+    }
+    function mpGrowthCls() {
+      return selectedCls === '도적' ? '군주' : selectedCls;
+    }
     function statFloor(id) {
       var base = classBase();
       return Number(base[id]) || 1;
@@ -1402,14 +1409,14 @@
       return Math.round(n * 100) / 100;
     }
     /* 1레벨 기본 HP/MP는 공식 확률정보에 없다. CON·WIS 보너스 전 기존 표시값. */
-    var HP_BASE_1 = { '군주': 14, '기사': 16, '요정': 15, '마법사': 12 };
-    var MP_BASE_1 = { '군주': 2, '기사': 1, '요정': 4, '마법사': 6 };
+    var HP_BASE_1 = { '군주': 14, '기사': 16, '요정': 15, '마법사': 12, '도적': 15 };
+    var MP_BASE_1 = { '군주': 2, '기사': 1, '요정': 4, '마법사': 6, '도적': 2 };
     function hpGainPerLevel() {
       if (!window.DBHPMP) return null;
-      return DBHPMP.rollSummary(DBHPMP.hpRoll[selectedCls]);
+      return DBHPMP.rollSummary(DBHPMP.hpRoll[hpGrowthCls()]);
     }
     function conBonusHp(level, con) {
-      if (!window.DBHPMP || DBHPMP.hpRoll[selectedCls] == null) return null;
+      if (!window.DBHPMP || DBHPMP.hpRoll[hpGrowthCls()] == null) return null;
       return DBHPMP.conBonusHp(level, con);
     }
     function calcHpRange(level, con) {
@@ -1428,11 +1435,11 @@
     }
     function mpGainPerLevel() {
       if (!window.DBHPMP) return null;
-      return DBHPMP.rollSummary(DBHPMP.mpRoll[selectedCls]);
+      return DBHPMP.rollSummary(DBHPMP.mpRoll[mpGrowthCls()]);
     }
     function wisBonusMp(level, wis) {
       if (!window.DBHPMP) return null;
-      return DBHPMP.wisBonusMp(selectedCls, level, wis);
+      return DBHPMP.wisBonusMp(mpGrowthCls(), level, wis);
     }
     function calcMpRange(level, wis) {
       var gain = mpGainPerLevel();
@@ -1684,10 +1691,16 @@
       if (avgHp != null) {
         setField('hp', avgHp);
         setField('hpMax', avgHp);
+      } else {
+        setField('hp', '');
+        setField('hpMax', '');
       }
       if (avgMp != null) {
         setField('mp', avgMp);
         setField('mpMax', avgMp);
+      } else {
+        setField('mp', '');
+        setField('mpMax', '');
       }
       setField('magicBonus', calcMagicBonus(intStat + statBonus('int')));
       setField('magicLevel', calcMagicLevel(level));
@@ -2233,9 +2246,10 @@
       );
       var hpGain = hpGainPerLevel();
       var hpBonus = conBonusHp(level, con);
+      var hpClsNote = selectedCls === '도적' ? ' <span class="muted">(요정·도적 동일)</span>' : '';
       html += block('CON ' + con + ' 상세',
         line('레벨당 HP', hpGain
-          ? (hpGain.min + '~' + hpGain.max + ' <span class="muted">(평균 ' + hpGain.avg + ')</span>')
+          ? (hpGain.min + '~' + hpGain.max + ' <span class="muted">(평균 ' + hpGain.avg + ')</span>' + hpClsNote)
           : '<span class="muted">확인 필요</span>') +
         line('CON 보너스 HP', hpBonus == null ? '<span class="muted">확인 필요</span>' : signed(hpBonus)) +
         line('최대HP', sheet._hpKnown ? String(displayHp) : '<span class="muted">확인 필요</span>') +
@@ -2245,9 +2259,10 @@
       );
       var mpGain = mpGainPerLevel();
       var mpBonus = wisBonusMp(level, wis);
+      var mpClsNote = selectedCls === '도적' ? ' <span class="muted">(군주·도적 동일)</span>' : '';
       html += block('WIS ' + wis + ' 상세',
         line('레벨당 MP', mpGain
-          ? (mpGain.min + '~' + mpGain.max + ' <span class="muted">(평균 ' + mpGain.avg + ')</span>')
+          ? (mpGain.min + '~' + mpGain.max + ' <span class="muted">(평균 ' + mpGain.avg + ')</span>' + mpClsNote)
           : '<span class="muted">확인 필요</span>') +
         line('WIS 보너스 MP', mpBonus == null ? '<span class="muted">확인 필요</span>' : signed(mpBonus)) +
         line('최대MP', sheet._mpKnown ? String(displayMp) : '<span class="muted">확인 필요</span>') +

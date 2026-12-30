@@ -14,12 +14,12 @@
   ];
 
   var DOLLS = [
-    { id: 'werewolf', stage: 1, name: '늑대인간', icon: 'dolls/werewolf.png', fx: '근/원 대미지 +1', dmg: 1, acc: 0, flicker: false, note: '' },
-    { id: 'crustacean', stage: 1, name: '크러스트시안', icon: 'dolls/crustacean.png', fx: '근/원 명중 +1', dmg: 0, acc: 1, flicker: false, note: '' },
-    { id: 'snowman', stage: 2, name: '눈사람', icon: 'dolls/snowman.png', fx: '근거리 대미지 +1, 명중 +1', dmg: 1, acc: 1, flicker: false, note: '' },
-    { id: 'succubus', stage: 2, name: '서큐버스', icon: 'dolls/succubus.png', fx: '64초 MP+15', dmg: 0, acc: 0, flicker: true, note: '플리커 유지' },
-    { id: 'kingbugbear', stage: 3, name: '킹 버그베어', icon: 'dolls/kingbugbear.png', fx: '근거리 대미지 +2, 명중 +2', dmg: 2, acc: 2, flicker: false, note: '' },
-    { id: 'elderblack', stage: 3, name: '흑장로', icon: 'dolls/elderblack.png', fx: '64초 MP+15 · 콜라이트닝 추타환산 +0.7', dmg: 0.7, acc: 0, flicker: true, note: '플리커 유지' }
+    { id: 'werewolf', stage: 1, name: '늑대인간', icon: '/guide/dolls/werewolf.png', fx: '근/원 대미지 +1', dmg: 1, acc: 0, flicker: false, note: '' },
+    { id: 'crustacean', stage: 1, name: '크러스트시안', icon: '/guide/dolls/crustacean.png', fx: '근/원 명중 +1', dmg: 0, acc: 1, flicker: false, note: '' },
+    { id: 'snowman', stage: 2, name: '눈사람', icon: '/guide/dolls/snowman.png', fx: '근거리 대미지 +1, 명중 +1', dmg: 1, acc: 1, flicker: false, note: '' },
+    { id: 'succubus', stage: 2, name: '서큐버스', icon: '/guide/dolls/succubus.png', fx: '64초 MP+15', dmg: 0, acc: 0, flicker: true, note: '플리커 유지' },
+    { id: 'kingbugbear', stage: 3, name: '킹 버그베어', icon: '/guide/dolls/kingbugbear.png', fx: '근거리 대미지 +2, 명중 +2', dmg: 2, acc: 2, flicker: false, note: '' },
+    { id: 'elderblack', stage: 3, name: '흑장로', icon: '/guide/dolls/elderblack.png', fx: '64초 MP+15 · 콜라이트닝 추타환산 +0.7', dmg: 0.7, acc: 0, flicker: true, note: '플리커 유지' }
   ];
 
   var POUCHES = [
